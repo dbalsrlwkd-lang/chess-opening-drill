@@ -11,6 +11,8 @@ function firstKey(L) { const m = L.moves[0].san; return ['e4', 'd4', 'c4', 'Nf3'
 function sectionOf(L) { return L.group === 'trap' ? 2 : L.side === 'w' ? 0 : 1; }
 const SECTIONS = [{ n: '백으로 두기', d: '내가 이 수로 시작할 때' }, { n: '흑으로 상대하기', d: '상대가 이 수로 시작할 때' }, { n: '함정', d: '당하지 않기, 걸어보기' }];
 LINES.forEach((L, i) => { L._i = i; });
+// 덧붙이는 내용(extra.js): 중반 계획 cont, 수순 이탈 dev, 수 순서 바뀜 trans
+LINES.forEach(L => { const E = (typeof EXTRA !== 'undefined' && EXTRA[L.id]) || {}; L.base = L.moves; L.cont = (E.cont || []).map(m => Object.assign({ mid: true }, m)); L.dev = E.dev || []; L.trans = E.trans || []; });
 LINES.sort((a, b) => (FIRSTS.findIndex(f => f.k === firstKey(a)) - FIRSTS.findIndex(f => f.k === firstKey(b))) || (sectionOf(a) - sectionOf(b)) || (a._i - b._i));
 const $app = document.getElementById('app');
 const strip = s => s.replace(/[+#!?]/g, '');
@@ -55,7 +57,7 @@ const PIECE_SETS = [
 function pieceSvg(color, type, set, flat) {
   const ps = PIECE_SETS.find(x => x.k === (set || PREF.pieces)) || PIECE_SETS[0], d = ps.p[type];
   if (flat || !PREF.p3d) return '<svg class="pc set-' + ps.k + ' ' + color + '" viewBox="0 0 45 45" aria-hidden="true"><g>' + d + '</g></svg>';
-  return '<svg class="pc d3 set-' + ps.k + ' ' + color + '" viewBox="0 0 45 45" aria-hidden="true"><g class="sh" transform="translate(1.1 1.9)">' + d + '</g><g class="bd">' + d + '</g>' +
+  return '<svg class="pc d3 set-' + ps.k + ' ' + color + '" viewBox="0 0 45 45" aria-hidden="true"><g class="sh" transform="translate(.6 2.1)">' + d + '</g><g class="bd">' + d + '</g>' +
     '<g class="rim" clip-path="url(#cp-' + ps.k + '-' + type + ')"><g class="hl" transform="translate(1.15 1.15)">' + d + '</g><g class="lo" transform="translate(-1.2 -1.2)">' + d + '</g></g><g class="ol">' + d + '</g></svg>';
 }
 function initPieceDefs() {
@@ -75,7 +77,7 @@ if (typeof Chess === 'undefined') {
 
 /* ---------- progress store ---------- */
 const LS_KEY = 'opening-drill-v1';
-const blankP = () => ({ lv: {}, miss: {}, learned: {}, done: {}, due: {}, iv: {}, days: {} });
+const blankP = () => ({ lv: {}, miss: {}, learned: {}, done: {}, due: {}, iv: {}, days: {}, dv: {} });
 let P = blankP();
 try { const raw = localStorage.getItem(LS_KEY); if (raw) P = Object.assign(P, JSON.parse(raw)); } catch (e) {}
 let cloudRef = null, saveTimer = null;
@@ -88,7 +90,7 @@ function save() {
 }
 function mergeIn(o) {
   if (!o) return;
-  for (const k of ['lv', 'miss', 'done', 'due', 'iv', 'days']) {
+  for (const k of ['lv', 'miss', 'done', 'due', 'iv', 'days', 'dv']) {
     P[k] = P[k] || {};
     const src = o[k] || {};
     for (const id in src) {
@@ -116,7 +118,9 @@ async function initCloud() {
     if (view === 'home' || view === 'rec') { homeQueue = null; render(); }
   } catch (e) {}
 }
-let PREF = { infl: true, snd: true, board: 'green', pieces: 'classic', p3d: true, auto: false };
+let PREF = { infl: true, snd: true, board: 'green', pieces: 'classic', p3d: true, auto: false, weak: true, posq: true, dev: true, mid: true };
+// 설정 '중반 계획 이어 두기': 켜면 오프닝 수순 뒤에 cont 를 붙여요
+function applyMid() { for (const L of LINES) L.moves = PREF.mid && L.cont.length ? L.base.concat(L.cont) : L.base; }
 const BOARDS = [
   { k: 'green', n: '초록', l: '#ecebd5', d: '#7b9a5d' },
   { k: 'wood', n: '나무', l: '#ecd9b6', d: '#b28862' },
@@ -173,6 +177,7 @@ function snd(kind) {
 }
 try { const pr = localStorage.getItem('opening-drill-pref'); if (pr) PREF = Object.assign(PREF, JSON.parse(pr)); } catch (e) {}
 applyBoard();
+applyMid();
 initPieceDefs();
 function savePref() { try { localStorage.setItem('opening-drill-pref', JSON.stringify(PREF)); } catch (e) {} }
 const lvOf = (id, ply) => (P.lv[id] && P.lv[id][ply]) || 0;
@@ -382,7 +387,8 @@ function go(v, arg) {
 }
 function render() {
   document.querySelector('.wrap').dataset.view = view;
-  document.getElementById('nav-home').setAttribute('aria-current', view !== 'rec' && view !== 'pgn');
+  document.getElementById('nav-home').setAttribute('aria-current', view !== 'rec' && view !== 'pgn' && view !== 'set');
+  document.getElementById('nav-set').setAttribute('aria-current', view === 'set');
   document.getElementById('nav-pgn').setAttribute('aria-current', view === 'pgn');
   document.getElementById('nav-rec').setAttribute('aria-current', view === 'rec');
   if (view === 'home') renderHome();
@@ -390,19 +396,21 @@ function render() {
   else if (view === 'pgn') renderPgn();
   else if (view === 'intro') renderIntro();
   else if (view === 'rec') renderRec();
+  else if (view === 'set') renderSet();
   else if (view === 'play') renderPlay();
 }
 document.getElementById('brand').onclick = () => go('home');
 document.getElementById('nav-home').onclick = () => go('home');
 document.getElementById('nav-rec').onclick = () => go('rec');
 document.getElementById('nav-pgn').onclick = () => go('pgn');
+document.getElementById('nav-set').onclick = () => go('set');
 
 function diagramHtml(id, orient, mini) {
   return '<div class="diagram' + (mini ? ' mini' : '') + '"><div class="board-wrap" id="' + id + '"></div></div>';
 }
 const posCache = {};
 function finalPos(L) {
-  if (!posCache[L.id]) { const g = new Chess(); L.moves.forEach(m => g.move(m.san)); posCache[L.id] = g; }
+  if (!posCache[L.id]) { const g = new Chess(); L.base.forEach(m => g.move(m.san)); posCache[L.id] = g; }
   return posCache[L.id];
 }
 function lineLabel(L) { const F = FIRSTS.find(f => f.k === firstKey(L)); return F.t + ' · ' + SECTIONS[sectionOf(L)].n; }
@@ -429,10 +437,16 @@ function renderHome() {
       '<button class="btn primary" id="startFirst" type="button">이탈리안 게임 배우기</button></section>';
   }
   const nLearn = LINES.filter(l => P.learned[l.id]).length, wk = lastDays(7).reduce((a, x) => a + x.n, 0);
-  h += '<div class="stats"><div><b>' + streak() + '</b><span>연속 일수</span></div><div><b>' + wk + '</b><span>최근 7일 문제</span></div><div><b>' + nLearn + '<small>/' + LINES.length + '</small></b><span>배운 오프닝</span></div><div><b>' + LINES.filter(isReady).length + '</b><span>실전 준비</span></div></div>';
-  const fw = forkPool('w').length, fb = forkPool('b').length;
-  if (fw >= 2 || fb >= 2) h += '<section class="homework fork"><div><span class="label ink">갈림길 연습</span><h2>상대가 고르는 길에 맞춰 두기</h2><p>배운 오프닝을 한데 섞어요. 상대가 어느 수를 둘지 몰라요.</p></div><div class="frow">' +
-    (fw >= 2 ? '<button class="btn" data-fork="w" type="button">백으로 · ' + fw + '개</button>' : '') + (fb >= 2 ? '<button class="btn" data-fork="b" type="button">흑으로 · ' + fb + '개</button>' : '') + '</div></section>';
+  h += '<div class="stats"><div><b>' + streak() + '</b><span>연속 일수</span></div><div><b>' + wk + '</b><span>7일간 문제</span></div><div><b>' + nLearn + '<small>/' + LINES.length + '</small></b><span>배운 오프닝</span></div><div><b>' + LINES.filter(isReady).length + '</b><span>실전 준비</span></div></div>';
+  const fw = forkPool('w').length, fb = forkPool('b').length, drills = [];
+  const drow = (k, ic, t, d) => '<li><button class="drow" type="button" data-drill="' + k + '"><span class="dic">' + DICON[ic] + '</span><span class="dtx"><b>' + t + '</b><small>' + d + '</small></span><span class="chev" aria-hidden="true">›</span></button></li>';
+  const wl = weakList(), dp = devPool().length;
+  if (PREF.weak && wl.length) drills.push(drow('weak', 'weak', '약점 집중 복습', '자주 틀린 수 ' + Math.min(10, wl.length) + '개만 모아서'));
+  if (PREF.posq && posqPool().length >= 4) drills.push(drow('posq', 'posq', '포지션 퀴즈', '중간 장면을 바로 띄워요 · 6문제'));
+  if (PREF.dev && dp) drills.push(drow('dev', 'dev', '수순 이탈 대응', '상대가 책에 없는 수를 두면 · ' + Math.min(8, dp) + '문제'));
+  if (fw >= 2) drills.push(drow('fork-w', 'fork', '갈림길 연습 · 백으로', '배운 ' + fw + '개를 섞어 상대가 길을 골라요'));
+  if (fb >= 2) drills.push(drow('fork-b', 'fork', '갈림길 연습 · 흑으로', '배운 ' + fb + '개를 섞어 상대가 길을 골라요'));
+  if (drills.length) h += '<section class="chapter"><div class="chead"><h2>골라서 연습</h2><span class="muted">배운 오프닝으로 만들어요</span></div><ul class="drills">' + drills.join('') + '</ul></section>';
   h += '<section class="homework fork"><div><span class="label ink">봇과 두기</span><h2>Stockfish와 자유롭게 한 판</h2><p>오프닝과 상관없이 처음부터 둬요. 세기는 판 안에서 바꿀 수 있어요.</p></div><div class="frow">' +
     (botLoad() ? '<button class="btn primary" id="botRes" type="button">두던 판 이어서 · ' + Math.ceil(botLoad().moves.length / 2) + '수째</button>' : '') + '<button class="btn" data-bot="w" type="button">백으로</button><button class="btn" data-bot="b" type="button">흑으로</button><button class="btn" data-bot="r" type="button">아무 색</button></div></section>';
   h += '<section class="chapter"><div class="chead"><h2>첫 수로 고르기</h2><span class="muted">백이 맨 처음 움직이는 기물</span></div><ul class="toc firsts">';
@@ -448,7 +462,7 @@ function renderHome() {
   $app.innerHTML = h + '</div>';
   $app.querySelectorAll('[data-fthumb]').forEach(el => { const g = new Chess(); if (el.dataset.fthumb !== 'etc') g.move(el.dataset.fthumb); drawBoard(el, g, { orient: 'w', mini: true, flat: true }); });
   $app.querySelectorAll('[data-first]').forEach(b => b.onclick = () => go('first', b.dataset.first));
-  $app.querySelectorAll('[data-fork]').forEach(b => b.onclick = () => startFork(b.dataset.fork));
+  $app.querySelectorAll('[data-drill]').forEach(b => b.onclick = () => { const k = b.dataset.drill; if (k === 'fork-w') startFork('w'); else if (k === 'fork-b') startFork('b'); else startDrill(k); });
   $app.querySelectorAll('[data-bot]').forEach(b => b.onclick = () => startBot(b.dataset.bot));
   const botRes = document.getElementById('botRes'); if (botRes) botRes.onclick = resumeBot;
   const sr = document.getElementById('startReview'); if (sr) sr.onclick = () => startReview();
@@ -486,20 +500,41 @@ function analysisHtml(L) {
     '<div><h3>' + (trap ? '주의할 점' : '단점') + '</h3><ul class="plist con">' + L.cons.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div></div>' +
     '<div><h3>' + (trap ? '그다음 흐름' : '오프닝 이후 전개') + '</h3><p class="after">' + esc(L.after) + '</p><p class="legend">읽는 법 · h3 = 폰을 h3 칸으로 · Nd2 = 나이트를 d2로 · ...Be6 = 흑이 비숍을 e6로 (N 나이트, B 비숍, R 룩, Q 퀸, K 킹)</p></div></section>';
 }
+// 소개 화면 아래쪽: 중반 계획, 수순 이탈, 수 순서 바뀜
+function seqLabel(start, sans) { let t = ''; sans.forEach((x, i) => { const ply = start + i; t += (ply % 2 === 0 ? (ply / 2 + 1) + '.' : i === 0 ? (Math.floor(ply / 2) + 1) + '...' : '') + x + ' '; }); return t.trim(); }
+let TKEYS = null;
+function posKey(g) { let k = g.turn(); for (let r = 1; r <= 8; r++) for (let f = 0; f < 8; f++) { const pc = g.get(FILES[f] + r); k += pc ? (pc.color === 'w' ? pc.type.toUpperCase() : pc.type) : '.'; } return k; }
+function transOf(L) { // 다른 오프닝과 수 순서만 달리 같은 자리에 닿는 곳을 찾아요
+  if (!TKEYS) { TKEYS = {}; for (const X of LINES) { const g = new Chess(); let hs = ''; X.base.forEach((m, i) => { g.move(m.san); hs += strip(m.san) + ' '; if (i >= 3) { const k = posKey(g); (TKEYS[k] = TKEYS[k] || []).push({ id: X.id, h: hs }); } }); } }
+  const out = {}, g = new Chess(); let hs = '';
+  L.base.forEach((m, i) => { g.move(m.san); hs += strip(m.san) + ' '; if (i < 3) return; for (const x of TKEYS[posKey(g)] || []) if (x.id !== L.id && x.h !== hs && out[x.id] === undefined) out[x.id] = i; });
+  return Object.keys(out).map(id => ({ L: byId(id), ply: out[id] }));
+}
+function extraHtml(L) {
+  let h = '';
+  if (PREF.mid && L.cont.length) h += '<div><h3>오프닝 뒤 중반 계획</h3><p class="after mono">' + esc(seqLabel(L.base.length, L.cont.map(m => m.san))) + '</p><p class="note-sm">배우기와 연습에서 수순에 이어서 둬요. 설정에서 끌 수 있어요.</p></div>';
+  if (PREF.dev && L.dev.length) h += '<div><h3>상대가 책에 없는 수를 두면</h3><ul class="devlist">' + L.dev.map(D => '<li><span class="mono"><b>' + esc(numLabel(D.at, D.san)) + '</b> → ' + esc(numLabel(D.at + 1, D.reply)) + '</span><span>' + esc(D.note) + '</span></li>').join('') + '</ul>' +
+    '<button class="btn" id="devDrill" type="button">이탈 대응 연습 · ' + L.dev.length + '문제</button></div>';
+  const tr = L.trans.map(esc).concat(transOf(L).map(x => '「' + esc(x.L.title) + '」와 ' + esc(moveLabel(L, x.ply)) + ' 뒤 같은 자리가 돼요. 수 순서만 달라요.'));
+  if (tr.length) h += '<div><h3>수 순서가 달라도</h3><ul class="plist">' + tr.map(t => '<li>' + t + '</li>').join('') + '</ul></div>';
+  return h ? '<section class="analysis">' + h + '</section>' : '';
+}
 function renderIntro() {
   const L = S.line, learned = !!P.learned[L.id];
   $app.innerHTML = '<button class="back" id="back" type="button">← ' + FIRSTS.find(f => f.k === firstKey(L)).t + ' 오프닝</button>' +
     '<div class="intro"><div class="ihead"><span class="label">' + lineLabel(L) + (L.role ? ' · ' + L.role : '') + '</span>' +
     '<h1>' + esc(L.title) + '</h1><p class="lead-p">' + esc(L.summary) + '</p>' +
     '<div class="actions"><button class="btn ' + (learned ? '' : 'primary') + '" id="learn" type="button">배우기</button>' +
-    '<button class="btn ' + (learned ? 'primary' : '') + '" id="practice" type="button">연습</button></div>' +
+    '<button class="btn ' + (learned ? 'primary' : '') + '" id="practice" type="button">연습</button>' + (learned ? '<button class="btn" id="vary" type="button">변수 연습</button>' : '') + '</div>' +
     '<p class="note-sm">' + (learned ? '연습은 익힌 수를 자동으로 넘기고 약한 수부터 물어봐요.' : '배우기는 화살표를 따라 두고, 연습은 직접 찾아서 둬요.') + '</p></div>' +
-    '<figure class="diagram-fig">' + diagramHtml('mini', L.side, true) + '<figcaption><b>목표 자리</b>' + L.moves.length + '수 뒤 · ' + (L.side === 'w' ? '백' : '흑') + '으로 둬요<br><span class="mono">' + esc(L.sub) + '</span></figcaption></figure>' +
-    '<div class="ibody"><h3 class="sheet-h">핵심 아이디어</h3><ul class="ideas">' + L.ideas.map(t => '<li><span>' + esc(t) + '</span></li>').join('') + '</ul>' + analysisHtml(L) + '</div></div>';
+    '<figure class="diagram-fig">' + diagramHtml('mini', L.side, true) + '<figcaption><b>목표 자리</b>' + L.base.length + '수 뒤 · ' + (L.side === 'w' ? '백' : '흑') + '으로 둬요<br><span class="mono">' + esc(L.sub) + '</span></figcaption></figure>' +
+    '<div class="ibody"><h3 class="sheet-h">핵심 아이디어</h3><ul class="ideas">' + L.ideas.map(t => '<li><span>' + esc(t) + '</span></li>').join('') + '</ul>' + analysisHtml(L) + extraHtml(L) + '</div></div>';
   drawBoard(document.getElementById('mini'), finalPos(L), { orient: L.side, mini: true });
   document.getElementById('back').onclick = () => go('first', firstKey(L));
   document.getElementById('learn').onclick = () => startLine(L.id, 'learn');
   document.getElementById('practice').onclick = () => startLine(L.id, 'practice');
+  const dd = document.getElementById('devDrill'); if (dd) dd.onclick = () => startDrill('dev', L.id);
+  const vb = document.getElementById('vary'); if (vb) vb.onclick = () => startVary(L.id);
 }
 
 function renderRec() {
@@ -527,26 +562,43 @@ function renderRec() {
   if (list.length) h += '<table class="rtable"><thead><tr><th>오프닝</th><th>수</th><th style="text-align:right">횟수</th></tr></thead><tbody>' +
     list.slice(0, 5).map(x => '<tr><td>' + esc(x.L.title) + '</td><td class="mono">' + esc(moveLabel(x.L, x.p)) + '</td><td class="num">' + x.n + '</td></tr>').join('') + '</tbody></table>';
   else h += '<p class="muted">아직 틀린 수가 없어요. 연습이나 복습을 하면 여기에 쌓여요.</p>';
-  h += '</section><section><div class="section-h"><h2>설정</h2></div><div class="setbox"><div class="setrow"><span>보드 색</span><div class="swatches">' +
+  h += '</section></div>';
+  $app.innerHTML = h;
+}
+
+function renderSet() {
+  const tg = (id, on, t) => '<button class="tgl" id="' + id + '" type="button" aria-pressed="' + !!on + '">' + t + '</button>';
+  let h = '<div class="rec"><section><div class="section-h"><h2>연습 구성</h2><span class="muted">첫 화면과 연습에 넣을 것</span></div><div class="setbox">' +
+    '<div class="setrow"><span>약점 집중 복습<small>자주 틀린 수만 모아 풀어요</small></span>' + tg('setWeak', PREF.weak, '') + '</div>' +
+    '<div class="setrow"><span>포지션 퀴즈<small>중간 장면에서 다음 수 맞히기. 연습·갈림길 중에는 나오지 않아요</small></span>' + tg('setPosq', PREF.posq, '') + '</div>' +
+    '<div class="setrow"><span>수순 이탈 대응<small>상대가 책에 없는 수를 두는 문제. 연습 중에도 가끔 나와요</small></span>' + tg('setDev', PREF.dev, '') + '</div>' +
+    '<div class="setrow"><span>중반 계획 이어 두기<small>수순이 끝난 뒤 2~3수를 더 둬요</small></span>' + tg('setMid', PREF.mid, '') + '</div></div></section>' +
+    '<section><div class="section-h"><h2>진행</h2></div><div class="setbox">' +
+    '<div class="setrow"><span>상대 수 자동 진행<small>배우기에서 상대 수 설명을 건너뛰어요</small></span>' + tg('setAuto', PREF.auto, '') + '</div>' +
+    '<div class="setrow"><span>효과음<small>기물을 놓는 소리</small></span>' + tg('setSnd', PREF.snd, '') + '</div>' +
+    '<div class="setrow"><span>공격·수비 표시<small>둔 기물이 노리는 칸을 보여 줘요</small></span>' + tg('setInfl', PREF.infl, '') + '</div></div></section>' +
+    '<section><div class="section-h"><h2>보드와 기물</h2></div><div class="setbox"><div class="setrow"><span>보드 색</span><div class="swatches">' +
     BOARDS.map(b => '<button type="button" class="sw" data-board="' + b.k + '" aria-pressed="' + (PREF.board === b.k) + '"><i style="background:linear-gradient(135deg,' + b.l + ' 50%,' + b.d + ' 50%)"></i>' + b.n + '</button>').join('') +
     '</div></div><div class="setrow"><span>기물 모양</span><div class="swatches">' +
     PIECE_SETS.map(x => '<button type="button" class="sw" data-pieces="' + x.k + '" aria-pressed="' + (PREF.pieces === x.k) + '"><span class="pv">' + pieceSvg('w', 'n', x.k) + '</span>' + x.n + '</button>').join('') +
-    '</div></div><div class="setrow"><span>입체감</span><button class="tgl" id="set3d" type="button" aria-pressed="' + !!PREF.p3d + '">빛과 그림자 넣기</button></div>' +
-    '<div class="setrow"><span>상대 수</span><button class="tgl" id="setAuto" type="button" aria-pressed="' + !!PREF.auto + '">배우기에서 설명 없이 자동 진행</button></div>' +
-    '<div class="setrow"><span>효과음</span><button class="tgl" id="setSnd" type="button" aria-pressed="' + PREF.snd + '">정답·오답 소리</button></div>' +
-    '<div class="setrow"><span>공격·수비 표시</span><button class="tgl" id="setInfl" type="button" aria-pressed="' + PREF.infl + '">둔 기물이 노리는 칸</button></div></div>';
+    '</div></div><div class="setrow"><span>입체감<small>기물에 빛과 그림자를 넣어요</small></span>' + tg('set3d', PREF.p3d, '') + '</div>' +
+    '<div class="setprev"><div class="board-wrap" id="setPrev"></div></div></div>';
   h += '</section><section><div class="section-h"><span class="label">관리</span><h2>기록</h2></div><p class="muted" style="margin:0 0 10px">' + (cloudRef ? '기록이 내 계정에 저장돼서 휴대폰과 PC에서 이어서 할 수 있어요.' : '기록은 이 브라우저에 저장돼요.') + '</p>' +
     '<div class="confirm"><button class="btn" id="exp" type="button">기록 내보내기</button><button class="btn" id="expCopy" type="button">텍스트로 복사</button><button class="btn" id="imp" type="button">기록 가져오기</button><input type="file" id="impFile" accept=".json,application/json,text/plain" hidden></div>' +
     '<div id="impBox" hidden><textarea id="impText" class="ta" rows="4" placeholder="내보낸 기록 텍스트를 여기에 붙여 넣거나, 아래에서 파일을 고르세요"></textarea><div class="confirm"><button class="btn primary" id="impGo" type="button">붙여 넣은 기록 합치기</button><button class="btn" id="impPick" type="button">파일 고르기</button></div></div>' +
     '<p class="muted" id="ioMsg" style="margin:8px 0 14px;font-size:13px">기기를 바꾸거나 앱을 지우기 전에 내보내 두세요. 가져오면 지금 기록과 합쳐져요(더 높은 숙련도가 남아요).</p>' +
     '<div class="confirm" id="resetBox"><button class="btn" id="reset" type="button">기록 모두 지우기</button></div></section></div>';
   $app.innerHTML = h;
-  $app.querySelectorAll('[data-board]').forEach(b => b.onclick = () => { PREF.board = b.dataset.board; savePref(); applyBoard(); renderRec(); });
-  $app.querySelectorAll('[data-pieces]').forEach(b => b.onclick = () => { PREF.pieces = b.dataset.pieces; savePref(); renderRec(); });
-  document.getElementById('set3d').onclick = () => { PREF.p3d = !PREF.p3d; savePref(); applyBoard(); renderRec(); };
-  document.getElementById('setAuto').onclick = () => { PREF.auto = !PREF.auto; savePref(); renderRec(); };
-  document.getElementById('setSnd').onclick = () => { PREF.snd = !PREF.snd; savePref(); if (PREF.snd) snd('ok'); renderRec(); };
-  document.getElementById('setInfl').onclick = () => { PREF.infl = !PREF.infl; savePref(); renderRec(); };
+  { const g = new Chess(); ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'].forEach(m => g.move(m)); const pv = document.getElementById('setPrev'); drawBoard(pv, g, { orient: 'w', mini: true }); }
+  const flip = (id, k, after) => { document.getElementById(id).onclick = () => { PREF[k] = !PREF[k]; savePref(); if (after) after(); renderSet(); }; };
+  flip('setWeak', 'weak'); flip('setPosq', 'posq'); flip('setDev', 'dev');
+  flip('setMid', 'mid', () => { applyMid(); initSched(); homeQueue = null; });
+  $app.querySelectorAll('[data-board]').forEach(b => b.onclick = () => { PREF.board = b.dataset.board; savePref(); applyBoard(); renderSet(); });
+  $app.querySelectorAll('[data-pieces]').forEach(b => b.onclick = () => { PREF.pieces = b.dataset.pieces; savePref(); renderSet(); });
+  document.getElementById('set3d').onclick = () => { PREF.p3d = !PREF.p3d; savePref(); applyBoard(); renderSet(); };
+  document.getElementById('setAuto').onclick = () => { PREF.auto = !PREF.auto; savePref(); renderSet(); };
+  document.getElementById('setSnd').onclick = () => { PREF.snd = !PREF.snd; savePref(); if (PREF.snd) snd('ok'); renderSet(); };
+  document.getElementById('setInfl').onclick = () => { PREF.infl = !PREF.infl; savePref(); renderSet(); };
   const ioMsg = t => { document.getElementById('ioMsg').textContent = t; };
   const dump = () => JSON.stringify({ app: 'opening-drill', v: 1, at: new Date().toISOString(), P, PREF });
   document.getElementById('exp').onclick = () => {
@@ -567,7 +619,7 @@ function renderRec() {
   function importText(t) {
     let o; try { o = JSON.parse(t); } catch (e) { return ioMsg('기록 형식이 아니에요. 내보낸 텍스트 전체를 넣었는지 확인하세요.'); }
     if (!o || o.app !== 'opening-drill' || !o.P) return ioMsg('이 앱에서 내보낸 기록이 아니에요.');
-    mergeIn(o.P); initSched(); save(); homeQueue = null; renderRec();
+    mergeIn(o.P); initSched(); save(); homeQueue = null; renderSet();
     document.getElementById('ioMsg').textContent = '기록을 합쳤어요. 배운 오프닝 ' + LINES.filter(l => P.learned[l.id]).length + '개.';
   }
   document.getElementById('imp').onclick = () => { const b = document.getElementById('impBox'); b.hidden = !b.hidden; };
@@ -576,8 +628,8 @@ function renderRec() {
   document.getElementById('impGo').onclick = () => importText(document.getElementById('impText').value.trim());
   document.getElementById('reset').onclick = () => {
     document.getElementById('resetBox').innerHTML = '<span>모든 숙련도와 오답 기록을 지울까요? 되돌릴 수 없어요.</span><button class="btn" id="resetYes" type="button" style="border-color:var(--bad);color:var(--bad)">지우기</button><button class="btn text" id="resetNo" type="button">취소</button>';
-    document.getElementById('resetYes').onclick = () => { P = blankP(); save(); homeQueue = null; renderRec(); };
-    document.getElementById('resetNo').onclick = renderRec;
+    document.getElementById('resetYes').onclick = () => { P = blankP(); save(); homeQueue = null; renderSet(); };
+    document.getElementById('resetNo').onclick = renderSet;
   };
 }
 
@@ -760,6 +812,7 @@ function scoresheetHtml() {
   const total = S.mode === 'learn' ? L.moves.length : Math.min(L.moves.length, n + 1);
   let h = '';
   for (let i = 0; i < total; i++) {
+    if (i === L.base.length && L.moves.length > L.base.length) h += '<span class="no sepm">중반</span>';
     if (i % 2 === 0) h += '<span class="no">' + (i / 2 + 1) + '.</span>';
     const mine = ((i % 2 === 0) ? 'w' : 'b') === L.side;
     if (i < n) h += '<span class="mv' + (mine ? ' mine' : '') + '">' + esc(hist[i]) + (S.marks && S.marks[i] ? '<i class="ann g">' + S.marks[i] + '</i>' : '') + '</span>';
@@ -774,9 +827,9 @@ function renderPlay() {
   const L = S.line, ups = userPlies(L);
   const doneUser = S.mode === 'review' ? S.qi : ups.filter(p => p < S.ply).length;
   const total = S.mode === 'review' ? S.queue.length : ups.length;
-  const modeName = { learn: '배우기', practice: '연습', review: '복습', fork: '갈림길' }[S.mode];
+  const modeName = S.mode === 'review' && S.kind ? { weak: '약점', posq: '퀴즈', dev: '이탈' }[S.kind] : { learn: '배우기', practice: '연습', review: '복습', fork: '갈림길' }[S.mode];
   const reviewDone = S.mode === 'review' && S.qi >= S.queue.length;
-  let p = '<div class="phead"><span class="label">' + (S.mode === 'review' ? '오늘의 복습' : S.mode === 'fork' ? '배운 오프닝 ' + S.pool.length + '개를 섞어서' : lineLabel(L)) + '</span>' +
+  let p = '<div class="phead"><span class="label">' + (S.mode === 'review' ? (S.kind ? KIND[S.kind] : '오늘의 복습') : S.mode === 'fork' ? '배운 오프닝 ' + S.pool.length + '개를 섞어서' : lineLabel(L)) + '</span>' +
     '<div class="row"><h1>' + playTitle() + '</h1><span class="stamp">' + modeName + '</span></div>' +
     '<div class="prog"><span>' + (S.mode === 'review' ? '문제 ' : '내 수 ') + doneUser + ' / ' + total + '</span><span class="track"><i style="width:' + Math.round(doneUser / total * 100) + '%"></i></span></div></div>';
   if (S.toast) p += '<div class="toast">' + esc(S.toast) + '</div>';
@@ -791,9 +844,12 @@ function renderPlay() {
     bar = (S.mode === 'learn' ? '<button class="btn primary" id="toPractice" type="button">이제 직접 두기</button><button class="btn" id="again" type="button">한 번 더</button>'
       : '<button class="btn primary" id="again" type="button">' + (S.mode === 'fork' ? '다른 길로 한 번 더' : '다시 연습') + '</button>') + '<button class="btn text" id="toHome" type="button">첫 화면</button>';
   } else if (reviewDone) {
-    p += '<div class="done"><span class="label">끝</span><h2>복습 끝</h2><div class="stat"><div><b>' + S.rstats.right + '/' + S.rstats.total + '</b><span>한 번에 맞힌 문제</span></div></div>' +
-      '<p class="muted" style="margin:0">틀린 수는 오늘 다시 나오고, 맞힌 수는 간격을 늘려 며칠 뒤에 나와요.' + (dueCount() ? ' 오늘 복습할 수가 ' + dueCount() + '개 남았어요.' : '') + '</p></div>';
-    bar = (dueCount() ? '<button class="btn primary" id="more" type="button">이어서 복습</button><button class="btn text" id="toHome" type="button">첫 화면</button>' : '<button class="btn primary" id="toHome" type="button">첫 화면으로</button>');
+    const kn = S.kind;
+    p += '<div class="done"><span class="label">끝</span><h2>' + (kn ? KIND[kn] + ' 끝' : '복습 끝') + '</h2><div class="stat"><div><b>' + S.rstats.right + '/' + S.rstats.total + '</b><span>한 번에 맞힌 문제</span></div></div>' +
+      '<p class="muted" style="margin:0">' + (kn === 'weak' ? '한 번에 맞힌 수는 틀린 횟수가 하나씩 줄어요. 0이 되면 목록에서 빠져요.' : kn === 'dev' ? '책에 없는 수는 외우기보다 「왜 나쁜지」를 기억해 두면 실전에서 응용돼요.' : kn === 'posq' ? '틀린 수는 오늘의 복습에 다시 나와요.' :
+        '틀린 수는 오늘 다시 나오고, 맞힌 수는 간격을 늘려 며칠 뒤에 나와요.' + (dueCount() ? ' 오늘 복습할 수가 ' + dueCount() + '개 남았어요.' : '')) + '</p></div>';
+    bar = kn ? '<button class="btn primary" id="againK" type="button">한 번 더</button><button class="btn text" id="toHome" type="button">' + (S.karg ? '소개로' : '첫 화면') + '</button>'
+      : (dueCount() ? '<button class="btn primary" id="more" type="button">이어서 복습</button><button class="btn text" id="toHome" type="button">첫 화면</button>' : '<button class="btn primary" id="toHome" type="button">첫 화면으로</button>');
   } else {
     const tgl = '<div class="tgls"><button class="tgl" id="tglInfl" type="button" aria-pressed="' + PREF.infl + '">공격·수비 표시</button><button class="tgl" id="tglSnd" type="button" aria-pressed="' + PREF.snd + '">효과음</button><button class="tgl" id="tglEng" type="button" aria-pressed="' + !!PREF.eng + '">엔진 평가</button>' +
       (S.mode === 'learn' ? '<button class="tgl" id="tglAuto" type="button" aria-pressed="' + !!PREF.auto + '">상대 수 자동 진행</button>' : '') + '</div>';
@@ -815,7 +871,7 @@ function renderPlay() {
         (F.hintText ? '<div class="hintline"><b>힌트 ' + F.hintStep + '/3</b><span>' + esc(F.hintText) + ' 다시 두면 판에 표시해 줄게요.</span></div>' : '') + '</div>';
       if (F.next) bar = '<button class="btn primary" id="next" type="button">다음 문제</button>';
       else if (F.kind !== 'ok') bar = '<button class="btn primary" id="retry" type="button">다시 두기</button>';
-      else if (!F.auto) bar = '<button class="btn" id="cont" type="button">계속</button>';
+      else if (!F.auto) bar = '<button class="btn' + (S.dev ? ' primary' : '') + '" id="cont" type="button">' + (S.dev ? '원래 수순으로' : '계속') + '</button>';
       else bar = '<span class="muted" style="font-size:13px">상대가 두는 중…</span>';
     } else if (S.coach) {
       const C = S.coach;
@@ -831,7 +887,7 @@ function renderPlay() {
       const hp = S.hintStep;
       if (hp) p += '<div class="hintline"><b>힌트 ' + hp + '/3</b><span>' + esc(hintText(hp)) + '</span></div>';
       bar = (S.mode !== 'learn' ? '<button class="btn" id="hint" type="button"' + (hp >= 3 ? ' disabled' : '') + '>힌트</button>' : '') +
-        (S.mode !== 'review' ? '<button class="btn text" id="backOne" type="button"' + (S.ply < 2 ? ' disabled' : '') + '>한 수 뒤로</button><button class="btn text" id="restart" type="button">처음부터</button>'
+        (S.mode !== 'review' ? '<button class="btn text" id="backOne" type="button"' + (S.ply < 2 && !S.dev ? ' disabled' : '') + '>한 수 뒤로</button><button class="btn text" id="restart" type="button">처음부터</button>'
           : '<button class="btn text" id="skip" type="button">정답 보고 넘기기</button>');
     } else if (!bar && S.busy) bar = '<span class="muted" style="font-size:13px">상대가 두는 중…</span>';
   }
@@ -851,7 +907,7 @@ function renderPlay() {
   const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
   on('spar', startSpar);
   on('tglEng', () => { PREF.eng = !PREF.eng; savePref(); render(); });
-  on('back', () => { clearTimeout(S.autoAdvance); S.mode === 'review' ? go('home') : S.mode === 'fork' ? (S.forkFirst ? go('first', S.forkFirst) : go('home')) : go('intro', L.id); });
+  on('back', () => { clearTimeout(S.autoAdvance); S.mode === 'review' ? (S.karg ? go('intro', S.karg) : go('home')) : S.mode === 'fork' ? (S.forkFirst ? go('first', S.forkFirst) : go('home')) : go('intro', L.id); });
   on('mback', () => document.getElementById('back').click());
   on('retry', retry);
   on('tglInfl', () => { PREF.infl = !PREF.infl; savePref(); render(); });
@@ -863,14 +919,16 @@ function renderPlay() {
   on('restart', restart);
   on('again', () => S.mode === 'fork' ? startFork(S.forkSide, S.forkFirst) : startLine(L.id, S.mode));
   on('toPractice', () => startLine(L.id, 'practice'));
-  on('toHome', () => go('home'));
+  on('toHome', () => S.mode === 'review' && S.karg ? go('intro', S.karg) : go('home'));
+  on('againK', () => startDrill(S.kind, S.karg));
   on('more', () => { homeQueue = null; startReview(); });
-  on('cont', () => { if (S.busy) return; clearTimeout(S.autoAdvance); S.fb.auto = true; render(); step(); });
+  on('cont', () => { if (S.busy) return; clearTimeout(S.autoAdvance); if (S.dev) return devBack(); S.fb.auto = true; render(); step(); });
   on('quizOk', () => { S.quiz = null; S.fb = null; step(); });
   on('next', () => { S.qi++; if (S.qi >= S.queue.length) { homeQueue = null; render(); } else loadReviewItem(); });
   on('skip', () => {
-    const it = S.item, m = L.moves[S.ply];
-    addMiss(it.id, it.ply); setLv(it.id, it.ply, 1); sched(it.id, it.ply, false);
+    const it = S.item, m = cur();
+    if (S.dev) { P.dv = P.dv || {}; P.dv[L.id] = P.dv[L.id] || {}; P.dv[L.id][S.devK] = 0; save(); }
+    else { addMiss(it.id, it.ply); setLv(it.id, it.ply, 1); sched(it.id, it.ply, false); }
     const r = S.game.move(m.san); S.last = r; movedInfo(r); S.waiting = false;
     S.fb = { kind: 'alt', head: '정답 · ' + m.san, msg: m.note, tags: m.tags, next: true, infl: inflHtml(influence(S.game, S.focus), S.game) };
     render();
@@ -995,8 +1053,10 @@ async function sparStep() {
   sparStep();
 }
 function sparMove(from, to) {
+  const before = uciOf(S.game), turn = S.game.turn();
   const r = S.game.move({ from, to, promotion: 'q' }); S.sel = null; S.targets = null;
   if (!r) { renderBoardOnly(); return; }
+  if (S.vary && S.vary.state === 'ask') { S.last = r; movedInfo(r); S.arrow = null; snd(r.captured ? 'cap' : 'move'); return varyJudge(r, before, turn); }
   S.last = r; movedInfo(r); S.arrow = null; S.waiting = false; snd(r.captured ? 'cap' : 'move');
   sparStep();
 }
@@ -1054,23 +1114,89 @@ function rvHtml() {
     top.map(m => '<button class="rvitem" type="button" data-rv="' + m.ply + '" aria-pressed="' + !!(rv.view && rv.view.ply === m.ply) + '"><b class="mono">' + esc(numLabel(m.ply, m.san)) + (m.big ? '??' : '?') + '</b><span>' + evText(m.a) + ' → ' + evText(m.z) + ' · 추천 <b class="mono">' + esc(m.best) + '</b></span></button>').join('') +
     (rv.view ? '<p class="rvsay">판에서 빨간 표시가 내가 둔 ' + esc(rv.view.it.san) + ', 화살표가 엔진이 추천한 ' + esc(rv.view.it.best) + '예요.</p><button class="btn text" id="rvBack" type="button">마지막 자리로 돌아가기</button>' : '') + '</div>';
 }
+/* ---------- 변수 연습: 배운 수순을 따라가다 상대가 책과 다른 수를 두면, 내가 받은 수를 엔진이 평가해요 ---------- */
+function startVary(id) {
+  const L = byId(id), opp = [];
+  L.moves.forEach((m, i) => { if (((i % 2 === 0) ? 'w' : 'b') !== L.side && i >= 3) opp.push(i); });
+  if (!opp.length) return;
+  S = newSession({ mode: 'spar', free: false, line: L, bookLen: 0, sp: sparInit(), vary: { state: 'book', ply: opp[Math.floor(Math.random() * opp.length)], dev: null, say: '', verdict: '' } });
+  view = 'play'; window.scrollTo(0, 0);
+  varyRun();
+}
+async function varyRun() {
+  const me = S, L = S.line, V = S.vary, alive = () => S === me && S.vary === V;
+  S.busy = true; S.waiting = false; render();
+  try {
+    for (let i = 0; i < V.ply; i++) { // 배운 수순을 빠르게 따라가요
+      await delay(i ? 300 : 450); if (!alive()) return;
+      const mv = S.game.move(L.moves[i].san); S.last = mv; movedInfo(mv); snd(mv.captured ? 'cap' : 'move'); render();
+    }
+    V.state = 'pick'; render();
+    const legal = S.game.moves({ verbose: true }), bk = legal.find(x => strip(x.san) === strip(L.moves[V.ply].san)), bkUci = bk ? bk.from + bk.to + (bk.promotion || '') : '';
+    const got = await Promise.all([SF.go(uciOf(S.game), { depth: 10, multipv: 5 }), delay(500)]); if (!alive()) return;
+    const val = x => x.mate !== null ? (x.mate > 0 ? 1 : -1) * (10000 - Math.abs(x.mate)) : (x.cp || 0);
+    const all = got[0].multi.filter(x => x && x.move).map(x => ({ move: x.move, v: val(x) })), top = Math.max.apply(null, all.map(x => x.v));
+    let c = all.filter(x => x.move !== bkUci && top - x.v <= 150); // 책의 수가 아니면서 너무 나쁘지 않은 수
+    if (!c.length) c = all.filter(x => x.move !== bkUci).slice(0, 1);
+    if (!c.length) throw new Error('nodev');
+    const pick = c[Math.floor(Math.random() * c.length)];
+    const mv = S.game.move({ from: pick.move.slice(0, 2), to: pick.move.slice(2, 4), promotion: pick.move[4] || 'q' });
+    if (!mv) throw new Error('move');
+    S.last = mv; movedInfo(mv); snd(mv.captured ? 'cap' : 'move');
+    V.dev = { san: mv.san, book: L.moves[V.ply].san, loss: top - pick.v };
+    S.bookLen = S.game.history().length; V.state = 'ask'; S.busy = false; S.waiting = true; render();
+  } catch (e) {
+    if (!alive()) return;
+    S.busy = false; S.sp.err = e && e.message === 'nodev' ? '이 자리에서는 다른 수를 찾지 못했어요. 다시 눌러 주세요.' : engErr(e); V.state = 'fail'; render();
+  }
+}
+async function varyJudge(r, before, turn) { // 내가 받은 수를 엔진 추천과 비교해요
+  const me = S, V = S.vary, s = S.line.side === 'w' ? 1 : -1;
+  V.state = 'judging'; S.waiting = false; S.busy = true; render();
+  try {
+    const pre = await evalPos(before, turn), post = await evalPos(uciOf(S.game), S.game.turn());
+    if (S !== me || S.vary !== V) return;
+    const mine = r.from + r.to + (r.promotion || ''), same = pre.best === mine, loss = same ? 0 : Math.max(0, (pre.v - post.v) * s);
+    let bestSan = '';
+    if (!same && pre.best) { S.game.undo(); const bm = S.game.move({ from: pre.best.slice(0, 2), to: pre.best.slice(2, 4), promotion: pre.best[4] || 'q' }); if (bm) { bestSan = bm.san; S.game.undo(); } S.game.move({ from: r.from, to: r.to, promotion: 'q' }); }
+    V.verdict = loss <= 30 ? '아주 좋아요. 엔진이 고른 수와 같거나 그만큼 좋은 수예요.' : loss <= 90 ? '괜찮은 수예요. 엔진 추천과 큰 차이가 없어요.' : loss <= 200 ? '조금 손해 보는 수예요.' : '손해가 큰 수예요. 다시 둬 보세요.';
+    V.say = '내 수 ' + r.san + ' · 평가 ' + evText(post.v * s) + (bestSan ? ' / 엔진 추천 ' + bestSan + ' · 평가 ' + evText(pre.v * s) : '') + ' (내 기준, +면 내가 유리)';
+    V.state = 'judged'; S.busy = false; render();
+  } catch (e) { if (S !== me) return; S.busy = false; S.sp.err = engErr(e); V.state = 'judged'; V.verdict = ''; V.say = ''; render(); }
+}
+function varyAsk() {
+  const V = S.vary; if (!V || V.state === 'play') return '';
+  if (V.state === 'book') return '배운 수순을 따라가는 중…';
+  if (V.state === 'pick') return '상대가 다른 수를 고르는 중…';
+  if (V.state === 'ask') return '상대가 책과 다르게 ' + numLabel(V.ply, V.dev.san) + '를 뒀어요. 배운 수는 ' + V.dev.book + '였어요. 어떻게 받을까요?';
+  if (V.state === 'judging') return '엔진이 내 수를 보는 중…';
+  if (V.state === 'judged') return V.verdict || '평가를 불러오지 못했어요.';
+  return '';
+}
+function varyBar() {
+  const st = S.vary.state;
+  if (st === 'judged') return '<button class="btn primary" id="vrCont" type="button">이어서 두기</button><button class="btn" id="vrRetry" type="button">다시 두기</button><button class="btn text" id="vrNew" type="button">다른 변수</button>';
+  if (st === 'fail') return '<button class="btn primary" id="vrNew" type="button">다시 시도</button><button class="btn text" id="back2" type="button">그만하기</button>';
+  return '<button class="btn text" id="back2" type="button">그만하기</button>';
+}
 function renderSpar() {
-  const L = S.line, lv = sparLv(), over = S.sp.over, free = !!S.free, name = free ? '봇과 두기' : esc(L.title);
+  const L = S.line, lv = sparLv(), over = S.sp.over, free = !!S.free, name = free ? '봇과 두기' : esc(L.title), V = S.vary, vOn = !!V && V.state !== 'play';
   let strip_ = '';
   S.game.history().forEach((san, i) => {
     if (i % 2 === 0) strip_ += '<span class="no">' + (i / 2 + 1) + '.</span>';
     strip_ += '<span class="mv' + (((i % 2 === 0) ? 'w' : 'b') === L.side ? ' mine' : '') + (i < S.bookLen ? ' ghost' : '') + '">' + esc(san) + '</span>';
   });
-  let p = '<div class="phead"><span class="label">' + (free ? '자유 대국 · ' + (L.side === 'w' ? '나는 백' : '나는 흑') : esc(L.title) + ' · 오프닝 이후') + '</span><div class="row"><h1>' + (free ? '봇과 두기' : '엔진과 이어 두기') + '</h1><span class="stamp">실전</span></div></div>' +
+  let p = '<div class="phead"><span class="label">' + (free ? '자유 대국 · ' + (L.side === 'w' ? '나는 백' : '나는 흑') : esc(L.title) + (V ? ' · 상대가 다른 수를 두면' : ' · 오프닝 이후')) + '</span><div class="row"><h1>' + (free ? '봇과 두기' : V ? '변수 연습' : '엔진과 이어 두기') + '</h1><span class="stamp">실전</span></div></div>' +
     '<div class="annot' + (over ? ' ok' : '') + '"><span class="mark" style="color:var(--pen)">' + (over ? '끝' : S.busy ? '…' : '?') + '</span><span class="who">Stockfish · ' + SPAR_LV[lv].n + '</span>' +
-    '<div class="ask">' + esc(S.sp.err || over || (S.busy ? '봇이 생각하는 중…' : free ? '내 차례예요.' : '내 차례예요. 오프닝에서 세운 계획대로 둬 보세요.')) + '</div>' +
-    (L.after && !over ? '<div class="say">' + esc(L.after) + '</div>' : '') + (free ? '' : '<div class="sched">여기서 두는 수는 복습 기록에 들어가지 않아요.</div>') + '</div>' +
+    '<div class="ask">' + esc(S.sp.err || over || varyAsk() || (S.busy ? '봇이 생각하는 중…' : free ? '내 차례예요.' : '내 차례예요. 오프닝에서 세운 계획대로 둬 보세요.')) + '</div>' +
+    (vOn && V.say ? '<div class="say">' + esc(V.say) + '</div>' : '') + (vOn && V.state === 'ask' && V.dev.loss >= 100 ? '<div class="say">엔진이 보기에 상대의 이 수는 실수예요. 어떻게 이용할지 찾아보세요.</div>' : '') +
+    (L.after && !over && !vOn ? '<div class="say">' + esc(L.after) + '</div>' : '') + (free ? '' : '<div class="sched">여기서 두는 수는 복습 기록에 들어가지 않아요.</div>') + '</div>' +
     (over ? rvHtml() : '') + '<div class="lvsel" role="group" aria-label="봇 세기">' + SPAR_LV.map((x, i) => '<button type="button" data-lv="' + i + '" aria-pressed="' + (i === lv) + '">' + x.n + '</button>').join('') + '</div>' +
     '<div class="tgls"><button class="tgl" id="tglInfl" type="button" aria-pressed="' + PREF.infl + '">공격·수비 표시</button><button class="tgl" id="tglEng" type="button" aria-pressed="' + !!PREF.eng + '">엔진 평가</button><button class="tgl" id="tglSnd" type="button" aria-pressed="' + PREF.snd + '">효과음</button></div>' +
     '<div class="controls bar">' +
     (over ? (free ? '<button class="btn primary" id="again" type="button">새 판</button><button class="btn" id="swap" type="button">색 바꿔서</button><button class="btn text" id="spUndo" type="button">무르기</button>'
                   : '<button class="btn primary" id="again" type="button">오프닝 다시 연습</button><button class="btn text" id="spUndo" type="button">한 수 무르기</button><button class="btn text" id="back2" type="button">그만하기</button>')
-          : '<button class="btn" id="spHint" type="button"' + (S.waiting ? '' : ' disabled') + '>추천 수</button>' +
+          : vOn ? varyBar() : '<button class="btn" id="spHint" type="button"' + (S.waiting ? '' : ' disabled') + '>추천 수</button>' +
             '<button class="btn text" id="spUndo" type="button"' + (S.busy || S.game.history().length <= S.bookLen ? ' disabled' : '') + '>한 수 무르기</button>' +
             (free ? '<button class="btn text" id="resign" type="button"' + (S.busy ? ' disabled' : '') + '>기권</button>' : '<button class="btn text" id="back2" type="button">그만하기</button>')) + '</div>';
   $app.innerHTML = '<div class="play-wrap"><div class="mhead"><button class="mback" id="mback" type="button" aria-label="뒤로">←</button><b>' + name + '</b><span class="stamp">실전</span></div>' +
@@ -1086,6 +1212,9 @@ function renderSpar() {
   on('swap', () => startBot(L.side === 'w' ? 'b' : 'w'));
   on('resign', () => { if (S.busy) return; S.sp.resigned = '기권했어요. 다음 판에 다시 도전해요.'; sparStep(); });
   on('spHint', sparHint); on('spUndo', sparUndo);
+  on('vrCont', () => { S.vary.state = 'play'; sparStep(); });
+  on('vrRetry', () => { S.game.undo(); const h = S.game.history({ verbose: true }); S.last = h[h.length - 1]; S.focus = S.last.to; S.vary.state = 'ask'; S.vary.say = ''; S.sp.err = ''; S.waiting = true; render(); });
+  on('vrNew', () => startVary(L.id));
   on('rvGo', sparReview); on('rvBack', () => { S.rv.view = null; render(); });
   $app.querySelectorAll('[data-rv]').forEach(b => b.onclick = () => sparView(+b.dataset.rv));
   on('tglInfl', () => { PREF.infl = !PREF.infl; savePref(); render(); });
@@ -1135,9 +1264,54 @@ function startFork(side, first) {
   view = 'play'; render(); window.scrollTo(0, 0); step();
 }
 function playTitle() {
-  if (S.mode === 'review') return '복습';
+  if (S.mode === 'review') return S.kind ? KIND[S.kind] : '복습';
   if (S.mode === 'fork' && S.cands.length > 1 && !S.finished) return '갈림길 연습';
   return esc(S.line.title);
+}
+/* ---------- 골라서 연습: 약점 집중 · 포지션 퀴즈 · 수순 이탈 대응 (복습과 같은 문제 화면을 써요) ---------- */
+const KIND = { weak: '약점 집중 복습', posq: '포지션 퀴즈', dev: '수순 이탈 대응' };
+const DICON = {
+  weak: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
+  posq: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M12 4v16M4 12h16"/><rect x="12" y="4" width="8" height="8" fill="currentColor" stroke="none" opacity=".28"/><rect x="4" y="12" width="8" height="8" fill="currentColor" stroke="none" opacity=".28"/></svg>',
+  dev: '<svg viewBox="0 0 24 24"><path d="M4 12h7M11 12c4 0 4-6 9-6M11 12c4 0 4 6 9 6"/><path d="M17 3.5l3 2.5-3 2.5M17 15.5l3 2.5-3 2.5"/></svg>',
+  fork: '<svg viewBox="0 0 24 24"><path d="M12 21v-7M12 14c0-5-6-4-6-10M12 14c0-5 6-4 6-10"/><path d="M3.5 6.5L6 4l2.5 2.5M15.5 6.5L18 4l2.5 2.5"/></svg>'
+};
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function weakList() {
+  const list = [];
+  for (const id in P.miss) { const L = byId(id); if (!L || !P.learned[id]) continue; for (const p in P.miss[id]) if (L.moves[p] && P.miss[id][p] > 0 && ((+p % 2 === 0 ? 'w' : 'b') === L.side)) list.push({ id, ply: +p, n: P.miss[id][p] }); }
+  return list.sort((a, b) => b.n - a.n);
+}
+function decMiss(id, ply) { if (P.miss[id] && P.miss[id][ply]) { P.miss[id][ply]--; if (P.miss[id][ply] <= 0) delete P.miss[id][ply]; save(); } }
+function posqPool() { const out = []; for (const L of LINES) if (P.learned[L.id]) for (const p of userPlies(L)) if (p >= 2) out.push({ id: L.id, ply: p }); return out; }
+function devPool(id) { const out = []; for (const L of LINES) { if (id ? L.id !== id : !P.learned[L.id]) continue; L.dev.forEach((D, k) => out.push({ id: L.id, k, n: (P.dv && P.dv[L.id] && P.dv[L.id][k]) || 0 })); } return out; }
+function startDrill(kind, arg) {
+  let q;
+  if (kind === 'weak') q = weakList().slice(0, 10).map(x => ({ id: x.id, ply: x.ply, type: 'move' }));
+  else if (kind === 'posq') q = shuffle(posqPool()).slice(0, 6).map(x => ({ id: x.id, ply: x.ply, type: 'move' }));
+  else if (kind === 'dev') { const pool = shuffle(devPool(arg)); pool.sort((a, b) => a.n - b.n); q = pool.slice(0, arg ? 20 : 8).map(x => ({ id: x.id, k: x.k, type: 'dev' })); }
+  if (!q || !q.length) return;
+  shuffle(q);
+  S = newSession({ mode: 'review', kind, karg: arg || null, queue: q, qi: 0, rstats: { right: 0, total: q.length } });
+  view = 'play'; loadReviewItem();
+}
+// 지금 물어보는 수: 수순 이탈 중이면 그 대응 수, 아니면 오프닝의 다음 수
+function cur() { if (S.dev) { const D = S.dev; return { san: D.reply, note: D.rnote, wrong: D.wrong, tags: ['이탈 대응'] }; } return S.line.moves[S.ply]; }
+function onDevCorrect(r, viaOk) {
+  const L = S.line, D = S.dev, clean = S.firstTry && !S.usedHint;
+  S.last = r; movedInfo(r); S.arrow = null; S.waiting = false; S.bad = null; S.hintStep = 0; snd(r.captured ? 'cap' : 'move'); bump();
+  P.dv = P.dv || {}; P.dv[L.id] = P.dv[L.id] || {}; P.dv[L.id][S.devK] = clean ? (P.dv[L.id][S.devK] || 0) + 1 : 0; save();
+  S.fb = { kind: 'ok', head: (viaOk ? '이것도 좋아요 · ' : clean ? '정답 · ' : '맞아요 · ') + r.san, msg: (viaOk ? '대표 수는 ' + D.reply + '예요. ' : '') + D.rnote, tags: ['이탈 대응'], infl: inflHtml(influence(S.game, S.focus), S.game) };
+  if (S.mode === 'review') { if (clean) S.rstats.right++; S.fb.next = true; }
+  else { S.fb.route = '실전이라면 여기서부터 내 판단으로 둬요. 연습은 원래 수순으로 돌아가 이어 가요.'; S.stats.asked++; if (clean) S.stats.clean++; }
+  render();
+}
+function devBack() { // 연습 중 끼어든 이탈 문제를 물리고 원래 수순으로
+  while (S.game.history().length > S.ply) S.game.undo();
+  S.dev = null; S.devDone = true; S.fb = null; S.bad = null; S.coach = null; S.waiting = false;
+  const h = S.game.history({ verbose: true }); S.last = h.length ? h[h.length - 1] : null; S.focus = S.last ? S.last.to : null;
+  S.toast = '원래 수순으로 돌아왔어요. 이번에는 상대가 책대로 둬요.';
+  step();
 }
 function startReview(early) {
   const q = early ? buildQueue(true) : (homeQueue && homeQueue.length ? homeQueue : buildQueue());
@@ -1149,7 +1323,14 @@ function startReview(early) {
 function loadReviewItem() {
   const it = S.queue[S.qi];
   const L = byId(it.id);
-  Object.assign(S, newSession({ mode: 'review', queue: S.queue, qi: S.qi, rstats: S.rstats, line: L, item: it }));
+  Object.assign(S, newSession({ mode: 'review', kind: S.kind, karg: S.karg, queue: S.queue, qi: S.qi, rstats: S.rstats, line: L, item: it }));
+  if (it.type === 'dev') {
+    const D = L.dev[it.k];
+    for (let i = 0; i < D.at; i++) S.game.move(L.moves[i].san);
+    S.ply = D.at; S.last = S.game.move(D.san); movedInfo(S.last); S.dev = D; S.devK = it.k;
+    S.coach = { who: L.title + ' · 책에 없는 수 ' + numLabel(D.at, D.san), ask: '상대가 수순을 벗어났어요. 어떻게 둘까요?', say: D.note, infl: inflHtml(influence(S.game, S.focus), S.game) };
+    S.waiting = true; render(); window.scrollTo(0, 0); return;
+  }
   for (let i = 0; i < it.ply; i++) S.last = S.game.move(L.moves[i].san);
   S.ply = it.ply;
   S.focus = S.last ? S.last.to : null;
@@ -1179,12 +1360,22 @@ async function step() {
       S.forked = keys.length > 1 ? keys.length : 0; S.cands = o[k]; S.line = o[k][0];
     }
     const L = S.line, m = L.moves[S.ply];
+    if (m.mid && S.ply === L.base.length && !S.midSaid) { S.midSaid = true; S.toast = '여기까지가 오프닝 수순이에요. 이제 중반 계획을 이어서 둬요.'; }
     if (!isUserTurn()) {
+      // 연습 중 가끔 상대가 책에 없는 수를 둬요(설정 '수순 이탈 대응')
+      const dv = S.mode === 'practice' && PREF.dev && P.learned[L.id] && !S.devDone && S.ply >= (S.autoUntil || 0) ? L.dev.map((D, k) => ({ D, k })).filter(x => x.D.at === S.ply) : [];
+      const inj = dv.length && Math.random() < .45 ? dv[Math.floor(Math.random() * dv.length)] : null;
       S.waiting = false; S.busy = true; render();
       await delay(S.ply < (S.autoUntil || 0) ? 220 : 520);
       if (S !== me) return;
+      if (inj) {
+        S.last = S.game.move(inj.D.san); movedInfo(S.last); S.fb = null; snd('move'); S.busy = false;
+        S.dev = inj.D; S.devK = inj.k; S.hintStep = 0; S.firstTry = true; S.usedHint = false; S.sel = null; S.targets = null; S.bad = null; S.arrow = null;
+        S.coach = { who: '책에 없는 수 · ' + numLabel(S.ply, inj.D.san), ask: '상대가 수순을 벗어났어요. 어떻게 둘까요?', say: inj.D.note, infl: inflHtml(influence(S.game, S.focus), S.game) };
+        S.waiting = true; render(); return;
+      }
       S.last = S.game.move(m.san); movedInfo(S.last); S.fb = null; snd(S.last.captured ? 'cap' : 'move');
-      S.coach = { who: '상대 수 · ' + moveLabel(L, S.ply) + (S.mode === 'fork' && S.forked ? ' · ' + S.forked + '갈래 중 하나' : ''), say: m.note, infl: inflHtml(influence(S.game, S.focus), S.game) };
+      S.coach = { who: (m.mid ? '중반 · 상대 수 · ' : '상대 수 · ') + moveLabel(L, S.ply) + (S.mode === 'fork' && S.forked ? ' · ' + S.forked + '갈래 중 하나' : ''), say: m.note, infl: inflHtml(influence(S.game, S.focus), S.game) };
       S.ply++; S.busy = false;
       // 배우기: 상대가 왜 그렇게 뒀는지 읽을 시간을 줘요. '상대 수 자동 진행'을 켜면 바로 넘어가요.
       if (S.mode === 'learn' && !PREF.auto && m.note) { S.coach.wait = true; S.pause = true; render(); return; }
@@ -1203,7 +1394,7 @@ async function step() {
     S.arrow = S.mode === 'learn' ? sanToFromTo(m.san) : null;
     const prevNote = S.coach && S.coach.say, prevInfl = (S.coach && S.coach.infl) || '';
     S.coach = S.mode === 'learn'
-      ? { who: '배우기 · ' + moveLabel(L, S.ply), ask: '화살표대로 ' + eul(m.san) + ' 둬요', say: m.note, tags: m.tags, infl: prevInfl }
+      ? { who: (m.mid ? '중반 계획 · ' : '배우기 · ') + moveLabel(L, S.ply), ask: '화살표대로 ' + eul(m.san) + ' 둬요', say: m.note, tags: m.tags, infl: prevInfl }
       : { who: prevNote ? S.coach.who : '시작', infl: prevNote ? S.coach.infl : '', say: prevNote || (L.side === 'w' ? '백이 먼저 둬요.' : ''), ask: (S.ply === 0 ? '첫 수는?' : '다음 수는?') + (S.mode === 'fork' && Object.keys(forkOptions()).length > 1 ? ' 배운 수가 ' + Object.keys(forkOptions()).length + '가지 있어요' : '') };
     S.waiting = true;
     render();
@@ -1250,13 +1441,16 @@ function onSquare(sq) {
 }
 function attempt(from, to) {
   if (S.mode === 'spar') return sparMove(from, to);
-  const L = S.line, m = L.moves[S.ply];
+  const L = S.line, m = cur();
   const r = S.game.move({ from, to, promotion: 'q' });
   S.sel = null; S.targets = null;
   if (!r) { renderBoardOnly(); return; }
   const san = strip(r.san), key = strip(m.san);
-  if (S.mode === 'fork' && forkOptions()[san]) { forkNarrow(san); return onCorrect(r); } // 배운 다른 오프닝의 수도 정답
-  if (san === key) return onCorrect(r);
+  if (S.dev) { if (san === key || (S.dev.ok || []).some(k => strip(k) === san)) return onDevCorrect(r, san !== key); }
+  else {
+    if (S.mode === 'fork' && forkOptions()[san]) { forkNarrow(san); return onCorrect(r); } // 배운 다른 오프닝의 수도 정답
+    if (san === key) return onCorrect(r);
+  }
   // not the line move: show it, explain, then take back
   S.last = { from: r.from, to: r.to }; S.anim = [{ from: r.from, to: r.to }]; S.focus = null;
   const altMsg = m.alt && Object.keys(m.alt).find(k => strip(k) === san);
@@ -1264,7 +1458,7 @@ function attempt(from, to) {
   if (altMsg) {
     S.fb = { kind: 'alt', head: '좋은 수예요 · ' + r.san, msg: m.alt[altMsg] }; snd(r.captured ? 'cap' : 'move');
   } else {
-    S.fb = { kind: 'bad', head: '이 라인의 수가 아니에요 · ' + r.san, msg: wrongMsg ? m.wrong[wrongMsg] : (m.wrongDefault || '실전에서는 둘 수 있는 수지만, 이 오프닝의 계획과는 달라요.') };
+    S.fb = { kind: 'bad', head: (S.dev ? '더 좋은 대응이 있어요 · ' : '이 라인의 수가 아니에요 · ') + r.san, msg: wrongMsg ? m.wrong[wrongMsg] : S.dev ? '둘 수는 있지만, 상대의 실수를 가장 잘 이용하는 수는 아니에요.' : (m.wrongDefault || '실전에서는 둘 수 있는 수지만, 이 오프닝의 계획과는 달라요.') };
     S.bad = [r.to]; snd(r.captured ? 'cap' : 'move');
     if (S.mode !== 'learn') {
       S.game.undo(); // compute hint on the position before the wrong move
@@ -1272,7 +1466,7 @@ function attempt(from, to) {
       S.fb.hintStep = hs; S.fb.hintText = hintText(hs);
       S.game.move({ from: r.from, to: r.to, promotion: 'q' });
     } else S.fb.msg += ' 화살표를 따라 둬 보세요.';
-    if (S.firstTry && S.mode !== 'learn') { addMiss(L.id, S.ply); if (lvOf(L.id, S.ply) > 1) setLv(L.id, S.ply, 1); sched(L.id, S.ply, false); }
+    if (S.firstTry && S.mode !== 'learn' && !S.dev) { addMiss(L.id, S.ply); if (lvOf(L.id, S.ply) > 1) setLv(L.id, S.ply, 1); sched(L.id, S.ply, false); }
     S.firstTry = false;
   }
   engCompare(r, m.san);
@@ -1301,7 +1495,7 @@ function onCorrect(r) {
   if (S.mode === 'fork') S.fb.route = S.cands.length === 1 ? '이 길은 ' + L.title : '아직 ' + S.cands.length + '가지 오프닝이 가능해요: ' + S.cands.slice(0, 3).map(l => l.title).join(', ') + (S.cands.length > 3 ? ' 외' : '');
   bump();
   if (S.mode === 'review') {
-    if (S.firstTry && !S.usedHint) S.rstats.right++;
+    if (S.firstTry && !S.usedHint) { S.rstats.right++; if (S.kind === 'weak') decMiss(L.id, ply); }
     S.fb.next = true; render(); return;
   }
   if (S.mode === 'practice' && m.why && before >= 1 && Math.random() < .4) {
@@ -1324,7 +1518,7 @@ function pickQuiz(i) {
 }
 function hint() {
   if (!S.waiting || S.fb || S.quiz) return;
-  const m = S.line.moves[S.ply], ft = sanToFromTo(m.san);
+  const m = cur(), ft = sanToFromTo(m.san);
   if (!ft) return;
   S.hintStep = Math.min(3, S.hintStep + 1); S.usedHint = true;
   render();
@@ -1332,6 +1526,7 @@ function hint() {
 function backOne() {
   if (S.busy || S.mode === 'review') return;
   clearTimeout(S.autoAdvance);
+  if (S.dev) return devBack();
   S.fb = null; S.quiz = null; S.finished = false; S.autoUntil = 0;
   // go back to the previous user move
   let n = 0;
@@ -1347,7 +1542,7 @@ function backOne() {
 function restart() { clearTimeout(S.autoAdvance); if (S.mode === 'fork') return startFork(S.forkSide, S.forkFirst); startLine(S.line.id, S.mode === 'learn' ? 'learn' : 'practice'); }
 
 function hintText(step) {
-  const m = S.line.moves[S.ply], ft = sanToFromTo(m.san);
+  const m = cur(), ft = sanToFromTo(m.san);
   if (step === 1) {
     if (m.hint) return m.hint;
     const pc = ft && S.game.get(ft.from);
@@ -1358,7 +1553,7 @@ function hintText(step) {
 }
 function hintParts() {
   if (!S.hintStep || !S.waiting) return {};
-  const m = S.line.moves[S.ply], ft = sanToFromTo(m.san);
+  const m = cur(), ft = sanToFromTo(m.san);
   if (!ft) return {};
   const o = {};
   if (S.hintStep >= 1) o.hint = [ft.from];

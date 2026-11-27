@@ -20,15 +20,16 @@
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="pdefs">
 <linearGradient id="gw" gradientUnits="userSpaceOnUse" x1="10" y1="3" x2="36" y2="42"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#faf7f0"/><stop offset=".8" stop-color="#dad2c2"/><stop offset="1" stop-color="#b3a995"/></linearGradient>
-<linearGradient id="gb" gradientUnits="userSpaceOnUse" x1="10" y1="3" x2="36" y2="42"><stop offset="0" stop-color="#737b87"/><stop offset=".32" stop-color="#3d424a"/><stop offset=".72" stop-color="#1b1d21"/><stop offset="1" stop-color="#050506"/></linearGradient>
+<linearGradient id="gb" gradientUnits="userSpaceOnUse" x1="10" y1="3" x2="36" y2="42"><stop offset="0" stop-color="#666d78"/><stop offset=".32" stop-color="#3d424a"/><stop offset=".72" stop-color="#1b1d21"/><stop offset="1" stop-color="#050506"/></linearGradient>
 </defs></svg>
 <div class="wrap">
   <header class="mast">
     <button class="brand" id="brand" type="button"><b>오프닝 연습장</b><span>체스 오프닝 연습</span></button>
-    <nav class="nav">
-      <button type="button" id="nav-home">오프닝</button>
-      <button type="button" id="nav-pgn">실전</button>
-      <button type="button" id="nav-rec">성적표</button>
+    <nav class="nav" aria-label="화면 이동">
+      <button type="button" id="nav-home"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M12 4v16M4 12h16"/></svg><span>오프닝</span></button>
+      <button type="button" id="nav-pgn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h8l4 4V20.5H7z"/><path d="M15 3.5v4h4M10 12h6M10 16h6"/></svg><span>실전</span></button>
+      <button type="button" id="nav-rec"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>성적표</span></button>
+      <button type="button" id="nav-set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>설정</span></button>
     </nav>
   </header>
   <main id="app"></main>
@@ -37,6 +38,6 @@
 <script>
 /*__ENGINE__*//*__SF__*/</script>
 <script>
-/*__OPENINGS__*//*__PLAN__*//*__APP__*/</script>
+/*__OPENINGS__*//*__PLAN__*//*__EXTRA__*//*__APP__*/</script>
 </body>
 </html>
