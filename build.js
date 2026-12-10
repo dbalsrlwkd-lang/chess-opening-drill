@@ -3,6 +3,18 @@
 // Stockfish 엔진 파일 2개는 node_modules/stockfish 에서 deploy/ 로 복사합니다(먼저 npm install).
 const fs = require('fs'), path = require('path');
 const rd = f => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8');
+// 버전: version.json 이 하나뿐인 기준이에요. 'node build.js --release'(올리기 스크립트가 불러요)는 번호를 하나 올리고
+// next(이번에 바뀐 것)를 기록으로 옮겨요. 그냥 'node build.js'는 번호를 바꾸지 않고 '올리기 전'으로 표시해요.
+const vf = path.join(__dirname, 'version.json'), V = JSON.parse(fs.readFileSync(vf, 'utf8'));
+const release = process.argv.includes('--release'), d0 = new Date();
+const ymd = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0');
+if (release) {
+  V.n += 1; V.date = ymd;
+  V.history.unshift({ n: V.n, date: ymd, notes: V.next.length ? V.next : ['작은 수정'] }); V.next = [];
+  fs.writeFileSync(vf, JSON.stringify(V, null, 2) + '\n');
+}
+const dev = !release && V.next.length > 0;
+const VER = dev ? { n: V.n + 1, date: ymd, dev: true, history: [{ n: V.n + 1, date: ymd, notes: V.next }].concat(V.history).slice(0, 12) } : { n: V.n, date: V.date, dev: false, history: V.history.slice(0, 12) };
 const out = rd('index.template.html')
   .replace('/*__STYLES__*/', () => rd('styles.css'))
   .replace('/*__ENGINE__*/', () => rd('engine.js'))
@@ -11,10 +23,15 @@ const out = rd('index.template.html')
   .replace('/*__PLAN__*/', () => rd('plan.js'))
   .replace('/*__EXTRA__*/', () => rd('extra.js'))
   .replace('/*__BOT__*/', () => rd('bot.js'))
+  .replace('/*__VERSION__*/', () => 'const APP_VER = ' + JSON.stringify(VER) + ';')
   .replace('/*__APP__*/', () => rd('app.js'));
 fs.writeFileSync(path.join(__dirname, 'opening-drill.html'), out);
 fs.writeFileSync(path.join(__dirname, 'deploy', 'index.html'), out);
-console.log('built', Buffer.byteLength(out), 'bytes → opening-drill.html, deploy/index.html');
+// 사이트에서 새 버전을 확인할 작은 파일, 그리고 오프라인 저장 이름(버전을 따라가요. 손으로 올릴 필요 없음)
+fs.writeFileSync(path.join(__dirname, 'deploy', 'version.json'), JSON.stringify({ n: VER.n, date: VER.date, dev: VER.dev }) + '\n');
+const swp = path.join(__dirname, 'deploy', 'sw.js');
+fs.writeFileSync(swp, fs.readFileSync(swp, 'utf8').replace(/const CACHE = '[^']*';/, "const CACHE = 'opening-drill-v" + VER.n + (VER.dev ? '-dev' : '') + "';"));
+console.log('built', Buffer.byteLength(out), 'bytes → opening-drill.html, deploy/index.html', '· 버전 ' + VER.n + (VER.dev ? ' (올리기 전)' : ''));
 
 const SF = ['stockfish-19-lite-single.js', 'stockfish-19-lite-single.wasm'];
 const bin = path.join(__dirname, 'node_modules', 'stockfish', 'bin');

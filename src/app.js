@@ -416,7 +416,7 @@ function drawBoard(el, game, o) {
 let view = 'home', S = null, homeQueue = null, curFirst = 'e4';
 function go(v, arg) {
   view = v;
-  if (v === 'home') homeQueue = buildQueue();
+  if (v === 'home' || v === 'start') homeQueue = buildQueue();
   if (v === 'intro') S = { line: byId(arg) };
   if (v === 'first') curFirst = arg;
   render();
@@ -424,11 +424,13 @@ function go(v, arg) {
 }
 function render() {
   document.querySelector('.wrap').dataset.view = view;
-  document.getElementById('nav-home').setAttribute('aria-current', view !== 'rec' && view !== 'pgn' && view !== 'set');
+  document.getElementById('nav-start').setAttribute('aria-current', view === 'start' || view === 'bots');
+  document.getElementById('nav-home').setAttribute('aria-current', !['start', 'bots', 'rec', 'pgn', 'set'].includes(view));
   document.getElementById('nav-set').setAttribute('aria-current', view === 'set');
   document.getElementById('nav-pgn').setAttribute('aria-current', view === 'pgn');
   document.getElementById('nav-rec').setAttribute('aria-current', view === 'rec');
-  if (view === 'home') renderHome();
+  if (view === 'start') renderStart();
+  else if (view === 'home') renderHome();
   else if (view === 'first') renderFirst();
   else if (view === 'pgn') renderPgn();
   else if (view === 'intro') renderIntro();
@@ -437,7 +439,8 @@ function render() {
   else if (view === 'bots') renderBots();
   else if (view === 'play') renderPlay();
 }
-document.getElementById('brand').onclick = () => go('home');
+document.getElementById('brand').onclick = () => go('start');
+document.getElementById('nav-start').onclick = () => go('start');
 document.getElementById('nav-home').onclick = () => go('home');
 document.getElementById('nav-rec').onclick = () => go('rec');
 document.getElementById('nav-pgn').onclick = () => go('pgn');
@@ -630,6 +633,7 @@ function renderSet() {
     PIECE_SETS.map(x => '<button type="button" class="sw" data-pieces="' + x.k + '" aria-pressed="' + (PREF.pieces === x.k) + '"><span class="pv">' + pieceSvg('w', 'n', x.k) + '</span>' + x.n + '</button>').join('') +
     '</div></div><div class="setrow"><span>입체감<small>기물에 빛과 그림자를 넣어요</small></span>' + tg('set3d', PREF.p3d, '') + '</div>' +
     '<div class="setprev"><div class="board-wrap" id="setPrev"></div></div></div>';
+  h += '</section><section><div class="section-h"><h2>앱 정보</h2><span class="muted" id="setVer">' + verLabel(APP_VER) + '</span></div><div class="setbox vbox">' + verHtml(true) + '<div class="confirm"><button class="btn" id="setVChk" type="button">새 버전 확인</button><span class="muted" id="setVMsg"></span></div></div>';
   h += '</section><section><div class="section-h"><span class="label">관리</span><h2>기록</h2></div><p class="muted" style="margin:0 0 10px">' + (cloudRef ? '기록이 내 계정에 저장돼서 휴대폰과 PC에서 이어서 할 수 있어요.' : '기록은 이 브라우저에 저장돼요.') + '</p>' +
     '<div class="confirm"><button class="btn" id="exp" type="button">기록 내보내기</button><button class="btn" id="expCopy" type="button">텍스트로 복사</button><button class="btn" id="imp" type="button">기록 가져오기</button><input type="file" id="impFile" accept=".json,application/json,text/plain" hidden></div>' +
     '<div id="impBox" hidden><textarea id="impText" class="ta" rows="4" placeholder="내보낸 기록 텍스트를 여기에 붙여 넣거나, 아래에서 파일을 고르세요"></textarea><div class="confirm"><button class="btn primary" id="impGo" type="button">붙여 넣은 기록 합치기</button><button class="btn" id="impPick" type="button">파일 고르기</button></div></div>' +
@@ -639,6 +643,7 @@ function renderSet() {
   { const g = new Chess(); ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'].forEach(m => g.move(m)); const pv = document.getElementById('setPrev'); drawBoard(pv, g, { orient: 'w', mini: true }); }
   const flip = (id, k, after) => { document.getElementById(id).onclick = () => { PREF[k] = !PREF[k]; savePref(); if (after) after(); renderSet(); }; };
   flip('setWeak', 'weak'); flip('setPosq', 'posq'); flip('setDev', 'dev');
+  document.getElementById('setVChk').onclick = () => { const m = document.getElementById('setVMsg'); m.textContent = '확인하는 중…'; verCheck(v => { if (!v) m.textContent = '인터넷 주소로 연 앱에서만 확인할 수 있어요.'; else if (v.n > APP_VER.n) { m.innerHTML = '새 버전 ' + numGa(v.n) + ' 있어요. <button class="btn sm" id="setVGet" type="button">받기</button>'; document.getElementById('setVGet').onclick = verUpdate; } else m.textContent = '최신 버전이에요.'; }); };
   flip('setMid', 'mid', () => { applyMid(); initSched(); homeQueue = null; });
   $app.querySelectorAll('[data-board]').forEach(b => b.onclick = () => { PREF.board = b.dataset.board; savePref(); applyBoard(); renderSet(); });
   $app.querySelectorAll('[data-pieces]').forEach(b => b.onclick = () => { PREF.pieces = b.dataset.pieces; savePref(); renderSet(); });
@@ -1336,13 +1341,92 @@ function renderSpar() {
   const ls = document.getElementById('lvSel'); if (ls) ls.onchange = () => { PREF.botR = +ls.value; S.bot = { rating: PREF.botR }; savePref(); render(); };
 }
 
+/* ---------- 시작 화면 ----------
+   판이 주인공이에요: 열면 배운 오프닝(없으면 이탈리안 게임)의 첫 수순이 한 번 저절로 두어져요.
+   그 아래에 오늘 할 일, 바로가기, 새 버전 소식, 버전 번호. */
+let heroLine = null, heroRun = 0, SWREG = null, verRemote = null, verShowAll = false;
+const VER_KEY = 'opening-drill-seen-ver';
+// 숫자 뒤 조사: 끝자리 읽는 소리로 정해요(9 구→가, 8 팔→로)
+const numGa = n => n + ('2459'.includes(String(n).slice(-1)) ? '가' : '이'), numRo = n => n + ('036'.includes(String(n).slice(-1)) ? '으로' : '로');
+function verLabel(v) { const d = v.date.split('-'); return '버전 ' + v.n + (v.dev ? ' (올리기 전)' : '') + ', ' + (+d[0]) + '년 ' + (+d[1]) + '월 ' + (+d[2]) + '일'; }
+function verNews() { // 지난번에 본 버전보다 올라갔으면 바뀐 것을 한 번 알려 줘요
+  let seen = null; try { seen = +localStorage.getItem(VER_KEY) || null; } catch (e) {}
+  if (APP_VER.dev) return null;
+  if (!seen) { try { localStorage.setItem(VER_KEY, APP_VER.n); } catch (e) {} return null; }
+  return seen < APP_VER.n ? APP_VER.history.filter(x => x.n > seen) : null;
+}
+function verCheck(cb) { // 사이트에 더 새 버전이 올라와 있는지 물어봐요(인터넷이 될 때만)
+  if (!/^https?:$/.test(location.protocol) || !navigator.onLine) return cb(null);
+  fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => { verRemote = v; cb(v); }, () => cb(null));
+}
+function verUpdate() { // 새 버전 받기: 오프라인 저장을 새로 고친 뒤 다시 열어요
+  const go2 = () => location.reload();
+  if (SWREG && SWREG.update) SWREG.update().then(go2, go2); else go2();
+}
+function verHtml(all) {
+  const list = all ? APP_VER.history : APP_VER.history.slice(0, 3);
+  return '<ol class="vlist">' + list.map(v => '<li><b>' + verLabel(v) + '</b><ul>' + v.notes.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></li>').join('') + '</ol>';
+}
+function renderStart() {
+  const hr = new Date().getHours(), hello = hr < 5 ? '늦은 밤이에요' : hr < 11 ? '좋은 아침이에요' : hr < 17 ? '좋은 오후예요' : '좋은 저녁이에요';
+  const learned = LINES.filter(l => P.learned[l.id]);
+  if (!heroLine) heroLine = learned.length ? learned[Math.floor(Math.random() * learned.length)] : byId('italian-w');
+  if (!homeQueue) homeQueue = buildQueue();
+  const L = heroLine, q = homeQueue, est = myEst(), bl = botLoad(), news = verNews(), st = streak();
+  let h = '<div class="start"><section class="hero"><div class="htext"><p class="hello">' + hello + '</p><h1>오프닝<br>연습장</h1>' +
+    '<p class="hcap">' + esc(L.title) + '</p><p class="hmoves" id="heroMoves" aria-label="' + esc(L.sub) + '"></p></div><div class="hboard"><div class="board-wrap" id="heroBoard"></div></div></section>';
+  // 오늘 할 일: 한 문장과 놋쇠빛 버튼 하나
+  if (q.length) h += '<section class="today"><p>오늘 복습할 수가 <b>' + q.length + '문제</b> 있어요. 5분이면 끝나요.</p><button class="btn brass" id="sReview" type="button">복습 시작</button></section>';
+  else if (learned.length) { const up = learnedItems(), nx = Math.min.apply(null, up.map(x => x.wait)); h += '<section class="today"><p>오늘 복습은 끝났어요. 다음 복습은 ' + dayLabel(nx) + '이에요.</p><button class="btn brass" id="sOpen" type="button">새 오프닝 배우기</button></section>'; }
+  else h += '<section class="today"><p>첫 오프닝을 배워 보세요. 이탈리안 게임이 가장 쉬워요.</p><button class="btn brass" id="sFirst" type="button">이탈리안 게임 배우기</button></section>';
+  if (st >= 2) h += '<p class="streak">' + st + '일 연속으로 연습했어요.</p>';
+  if (news) h += '<section class="vnews"><h2>버전 ' + numRo(APP_VER.n) + ' 바뀌었어요</h2><ul>' + news.flatMap(v => v.notes).map(t => '<li>' + esc(t) + '</li>').join('') + '</ul><button class="btn" id="vOk" type="button">확인</button></section>';
+  const row = (id, ic, t, d) => '<li><button class="drow" type="button" id="' + id + '"><span class="dic">' + ic + '</span><span class="dtx"><b>' + t + '</b><small>' + d + '</small></span><span class="chev" aria-hidden="true">›</span></button></li>';
+  const IC_BOARD = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M12 4v16M4 12h16"/></svg>';
+  h += '<ul class="drills">' +
+    (bl ? row('sResume', botFace(bl.bot && bl.bot.rating !== undefined ? bl.bot : { rating: PREF.botR }, 'sm'), '두던 판 이어서', esc(botNameOf(bl.bot && bl.bot.rating !== undefined ? bl.bot : { rating: PREF.botR })) + ' 상대로 ' + Math.ceil(bl.moves.length / 2) + '수째예요') : '') +
+    row('sOpen2', IC_BOARD, '오프닝', learned.length ? LINES.length + '개 중 ' + learned.length + '개를 배웠어요' : LINES.length + '개 오프닝을 첫 수별로 모아 뒀어요') +
+    row('sBots', botFace({ rating: 800 }, 'sm'), '봇과 두기', est ? '내 추정 레이팅은 ' + est.r + '이에요' : '400부터 2200까지, 성향이 다른 봇도 있어요') + '</ul>';
+  h += '<footer class="sfoot"><button type="button" id="vShow" class="vbtn">' + verLabel(APP_VER) + '</button><span id="vState" class="vstate"></span>' + (verShowAll ? verHtml(false) : '') + '</footer></div>';
+  $app.innerHTML = h;
+  const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
+  on('sReview', () => startReview()); on('sOpen', () => go('home')); on('sOpen2', () => go('home')); on('sBots', () => go('bots')); on('sResume', resumeBot);
+  on('sFirst', () => go('intro', 'italian-w'));
+  on('vOk', () => { try { localStorage.setItem(VER_KEY, APP_VER.n); } catch (e) {} renderStart(); });
+  on('vShow', () => { verShowAll = !verShowAll; renderStart(); });
+  const vs = document.getElementById('vState');
+  const paint = v => { if (!vs.isConnected) return; if (v && v.n > APP_VER.n) { vs.innerHTML = '<button class="btn sm" id="vGet" type="button">새 버전 ' + v.n + ' 받기</button>'; on('vGet', verUpdate); } else if (v) vs.textContent = '최신 버전이에요'; };
+  if (verRemote) paint(verRemote); else verCheck(paint);
+  heroPlay(L);
+}
+// 시작 화면의 판: 수순을 한 수씩 두어요(한 번만). 움직임 줄이기 설정이면 바로 끝 자리를 보여 줘요.
+function heroPlay(L) {
+  const el = document.getElementById('heroBoard'), mv = document.getElementById('heroMoves'); if (!el) return;
+  const run = ++heroRun, g = new Chess(), sans = L.base.slice(0, 10).map(m => m.san), orient = L.side;
+  const label = n => { let t = ''; for (let i = 0; i < n; i++) t += (i % 2 === 0 ? (i / 2 + 1) + '.' : '') + sans[i] + ' '; return t.trim(); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || heroRun > 1) { // 두 번째부터는 다시 두지 않아요
+    sans.forEach(x => g.move(x)); const h = g.history({ verbose: true }); drawBoard(el, g, { orient, mini: true, last: h[h.length - 1] }); mv.textContent = label(sans.length); return;
+  }
+  drawBoard(el, g, { orient, mini: true }); mv.textContent = '';
+  let i = 0;
+  const tick = () => {
+    if (run !== heroRun || !el.isConnected || i >= sans.length) return;
+    const r = g.move(sans[i++]); drawBoard(el, g, { orient, mini: true, last: r });
+    const pe = el.querySelector('[data-sq="' + r.to + '"] .pc'), size = el.clientWidth / 8;
+    if (pe) { const A = sqXY(r.from, orient), B = sqXY(r.to, orient); pe.classList.add('moving'); pe.style.transition = 'none'; pe.style.transform = 'translate(' + (A.x - B.x) * size + 'px,' + (A.y - B.y) * size + 'px)'; pe.getBoundingClientRect(); pe.style.transition = 'transform .32s cubic-bezier(.25,.8,.3,1)'; pe.style.transform = 'translate(0,0)'; setTimeout(() => { pe.classList.remove('moving'); pe.classList.add('settle'); }, 320); }
+    mv.textContent = label(i);
+    setTimeout(tick, i === 1 ? 650 : 560);
+  };
+  setTimeout(tick, 500);
+}
+
 /* ---------- 봇 고르기: 자유 대국(레이팅만) / 성향 봇 / 오프닝 지정 ---------- */
 function renderBots() {
   const est = myEst(), gs = botGames(), rec = {};
   gs.forEach(x => { const k = x.r; rec[k] = rec[k] || [0, 0, 0]; rec[k][x.res === 1 ? 0 : x.res === 0 ? 2 : 1]++; });
   const rs = BOT.RATINGS.concat([BOT.MAX]), near = est ? BOT.RATINGS.reduce((a, r) => Math.abs(r - est.r) < Math.abs(a - est.r) ? r : a, BOT.RATINGS[0]) : null;
   const mode = PREF.botMode, learned = LINES.filter(l => P.learned[l.id]);
-  let h = '<button class="back" id="back" type="button">← 첫 화면</button><div class="bots"><div class="fhead"><h1>봇과 두기</h1><p class="muted">' +
+  let h = '<button class="back" id="back" type="button">← 홈</button><div class="bots"><div class="fhead"><h1>봇과 두기</h1><p class="muted">' +
     (est ? '내 추정 레이팅 <b>' + est.r + '</b> · 도움 없이 끝낸 최근 ' + est.n + '판 기준' : '도움 없이 세 판 이상 끝내면 내 레이팅을 추정해 드려요.') + '</p></div>';
   h += '<div class="seg" role="tablist">' + [['free', '자유 대국'], ['persona', '성향 봇'], ['line', '오프닝 지정']].map(m => '<button type="button" role="tab" data-bmode="' + m[0] + '" aria-selected="' + (mode === m[0]) + '">' + m[1] + '</button>').join('') + '</div>';
   if (mode === 'free') h += '<p class="bdesc">레이팅만 정하고 둬요. 오프닝은 판마다 달라지고, 낮은 레이팅일수록 일찍 책에서 벗어나 사람처럼 실수해요.</p>';
@@ -1368,7 +1452,7 @@ function renderBots() {
   $app.innerHTML = h + '</div>';
   const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
   const set = (k, v) => { PREF[k] = v; savePref(); renderBots(); };
-  on('back', () => go('home'));
+  on('back', () => go('start'));
   $app.querySelectorAll('[data-bmode]').forEach(b => b.onclick = () => set('botMode', b.dataset.bmode));
   $app.querySelectorAll('[data-bp]').forEach(b => b.onclick = () => set('botP', b.dataset.bp));
   $app.querySelectorAll('[data-br]').forEach(b => b.onclick = () => set('botR', +b.dataset.br));
@@ -1819,11 +1903,11 @@ function bindBoard() {
 // 시험용: 주소 끝에 ?debug 를 붙였을 때만 상태를 들여다볼 수 있게 해요
 if (/[?&]debug\b/.test(location.search)) window.OD = { S: () => S, P: () => P };
 initSched();
-go('home');
+go('start');
 initCloud();
 // 웹에 올렸을 때만: 오프라인 캐시(서비스 워커) 등록, 저장 기록을 브라우저가 지우지 않게 요청
 if (/^https?:$/.test(location.protocol)) {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(reg => { SWREG = reg; }).catch(() => {});
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
 })();
