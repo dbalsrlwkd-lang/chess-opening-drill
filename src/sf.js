@@ -1,7 +1,7 @@
 /* ---------- Stockfish 연결 (선택 기능) ----------
    엔진 파일(stockfish-19-lite-single.js + .wasm)을 백그라운드 작업자로 띄우고 UCI 글자 명령으로 대화해요.
    처음 쓸 때만 불러와요. 파일을 직접 연 경우(file://)에는 브라우저가 작업자를 막아서 쓸 수 없어요.
-   SF.go(['e2e4','e7e5'], { depth: 10 })  →  Promise<{ cp, mate, best, pv, multi }>   (multipv: N 을 주면 multi 에 후보 수 N개)
+   SF.go(['e2e4','e7e5'], { depth | nodes | movetime, multipv, elo })  →  Promise<{ cp, mate, best, pv, multi }>   (multipv: N 을 주면 multi 에 후보 수 N개)
      cp/mate 는 "둘 차례인 쪽" 기준. best 는 'g1f3' 같은 UCI 표기(둘 수가 없으면 null). */
 var SF = (function () {
   var FILE = 'stockfish-19-lite-single.js';
@@ -47,10 +47,12 @@ var SF = (function () {
       return start().then(function () {
         return new Promise(function (res, rej) {
           job = { res: res, rej: rej, out: { cp: null, mate: null, pv: [], best: null, multi: [] } };
+          w.postMessage('setoption name UCI_LimitStrength value ' + (o.elo ? 'true' : 'false')); // elo: 봇 레이팅(1320~3190)
+          if (o.elo) w.postMessage('setoption name UCI_Elo value ' + o.elo);
           w.postMessage('setoption name MultiPV value ' + (o.multipv || 1));
           w.postMessage('setoption name Skill Level value ' + (o.skill == null ? 20 : o.skill));
           w.postMessage('position startpos' + (moves.length ? ' moves ' + moves.join(' ') : ''));
-          w.postMessage('go ' + (o.depth ? 'depth ' + o.depth : 'movetime ' + (o.movetime || 400)));
+          w.postMessage('go ' + (o.depth ? 'depth ' + o.depth : o.nodes ? 'nodes ' + o.nodes : 'movetime ' + (o.movetime || 400)));
         });
       });
     };

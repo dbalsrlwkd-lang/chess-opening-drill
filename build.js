@@ -10,6 +10,7 @@ const out = rd('index.template.html')
   .replace('/*__OPENINGS__*/', () => rd('openings.js'))
   .replace('/*__PLAN__*/', () => rd('plan.js'))
   .replace('/*__EXTRA__*/', () => rd('extra.js'))
+  .replace('/*__BOT__*/', () => rd('bot.js'))
   .replace('/*__APP__*/', () => rd('app.js'));
 fs.writeFileSync(path.join(__dirname, 'opening-drill.html'), out);
 fs.writeFileSync(path.join(__dirname, 'deploy', 'index.html'), out);

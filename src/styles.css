@@ -394,6 +394,90 @@ h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.3; letter-spacing: -.01
   .diagram.mini { max-width: none; }
   .intro .diagram-fig .board-wrap { border-radius: 8px; overflow: hidden; }
 }
+/* ---------- 수를 둘 때의 움직임과 효과 ---------- */
+.pc { transform-origin: 50% 60%; }
+.pc.moving { z-index: 6; scale: 1.1; filter: drop-shadow(0 7px 5px rgba(0, 0, 0, .3)); transition: transform .28s cubic-bezier(.25, .8, .3, 1); }
+.pc.settle { animation: settle .24s ease-out; }
+@keyframes settle { 0% { scale: 1.1 } 55% { scale: .95 } 100% { scale: 1 } }
+.sq.sel .pc { scale: 1.08; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .25)); transition: scale .12s; }
+.sq .dot, .sq .ring { animation: pop .16s ease-out both; }
+.sq::before { transition: background-color .18s; }
+.chkfx { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(circle, rgba(235, 45, 30, .95) 0, rgba(235, 45, 30, .65) 32%, rgba(235, 45, 30, 0) 72%); }
+.chkfx.fresh { animation: chk .7s ease-out; }
+@keyframes chk { 0% { opacity: 0; transform: scale(.4) } 35% { opacity: 1; transform: scale(1.18) } 100% { transform: scale(1) } }
+.chkfx.mate { background: radial-gradient(circle, rgba(170, 0, 0, 1) 0, rgba(200, 20, 20, .8) 45%, rgba(200, 20, 20, .25) 85%); }
+.sq.matedk .pc { animation: topple .7s .35s cubic-bezier(.5, 0, .75, .4) forwards; transform-origin: 50% 92%; }
+@keyframes topple { to { transform: rotate(-82deg) translate(4%, 6%); } }
+.board-wrap .fx { position: absolute; z-index: 7; pointer-events: none; display: grid; place-items: center; }
+.fx .capg { width: 100%; height: 100%; display: grid; place-items: center; animation: capout .42s var(--d, 0ms) ease-in forwards; }
+.fx .capg .pc { width: 100%; height: 100%; }
+@keyframes capout { 0% { opacity: 1; transform: none } 25% { opacity: 1; transform: translate(calc(var(--cx) * .3), -8%) rotate(calc(var(--cr) * .3)) scale(1.05) } 100% { opacity: 0; transform: translate(var(--cx), -30%) rotate(var(--cr)) scale(.5) } }
+.fx i { position: absolute; left: 50%; top: 50%; width: 11%; height: 11%; border-radius: 2px; background: var(--c); box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); opacity: 0; animation: shard .55s var(--d, 0ms) cubic-bezier(.15, .7, .3, 1) forwards; }
+@keyframes shard { 0% { opacity: 1; transform: translate(-50%, -50%) rotate(0) scale(1) } 100% { opacity: 0; transform: translate(calc(-50% + var(--x) * 4), calc(-50% + var(--y) * 4)) rotate(var(--r)) scale(.3) } }
+.fx.promo i { border-radius: 50%; box-shadow: 0 0 6px #f2c94c; }
+.fx .ring { position: absolute; inset: 8%; border-radius: 50%; border: 3px solid #f2c94c; opacity: 0; animation: land .7s var(--d, 0ms) ease-out both; }
+.board-wrap.dim { animation: dim 1.4s ease-out; }
+@keyframes dim { 30% { filter: grayscale(.7) brightness(.85) } 100% { filter: none } }
+.confetti { position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; }
+.confetti i { position: absolute; top: -6%; width: 2.2%; height: 3.4%; border-radius: 1px; opacity: 0; animation: conf var(--t) var(--d) cubic-bezier(.3, .6, .5, 1) forwards; }
+@keyframes conf { 0% { opacity: 1; transform: translate(0, 0) rotate(0) } 85% { opacity: 1 } 100% { opacity: 0; transform: translate(var(--x), 105%) rotate(var(--r)); } }
+.confetti i:nth-child(odd) { height: 2.2%; border-radius: 50%; }
+.confetti { height: 100%; }
+.confetti i { --fall: 0; }
+
+/* ---------- 봇 대국 ---------- */
+.seat { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 2px; font-size: 14px; }
+.seat b { font-weight: 700; white-space: nowrap; }
+.seat .rt { color: var(--ink-2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.seat .caps { display: flex; align-items: center; margin-left: auto; min-height: 22px; }
+.seat .cp { width: 20px; height: 20px; margin-left: -6px; display: grid; place-items: center; }
+.seat .cp:first-child { margin-left: 0; }
+.seat .cp .pc { width: 100%; height: 100%; }
+.seat .caps em { font-style: normal; font-weight: 700; font-size: 12.5px; color: var(--ink-2); margin-left: 6px; }
+.seat.onmove b::after { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); margin-left: 6px; vertical-align: middle; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .3 } }
+.think { display: inline-flex; gap: 3px; margin-left: 6px; }
+.think i { width: 5px; height: 5px; border-radius: 50%; background: var(--ink-2); animation: think 1s ease-in-out infinite; }
+.think i:nth-child(2) { animation-delay: .15s; } .think i:nth-child(3) { animation-delay: .3s; }
+@keyframes think { 0%, 100% { opacity: .25; transform: none } 50% { opacity: 1; transform: translateY(-3px) } }
+.bface { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: #6b7280; color: #fff; font-size: 12px; font-weight: 800; }
+.bface svg { width: 76%; height: 76%; fill: currentColor; stroke: none; }
+.bface svg .e { fill: #1b1f24; } .bface svg .k { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.bface.free svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.bface.solid svg .k { stroke: #2457b8; }
+.bface.trick svg .k { stroke: #fff; } .bface.trick svg .e { fill: #6b3fa0; }
+.bface.atk { background: #d9480f; } .bface.solid { background: #2457b8; } .bface.trick { background: #7b4bb3; } .bface.line { background: #2b8a3e; } .bface.max { background: #1b1f24; } .bface.me { background: var(--pen-soft); color: var(--pen); }
+.bface.sm { width: 26px; height: 26px; border-radius: 8px; }
+.lvpick { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); }
+.lvpick select, .lpick select { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+/* 봇 고르기 화면 */
+.bots { display: grid; gap: 14px; max-width: 640px; }
+.bots .fhead h1 { font-size: 26px; }
+.seg { display: flex; gap: 4px; background: var(--line-2); padding: 3px; border-radius: 12px; }
+.seg button { flex: 1; min-height: 44px; border: 0; background: none; border-radius: 10px; font: inherit; font-weight: 700; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+.seg button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.seg.sm button { min-height: 38px; font-size: 13.5px; }
+.bdesc { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.6; }
+.pgrid { display: grid; gap: 8px; }
+.pcard { display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; align-items: center; text-align: left; padding: 12px 14px; border-radius: var(--r); border: 1.5px solid var(--line); background: var(--card); cursor: pointer; color: var(--ink); font: inherit; }
+.pcard .bface { grid-row: 1 / 3; width: 40px; height: 40px; border-radius: 12px; }
+.pcard b { font-size: 15.5px; } .pcard span:last-child { font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+.pcard[aria-pressed="true"] { border-color: var(--pen); box-shadow: 0 0 0 2px var(--pen-soft); }
+.lpick { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+.rgrid button { position: relative; display: grid; justify-items: center; gap: 1px; min-height: 52px; padding: 6px 4px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); cursor: pointer; font: inherit; color: var(--ink); }
+.rgrid b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.rgrid small { font-size: 11px; color: var(--ink-2); }
+.rgrid i { position: absolute; top: -7px; right: -4px; font-style: normal; font-size: 10.5px; font-weight: 700; background: var(--good); color: #fff; padding: 1px 6px; border-radius: 999px; }
+.rgrid button[aria-pressed="true"] { border-color: var(--pen); background: var(--pen-soft); }
+.bstart { min-height: 50px; font-size: 16px; }
+.glist { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); }
+.glist li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; }
+.glist li + li { border-top: 1px solid var(--line-2); }
+.glist li > span { display: grid; min-width: 0; flex: 1; }
+.glist b { font-size: 14px; } .glist small { font-size: 12px; color: var(--ink-2); }
+.glist em { font-style: normal; font-weight: 800; font-size: 13px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; }
+.glist em.w { background: var(--good-soft); color: var(--good); } .glist em.l { background: var(--bad-soft); color: var(--bad); } .glist em.d { background: var(--line-2); color: var(--ink-2); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* ---------- 체스 엔진(Stockfish) ---------- */

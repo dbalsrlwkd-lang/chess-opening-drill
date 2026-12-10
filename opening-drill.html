@@ -410,6 +410,90 @@ h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.3; letter-spacing: -.01
   .diagram.mini { max-width: none; }
   .intro .diagram-fig .board-wrap { border-radius: 8px; overflow: hidden; }
 }
+/* ---------- 수를 둘 때의 움직임과 효과 ---------- */
+.pc { transform-origin: 50% 60%; }
+.pc.moving { z-index: 6; scale: 1.1; filter: drop-shadow(0 7px 5px rgba(0, 0, 0, .3)); transition: transform .28s cubic-bezier(.25, .8, .3, 1); }
+.pc.settle { animation: settle .24s ease-out; }
+@keyframes settle { 0% { scale: 1.1 } 55% { scale: .95 } 100% { scale: 1 } }
+.sq.sel .pc { scale: 1.08; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .25)); transition: scale .12s; }
+.sq .dot, .sq .ring { animation: pop .16s ease-out both; }
+.sq::before { transition: background-color .18s; }
+.chkfx { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(circle, rgba(235, 45, 30, .95) 0, rgba(235, 45, 30, .65) 32%, rgba(235, 45, 30, 0) 72%); }
+.chkfx.fresh { animation: chk .7s ease-out; }
+@keyframes chk { 0% { opacity: 0; transform: scale(.4) } 35% { opacity: 1; transform: scale(1.18) } 100% { transform: scale(1) } }
+.chkfx.mate { background: radial-gradient(circle, rgba(170, 0, 0, 1) 0, rgba(200, 20, 20, .8) 45%, rgba(200, 20, 20, .25) 85%); }
+.sq.matedk .pc { animation: topple .7s .35s cubic-bezier(.5, 0, .75, .4) forwards; transform-origin: 50% 92%; }
+@keyframes topple { to { transform: rotate(-82deg) translate(4%, 6%); } }
+.board-wrap .fx { position: absolute; z-index: 7; pointer-events: none; display: grid; place-items: center; }
+.fx .capg { width: 100%; height: 100%; display: grid; place-items: center; animation: capout .42s var(--d, 0ms) ease-in forwards; }
+.fx .capg .pc { width: 100%; height: 100%; }
+@keyframes capout { 0% { opacity: 1; transform: none } 25% { opacity: 1; transform: translate(calc(var(--cx) * .3), -8%) rotate(calc(var(--cr) * .3)) scale(1.05) } 100% { opacity: 0; transform: translate(var(--cx), -30%) rotate(var(--cr)) scale(.5) } }
+.fx i { position: absolute; left: 50%; top: 50%; width: 11%; height: 11%; border-radius: 2px; background: var(--c); box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); opacity: 0; animation: shard .55s var(--d, 0ms) cubic-bezier(.15, .7, .3, 1) forwards; }
+@keyframes shard { 0% { opacity: 1; transform: translate(-50%, -50%) rotate(0) scale(1) } 100% { opacity: 0; transform: translate(calc(-50% + var(--x) * 4), calc(-50% + var(--y) * 4)) rotate(var(--r)) scale(.3) } }
+.fx.promo i { border-radius: 50%; box-shadow: 0 0 6px #f2c94c; }
+.fx .ring { position: absolute; inset: 8%; border-radius: 50%; border: 3px solid #f2c94c; opacity: 0; animation: land .7s var(--d, 0ms) ease-out both; }
+.board-wrap.dim { animation: dim 1.4s ease-out; }
+@keyframes dim { 30% { filter: grayscale(.7) brightness(.85) } 100% { filter: none } }
+.confetti { position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; }
+.confetti i { position: absolute; top: -6%; width: 2.2%; height: 3.4%; border-radius: 1px; opacity: 0; animation: conf var(--t) var(--d) cubic-bezier(.3, .6, .5, 1) forwards; }
+@keyframes conf { 0% { opacity: 1; transform: translate(0, 0) rotate(0) } 85% { opacity: 1 } 100% { opacity: 0; transform: translate(var(--x), 105%) rotate(var(--r)); } }
+.confetti i:nth-child(odd) { height: 2.2%; border-radius: 50%; }
+.confetti { height: 100%; }
+.confetti i { --fall: 0; }
+
+/* ---------- 봇 대국 ---------- */
+.seat { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 2px; font-size: 14px; }
+.seat b { font-weight: 700; white-space: nowrap; }
+.seat .rt { color: var(--ink-2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.seat .caps { display: flex; align-items: center; margin-left: auto; min-height: 22px; }
+.seat .cp { width: 20px; height: 20px; margin-left: -6px; display: grid; place-items: center; }
+.seat .cp:first-child { margin-left: 0; }
+.seat .cp .pc { width: 100%; height: 100%; }
+.seat .caps em { font-style: normal; font-weight: 700; font-size: 12.5px; color: var(--ink-2); margin-left: 6px; }
+.seat.onmove b::after { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); margin-left: 6px; vertical-align: middle; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .3 } }
+.think { display: inline-flex; gap: 3px; margin-left: 6px; }
+.think i { width: 5px; height: 5px; border-radius: 50%; background: var(--ink-2); animation: think 1s ease-in-out infinite; }
+.think i:nth-child(2) { animation-delay: .15s; } .think i:nth-child(3) { animation-delay: .3s; }
+@keyframes think { 0%, 100% { opacity: .25; transform: none } 50% { opacity: 1; transform: translateY(-3px) } }
+.bface { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: #6b7280; color: #fff; font-size: 12px; font-weight: 800; }
+.bface svg { width: 76%; height: 76%; fill: currentColor; stroke: none; }
+.bface svg .e { fill: #1b1f24; } .bface svg .k { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.bface.free svg path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.bface.solid svg .k { stroke: #2457b8; }
+.bface.trick svg .k { stroke: #fff; } .bface.trick svg .e { fill: #6b3fa0; }
+.bface.atk { background: #d9480f; } .bface.solid { background: #2457b8; } .bface.trick { background: #7b4bb3; } .bface.line { background: #2b8a3e; } .bface.max { background: #1b1f24; } .bface.me { background: var(--pen-soft); color: var(--pen); }
+.bface.sm { width: 26px; height: 26px; border-radius: 8px; }
+.lvpick { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); }
+.lvpick select, .lpick select { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+/* 봇 고르기 화면 */
+.bots { display: grid; gap: 14px; max-width: 640px; }
+.bots .fhead h1 { font-size: 26px; }
+.seg { display: flex; gap: 4px; background: var(--line-2); padding: 3px; border-radius: 12px; }
+.seg button { flex: 1; min-height: 44px; border: 0; background: none; border-radius: 10px; font: inherit; font-weight: 700; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+.seg button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.seg.sm button { min-height: 38px; font-size: 13.5px; }
+.bdesc { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.6; }
+.pgrid { display: grid; gap: 8px; }
+.pcard { display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; align-items: center; text-align: left; padding: 12px 14px; border-radius: var(--r); border: 1.5px solid var(--line); background: var(--card); cursor: pointer; color: var(--ink); font: inherit; }
+.pcard .bface { grid-row: 1 / 3; width: 40px; height: 40px; border-radius: 12px; }
+.pcard b { font-size: 15.5px; } .pcard span:last-child { font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+.pcard[aria-pressed="true"] { border-color: var(--pen); box-shadow: 0 0 0 2px var(--pen-soft); }
+.lpick { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+.rgrid button { position: relative; display: grid; justify-items: center; gap: 1px; min-height: 52px; padding: 6px 4px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); cursor: pointer; font: inherit; color: var(--ink); }
+.rgrid b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.rgrid small { font-size: 11px; color: var(--ink-2); }
+.rgrid i { position: absolute; top: -7px; right: -4px; font-style: normal; font-size: 10.5px; font-weight: 700; background: var(--good); color: #fff; padding: 1px 6px; border-radius: 999px; }
+.rgrid button[aria-pressed="true"] { border-color: var(--pen); background: var(--pen-soft); }
+.bstart { min-height: 50px; font-size: 16px; }
+.glist { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); }
+.glist li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; }
+.glist li + li { border-top: 1px solid var(--line-2); }
+.glist li > span { display: grid; min-width: 0; flex: 1; }
+.glist b { font-size: 14px; } .glist small { font-size: 12px; color: var(--ink-2); }
+.glist em { font-style: normal; font-weight: 800; font-size: 13px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; }
+.glist em.w { background: var(--good-soft); color: var(--good); } .glist em.l { background: var(--bad-soft); color: var(--bad); } .glist em.d { background: var(--line-2); color: var(--ink-2); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* ---------- 체스 엔진(Stockfish) ---------- */
@@ -688,7 +772,7 @@ var Chess = (function () {
 /* ---------- Stockfish 연결 (선택 기능) ----------
    엔진 파일(stockfish-19-lite-single.js + .wasm)을 백그라운드 작업자로 띄우고 UCI 글자 명령으로 대화해요.
    처음 쓸 때만 불러와요. 파일을 직접 연 경우(file://)에는 브라우저가 작업자를 막아서 쓸 수 없어요.
-   SF.go(['e2e4','e7e5'], { depth: 10 })  →  Promise<{ cp, mate, best, pv, multi }>   (multipv: N 을 주면 multi 에 후보 수 N개)
+   SF.go(['e2e4','e7e5'], { depth | nodes | movetime, multipv, elo })  →  Promise<{ cp, mate, best, pv, multi }>   (multipv: N 을 주면 multi 에 후보 수 N개)
      cp/mate 는 "둘 차례인 쪽" 기준. best 는 'g1f3' 같은 UCI 표기(둘 수가 없으면 null). */
 var SF = (function () {
   var FILE = 'stockfish-19-lite-single.js';
@@ -734,10 +818,12 @@ var SF = (function () {
       return start().then(function () {
         return new Promise(function (res, rej) {
           job = { res: res, rej: rej, out: { cp: null, mate: null, pv: [], best: null, multi: [] } };
+          w.postMessage('setoption name UCI_LimitStrength value ' + (o.elo ? 'true' : 'false')); // elo: 봇 레이팅(1320~3190)
+          if (o.elo) w.postMessage('setoption name UCI_Elo value ' + o.elo);
           w.postMessage('setoption name MultiPV value ' + (o.multipv || 1));
           w.postMessage('setoption name Skill Level value ' + (o.skill == null ? 20 : o.skill));
           w.postMessage('position startpos' + (moves.length ? ' moves ' + moves.join(' ') : ''));
-          w.postMessage('go ' + (o.depth ? 'depth ' + o.depth : 'movetime ' + (o.movetime || 400)));
+          w.postMessage('go ' + (o.depth ? 'depth ' + o.depth : o.nodes ? 'nodes ' + o.nodes : 'movetime ' + (o.movetime || 400)));
         });
       });
     };
@@ -3299,6 +3385,191 @@ const EXTRA = {
   }
 };
 /*EXTRA_END*/
+/* ---------- 봇: 레이팅별 수 고르기 ----------
+   앱과 보정 도구(tools/botcal.js)가 함께 써요. 의존: Chess(규칙 엔진), LINES(오프닝 데이터), go(엔진 검색 함수).
+   go(uci수 배열, { depth | nodes, multipv, elo }) → Promise<{ best, multi: [{ move, cp, mate }] }>  (점수는 둘 차례 기준)
+
+   세기 (모든 단계가 같은 방식이라 단계 사이 간격이 고르게 유지돼요)
+   - 깊이 6으로 후보 8개를 본 뒤, 최선보다 나쁜 정도(센티폰)에 따라 확률을 줘요. 온도 T가 클수록 실수가 잦아요.
+     그리고 가끔(u) 아무 수나 둬요. 깊이가 고정이라 폰과 PC의 세기가 같아요.
+   - T와 u는 tools/botcal.js 로 봇끼리 수천 판을 둬서 맞췄어요(WEAK 표). 기준점은 Stockfish 레이팅 제한 1320과 1500.
+     Stockfish 제한 기능은 1500까지는 이름과 맞았지만 그 위로는 이름보다 훨씬 약해서(2100이 실측 약 1750) 쓰지 않아요.
+   - 최강: 제한 없는 엔진(30만 노드). 레이팅 숫자는 붙이지 않아요.
+
+   오프닝
+   - 자유 대국: 앱에 든 49개 오프닝(수순 이탈 수 포함)을 한 나무로 묶어, 그 자리에서 나온 수들 중 하나를 고르게 해요.
+     레이팅이 낮을수록 책에서 일찍 벗어나고, 함정 수와 '책에 없는 수'를 더 자주 둬요.
+   - 성향 봇: 정해진 오프닝 묶음만 쓰고, 책이 끝난 뒤에도 비슷한 값의 후보 중 성향에 맞는 수를 골라요. */
+var BOT = (function () {
+  var RATINGS = [400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200];
+  var MAX = 0; // '최강'
+  // 레이팅별 약화 정도: 봇끼리 둔 약 4,400판으로 맞춘 곡선에서 구했어요(tools/botcurve.js, CLAUDE.md 「봇 세기 보정」)
+  var WEAK = { 400: { T: 563, u: .2917 }, 600: { T: 427, u: .2034 }, 800: { T: 320, u: .1386 }, 1000: { T: 236, u: .092 }, 1200: { T: 172, u: .0593 },
+    1400: { T: 124, u: .0368 }, 1600: { T: 88, u: .0217 }, 1800: { T: 62, u: .0119 }, 2000: { T: 44, u: .0058 }, 2200: { T: 31, u: .0022 } };
+  var VAL = { p: 100, n: 300, b: 310, r: 500, q: 900, k: 0 };
+  var FL = 'abcdefgh';
+  var strip_ = function (s) { return s.replace(/[+#!?]/g, ''); };
+
+  function sfLevel(elo) { var e = (elo - 1320) / (3190 - 1320); return Math.max(0, Math.min(19, ((37.2473 * e - 40.8525) * e + 22.2943) * e - 0.311438)); }
+  function sc(x) { return x.mate != null ? (x.mate > 0 ? 1 : -1) * (10000 - Math.abs(x.mate)) : (x.cp || 0); }
+  function label(r) { return r === MAX ? '최강' : String(r); }
+
+  /* ---- 성향 ----
+     lines: 이 봇이 쓰는 오프닝. 'id' 는 그 오프닝의 원래 색(L.side)으로, 'id:w'·'id:b' 는 적은 색으로 둬요
+     (함정 수순은 함정을 놓는 쪽이 원래 색과 다를 때가 있어요. 예: 스콜라 메이트는 흑이 막는 수순이지만 꾀돌이는 백으로 걸어요). */
+  var PERSONAS = {
+    atk: { n: '돌격대장', d: '갬빗과 킹 공격을 좋아해요. 기물을 던져서라도 판을 흔들어요.',
+      lines: ['kg-w', 'danish-w', 'evans-w', 'vienna-w', 'scotch-w', 'italian-w-main', 'bird-w', 'sicilian-b', 'najdorf-b', 'kid-b', 'dutch-b', 'benko-b', 'benoni-b', 'grunfeld-b', 'alekhine-b', 'english-b'],
+      style: { check: 1.1, capture: .5, nearK: .9, storm: .7, retreat: -.7, trade: -.4 }, win: 40 },
+    solid: { n: '철벽', d: '단단한 오프닝을 고르고, 서두르지 않아요. 교환과 킹 안전을 먼저 챙겨요.',
+      lines: ['london-w', 'colle-w', 'qg-w', 'catalan-w', 'italian-w', 'italian-w-2n', 'ruy-w', 'reti-w', 'english-w', 'kia-w', 'caro-b', 'french-b', 'slav-b', 'qgd-b', 'petrov-b', 'philidor-b', 'nimzo-b', 'qid-b', 'ruy-b', 'italian-b', 'schev-b'],
+      style: { castle: 1.6, trade: .8, develop: .6, kingPawn: -1, earlyQ: -1.2, retreat: .2 }, win: 35 },
+    trick: { n: '꾀돌이', d: '함정 수순을 즐겨 두고, 기물을 노리는 수를 자주 둬요.',
+      lines: ['trap-scholar:w', 'trap-legal:w', 'trap-friedliver:w', 'trap-shilling:b', 'trap-elephant:b', 'trap-englund:b', 'italian-w', 'evans-w', 'danish-w', 'italian-b', 'qgd-b'],
+      style: { threat: 1.2, check: .6, capture: .3 }, win: 45, trapW: 4, devW: 1.5 }
+  };
+
+  /* ---- 오프닝 책: 지금까지의 수(기호 정리) → 다음 수 후보 ---- */
+  var BOOK = null;
+  function buildBook() {
+    BOOK = {};
+    var add = function (sans, id, kind) {
+      var h = [];
+      for (var i = 0; i < sans.length; i++) {
+        var k = h.join(' '), s = strip_(sans[i]), node = BOOK[k] || (BOOK[k] = {});
+        var e = node[s] || (node[s] = { san: sans[i], main: {}, dev: {} });
+        e[kind][id] = 1; h.push(s);
+      }
+    };
+    LINES.forEach(function (L) {
+      var base = (L.base || L.moves).map(function (m) { return m.san; });
+      add(base, L.id, 'main');
+      (L.dev || []).forEach(function (D) { add(base.slice(0, D.at).concat([D.san]), L.id, 'dev'); });
+    });
+  }
+  var isTrap = function (id) { var L = LINES.find(function (x) { return x.id === id; }); return !!L && L.group === 'trap'; };
+  function bookMaxPly(r) { return r === MAX ? 24 : r <= 600 ? 6 : r <= 1000 ? 10 : r <= 1400 ? 14 : r <= 1800 ? 18 : 22; }
+  function devW(r) { return r === MAX ? 0 : r <= 600 ? 1 : r <= 1000 ? .5 : r <= 1400 ? .2 : .05; }
+  function trapW(r) { return r === MAX ? 0 : r <= 600 ? 1.5 : r <= 1000 ? .8 : r <= 1400 ? .3 : .1; }
+  // o: { rating, persona, line }  → { san, ids } 또는 null
+  function bookMove(hist, o, rnd) {
+    if (!BOOK) buildBook();
+    var r = o.rating, ply = hist.length;
+    if (!o.line && ply >= bookMaxPly(r)) return null;
+    var node = BOOK[hist.map(strip_).join(' ')]; if (!node) return null;
+    var P = o.persona && PERSONAS[o.persona], me = ply % 2 === 0 ? 'w' : 'b', allow = null;
+    if (o.line) allow = [o.line];
+    else if (P) allow = P.lines.map(function (x) { var a = x.split(':'), L = LINES.find(function (l) { return l.id === a[0]; }); return L && (a[1] || L.side) === me ? a[0] : null; }).filter(Boolean);
+    var tw = P && P.trapW ? P.trapW : trapW(r), dw = o.line ? (r <= 1000 ? .35 : .2) : P && P.devW ? P.devW * devW(r) : devW(r);
+    var opts = [], sum = 0;
+    for (var s in node) {
+      var e = node[s], w = 0, nm = 0;
+      for (var id in e.main) if (!allow || allow.indexOf(id) >= 0) { if (isTrap(id)) w += tw; else nm++; }
+      w += allow ? nm : Math.sqrt(nm); // 자유 대국은 많이 나오는 수로 쏠리지 않게 제곱근으로 눌러요
+      for (var id2 in e.dev) if (!allow || allow.indexOf(id2) >= 0) w += dw;
+      if (w > 0) { opts.push({ san: e.san, w: w }); sum += w; }
+    }
+    if (!opts.length) return null;
+    var x = rnd() * sum;
+    for (var i = 0; i < opts.length; i++) { x -= opts[i].w; if (x <= 0) return opts[i]; }
+    return opts[opts.length - 1];
+  }
+
+  /* ---- 성향 점수: 수 하나가 성향에 얼마나 맞는지 ---- */
+  function attacksFrom(g, sq) { // sq에 있는 기물이 노리는 칸들
+    var p = g.get(sq); if (!p) return [];
+    var f = FL.indexOf(sq[0]), r = +sq[1] - 1, out = [];
+    var at = function (ff, rr) { return ff < 0 || ff > 7 || rr < 0 || rr > 7 ? null : FL[ff] + (rr + 1); };
+    var J = { n: [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]], k: [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]] };
+    var D = { b: [[1, 1], [1, -1], [-1, 1], [-1, -1]], r: [[1, 0], [-1, 0], [0, 1], [0, -1]] }; D.q = D.b.concat(D.r);
+    if (p.type === 'p') { var d = p.color === 'w' ? 1 : -1; [-1, 1].forEach(function (df) { var s = at(f + df, r + d); if (s) out.push(s); }); }
+    else if (J[p.type]) J[p.type].forEach(function (v) { var s = at(f + v[0], r + v[1]); if (s) out.push(s); });
+    else D[p.type].forEach(function (v) { var k = 1, s; while ((s = at(f + v[0] * k, r + v[1] * k))) { out.push(s); if (g.get(s)) break; k++; } });
+    return out;
+  }
+  function kingSq(g, c) { for (var i = 0; i < 8; i++) for (var j = 1; j <= 8; j++) { var p = g.get(FL[i] + j); if (p && p.type === 'k' && p.color === c) return FL[i] + j; } return null; }
+  function styleOf(g, mv, w) {
+    var me = mv.color, op = me === 'w' ? 'b' : 'w', ek = kingSq(g, op), ply = g.history().length, s = 0;
+    var dist = function (a, b) { return Math.max(Math.abs(FL.indexOf(a[0]) - FL.indexOf(b[0])), Math.abs(+a[1] - +b[1])); };
+    var fwd = (+mv.to[1] - +mv.from[1]) * (me === 'w' ? 1 : -1);
+    if (w.capture && mv.captured) s += w.capture;
+    if (w.trade && mv.captured) s += w.trade * (Math.abs(VAL[mv.captured] - VAL[mv.piece]) <= 20 ? 1 : 0);
+    if (w.nearK && ek && dist(mv.to, ek) <= 2) s += w.nearK;
+    if (w.storm && mv.piece === 'p' && ek && Math.abs(FL.indexOf(mv.to[0]) - FL.indexOf(ek[0])) <= 1 && fwd > 0) s += w.storm;
+    if (w.retreat && mv.piece !== 'p' && mv.piece !== 'k' && fwd < 0) s += w.retreat;
+    if (w.castle && /[kq]/.test(mv.flags)) s += w.castle;
+    if (w.develop && 'nb'.indexOf(mv.piece) >= 0 && mv.from[1] === (me === 'w' ? '1' : '8')) s += w.develop;
+    if (w.earlyQ && mv.piece === 'q' && ply < 16) s += w.earlyQ;
+    if (w.kingPawn && mv.piece === 'p') { var mk = kingSq(g, me); if (mk && Math.abs(FL.indexOf(mv.from[0]) - FL.indexOf(mk[0])) <= 1 && ply > 6) s += w.kingPawn; }
+    if (w.check || w.threat) {
+      g.move(mv.san);
+      if (w.check && g.in_check()) s += w.check;
+      if (w.threat) { var hit = 0; attacksFrom(g, mv.to).forEach(function (q) { var t = g.get(q); if (t && t.color === op && (t.type === 'k' || VAL[t.type] > VAL[mv.piece])) hit++; }); s += w.threat * Math.min(2, hit); }
+      g.undo();
+    }
+    return s;
+  }
+
+  /* ---- 엔진으로 수 고르기 ---- */
+  // 1200 이하: 깊이 6 후보 8개 → 손해에 따른 확률 + 가끔 아무 수
+  async function weakMove(go, uci, g, prm, style, rnd) {
+    var legal = g.moves({ verbose: true });
+    if (rnd() < prm.u) return legal[Math.floor(rnd() * legal.length)];
+    var o = await go(uci, { depth: 6, multipv: 8 });
+    var c = o.multi.filter(function (x) { return x && x.move; });
+    if (!c.length) return null;
+    var best = Math.max.apply(null, c.map(sc)), lg = [], mx = -1e9;
+    c.forEach(function (x) {
+      var mv = legal.find(function (m) { return m.from + m.to + (m.promotion || '') === x.move; }); if (!mv) return;
+      var v = -Math.min(1000, best - sc(x)) / prm.T + (style ? styleOf(g, mv, style) * .9 : 0);
+      lg.push({ mv: mv, v: v }); if (v > mx) mx = v;
+    });
+    var sum = 0; lg.forEach(function (x) { x.p = Math.exp(x.v - mx); sum += x.p; });
+    var y = rnd() * sum; for (var i = 0; i < lg.length; i++) { y -= lg[i].p; if (y <= 0) return lg[i].mv; }
+    return lg[lg.length - 1].mv;
+  }
+  // (쓰지 않음) 엔진 레이팅 제한 — 보정 도구에서 기준점(sf:1320, sf:1500)으로만 써요.
+  async function eloMove(go, uci, g, elo, P, rnd) {
+    var o = await go(uci, { elo: elo, depth: 2 + Math.floor(sfLevel(elo)), multipv: 4 });
+    var legal = g.moves({ verbose: true }), find = function (u) { return legal.find(function (m) { return m.from + m.to + (m.promotion || '') === u; }); };
+    var pick = o.best && find(o.best); if (!pick) return null;
+    if (!P || rnd() < .5) return pick;
+    var ps = o.multi.find(function (x) { return x && x.move === o.best; }), base = ps ? sc(ps) : null;
+    if (base == null) return pick;
+    var bestS = styleOf(g, pick, P.style), out = pick;
+    o.multi.forEach(function (x) { if (!x || !x.move || sc(x) < base - P.win) return; var mv = find(x.move); if (!mv) return; var s = styleOf(g, mv, P.style); if (s > bestS + .3) { bestS = s; out = mv; } });
+    return out;
+  }
+  async function fullMove(go, uci, g) { var o = await go(uci, { nodes: 300000 }); var legal = g.moves({ verbose: true }); return legal.find(function (m) { return m.from + m.to + (m.promotion || '') === o.best; }) || null; }
+
+  // 봇의 다음 수. o: { rating, persona, line }  → { mv(verbose), src: 'book'|'engine' }
+  async function choose(go, g, o, rnd) {
+    rnd = rnd || Math.random;
+    var hist = g.history(), uci = g.history({ verbose: true }).map(function (m) { return m.from + m.to + (m.promotion || ''); });
+    var b = bookMove(hist, o, rnd);
+    if (b) { var mv = g.moves({ verbose: true }).find(function (m) { return strip_(m.san) === strip_(b.san); }); if (mv) return { mv: mv, src: 'book' }; }
+    var P = o.persona && PERSONAS[o.persona], r = o.rating, m;
+    if (o.sf) m = await eloMove(go, uci, g, o.sf, null, rnd); // 보정 도구 전용
+    else if (r === MAX) m = await fullMove(go, uci, g);
+    else m = await weakMove(go, uci, g, o.weak || WEAK[r] || WEAK[1200], P ? P.style : null, rnd);
+    return m ? { mv: m, src: 'engine' } : null;
+  }
+
+  /* ---- 내 레이팅 추정: 도움 없이 끝낸 최근 판들로 최대가능도 추정(사전 분포: 1000 ± 400) ---- */
+  function estimate(games) {
+    var gs = games.filter(function (x) { return !x.assist && x.r !== MAX; }).slice(-40);
+    if (gs.length < 3) return null;
+    var bestR = 1000, bestL = -1e18;
+    for (var R = 100; R <= 2800; R += 5) {
+      var L = -Math.pow((R - 1000) / 400, 2) / 2;
+      gs.forEach(function (x) { var E = 1 / (1 + Math.pow(10, (x.r - R) / 400)); L += x.res * Math.log(E) + (1 - x.res) * Math.log(1 - E); });
+      if (L > bestL) { bestL = L; bestR = R; }
+    }
+    return { r: Math.round(bestR / 10) * 10, n: gs.length };
+  }
+
+  return { RATINGS: RATINGS, MAX: MAX, WEAK: WEAK, PERSONAS: PERSONAS, choose: choose, weakMove: weakMove, eloMove: eloMove, sfLevel: sfLevel, label: label, estimate: estimate, styleOf: styleOf, bookMove: bookMove };
+})();
 (function () {
 // 첫 수(백이 맨 처음 움직이는 기물)로 오프닝을 묶어요
 const FIRSTS = [
@@ -3378,7 +3649,7 @@ if (typeof Chess === 'undefined') {
 
 /* ---------- progress store ---------- */
 const LS_KEY = 'opening-drill-v1';
-const blankP = () => ({ lv: {}, miss: {}, learned: {}, done: {}, due: {}, iv: {}, days: {}, dv: {} });
+const blankP = () => ({ lv: {}, miss: {}, learned: {}, done: {}, due: {}, iv: {}, days: {}, dv: {}, bg: {} });
 let P = blankP();
 try { const raw = localStorage.getItem(LS_KEY); if (raw) P = Object.assign(P, JSON.parse(raw)); } catch (e) {}
 let cloudRef = null, saveTimer = null;
@@ -3402,6 +3673,7 @@ function mergeIn(o) {
     }
   }
   for (const id in (o.learned || {})) if (o.learned[id]) P.learned[id] = true;
+  P.bg = P.bg || {}; for (const k in (o.bg || {})) if (!P.bg[k]) P.bg[k] = o.bg[k]; // 봇 대국 기록은 판마다 하나라 합치기만 해요
 }
 async function initCloud() {
   try {
@@ -3419,7 +3691,8 @@ async function initCloud() {
     if (view === 'home' || view === 'rec') { homeQueue = null; render(); }
   } catch (e) {}
 }
-let PREF = { infl: true, snd: true, board: 'green', pieces: 'classic', p3d: true, auto: false, weak: true, posq: true, dev: true, mid: true };
+let PREF = { infl: true, snd: true, board: 'green', pieces: 'classic', p3d: true, auto: false, weak: true, posq: true, dev: true, mid: true, vib: true,
+  botMode: 'free', botP: 'atk', botLine: '*', botLineSide: 'mine', botSide: 'r' };
 // 설정 '중반 계획 이어 두기': 켜면 오프닝 수순 뒤에 cont 를 붙여요
 function applyMid() { for (const L of LINES) L.moves = PREF.mid && L.cont.length ? L.base.concat(L.cont) : L.base; }
 const BOARDS = [
@@ -3432,49 +3705,82 @@ function applyBoard() {
   st.setProperty('--sq-l', b.l); st.setProperty('--sq-d', b.d);
   document.documentElement.classList.toggle('p3d', !!PREF.p3d);
 }
-let AC = null, NOISE = null;
-function audio() { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running') AC.resume(); return AC; }
+let AC = null, NOISE = null, BUS = null;
+function audio() {
+  AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running') AC.resume();
+  if (!BUS) { // 모든 소리를 압축기에 모아요: 큰 소리는 눌러 찢어지지 않게, 작은 소리는 폰 스피커에서도 들리게
+    const c = AC.createDynamicsCompressor(), g = AC.createGain();
+    c.threshold.value = -16; c.knee.value = 12; c.ratio.value = 4; c.attack.value = .002; c.release.value = .15; g.gain.value = 1.1;
+    const clip = AC.createWaveShaper(), cv = new Float32Array(1025); // 마지막에 부드럽게 눌러서 소리가 '지직' 찢어지지 않게 해요
+    for (let i = 0; i < cv.length; i++) { const x = i / 512 - 1; cv[i] = Math.tanh(1.6 * x) / Math.tanh(1.6); }
+    clip.curve = cv; c.connect(g); g.connect(clip); clip.connect(AC.destination); BUS = c;
+  }
+  return AC;
+}
 // 폰 브라우저는 손가락을 뗄 때(터치 끝·클릭)에만 소리를 허락해요. 그래서 첫 터치 때 소리 장치를 미리 켜 둬요.
 ['pointerup', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (PREF.snd) { try { audio(); } catch (e) {} } }, { capture: true, passive: true }));
-function snd(kind) {
+// 진동(안드로이드만): 수의 종류마다 다른 떨림
+const VIB = { move: 12, cap: [22], castle: [10, 50, 14], check: [20, 45, 30], mate: [40, 60, 90], promo: [10, 30, 10, 30, 20] };
+function snd(kind, opp) {
+  if (PREF.vib && VIB[kind] && navigator.vibrate) { try { navigator.vibrate(opp ? (Array.isArray(VIB[kind]) ? VIB[kind].map(x => Math.round(x * .6)) : 8) : VIB[kind]); } catch (e) {} }
   if (!PREF.snd) return;
   try {
     const A = audio(), t = A.currentTime + .005;
-    // 음 하나: f 에서 시작해 (f2가 있으면) f2 로 미끄러져요
+    // 음 하나(종소리·알림용): f 에서 시작해 (f2가 있으면) f2 로 미끄러져요
     const T = (f, at, dur, type, vol, f2) => {
       const o = A.createOscillator(), g = A.createGain();
       o.type = type || 'sine'; o.frequency.setValueAtTime(f, t + at); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + at + dur);
       g.gain.setValueAtTime(.0001, t + at); g.gain.linearRampToValueAtTime(vol, t + at + .008); g.gain.exponentialRampToValueAtTime(.0001, t + at + dur);
-      o.connect(g); g.connect(A.destination); o.start(t + at); o.stop(t + at + dur + .03);
+      o.connect(g); g.connect(BUS); o.start(t + at); o.stop(t + at + dur + .03);
     };
-    // 나무 기물이 판에 놓이는 '톡': 짧은 잡음을 걸러서 만들어요(폰 스피커에서도 들리는 높이)
-    const K = (at, dur, freq, vol) => {
-      if (!NOISE) { NOISE = A.createBuffer(1, Math.floor(A.sampleRate * .2), A.sampleRate); const d = NOISE.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-      const n = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain();
-      n.buffer = NOISE; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.2;
-      g.gain.setValueAtTime(vol, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + at + dur);
-      n.connect(f); f.connect(g); g.connect(A.destination); n.start(t + at); n.stop(t + at + dur + .02);
+    // 공명: 잡음을 좁은 대역으로 걸러 나무가 '통' 하고 울리는 음을 만들어요(같은 잡음을 매번 다른 곳부터 써서 소리가 조금씩 달라요)
+    const R = (at, f, q, dur, vol) => {
+      if (!NOISE) { NOISE = A.createBuffer(1, Math.floor(A.sampleRate * .5), A.sampleRate); const d = NOISE.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      const n = A.createBufferSource(), bp = A.createBiquadFilter(), g = A.createGain();
+      n.buffer = NOISE; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
+      g.gain.setValueAtTime(.0001, t + at); g.gain.linearRampToValueAtTime(vol, t + at + .0015); g.gain.exponentialRampToValueAtTime(.0001, t + at + dur);
+      n.connect(bp); bp.connect(g); g.connect(BUS); n.start(t + at, Math.random() * .4); n.stop(t + at + dur + .02);
     };
-    // 나무가 울리는 음 하나: 부딪히자마자 가장 크고 금방 사라져요
-    const M = (f, at, dur, vol) => {
+    // 판이 울리는 낮은 '쿵': 높이가 살짝 내려가며 사라져요
+    const B = (at, f, dur, vol) => {
       const o = A.createOscillator(), g = A.createGain();
-      o.frequency.value = f; g.gain.setValueAtTime(vol, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + at + dur);
-      o.connect(g); g.connect(A.destination); o.start(t + at); o.stop(t + at + dur + .02);
+      o.frequency.setValueAtTime(f, t + at); o.frequency.exponentialRampToValueAtTime(f * .72, t + at + dur);
+      g.gain.setValueAtTime(.0001, t + at); g.gain.linearRampToValueAtTime(vol, t + at + .003); g.gain.exponentialRampToValueAtTime(.0001, t + at + dur);
+      o.connect(g); g.connect(BUS); o.start(t + at); o.stop(t + at + dur + .03);
     };
-    // 나무 기물이 나무 판에 닿는 소리: 닿는 순간의 '딱'(잡음) + 나무가 울리는 음 네 개. 둘 때마다 높이와 세기가 조금씩 달라요.
-    const knock = (at, base, vol) => {
-      const fq = base * (1 + (Math.random() - .5) * .12), v = vol * (.85 + Math.random() * .3);
-      K(at, .014, 2300, v * .55); K(at, .05, 620, v * .7);
-      M(fq, at, .11, v * .7); M(fq * 2.32, at, .05, v * .28); M(fq * 4.15, at, .022, v * .1); M(fq * .5, at, .14, v * .5);
+    // 나무 기물이 나무 판에 닿는 소리 = 닿는 순간 '딱' + 기물 몸통의 울림 세 개 + 판의 '쿵'. 둘 때마다 높이·세기가 조금씩 달라요.
+    const knock = (at, p, vol) => {
+      const k = p * (1 + (Math.random() - .5) * .07), v = vol * (.9 + Math.random() * .2);
+      R(at, 3600 * k, 1.4, .011, v * 2.2);
+      R(at, 1000 * k, 8, .075, v * 9);
+      R(at, 2250 * k, 11, .045, v * 6);
+      R(at, 4100 * k, 13, .026, v * 3.5);
+      B(at, 205 * k, .1, v * .5); B(at, 410 * k, .05, v * .22);
     };
-    const tock = () => { knock(0, 235, .44); knock(.026, 300, .07); }; // 놓고 나서 살짝 한 번 더 닿아요
-    if (kind === 'move') tock();
-    else if (kind === 'cap') { knock(0, 400, .26); knock(.08, 205, .52); } // 상대 기물을 쳐내고 묵직하게 놓아요
+    const pitch = opp ? .9 : 1; // 상대 수는 조금 낮게
+    if (kind === 'move') { knock(0, pitch, .78); knock(.034, pitch * 1.3, .09); }
+    else if (kind === 'cap') { knock(0, pitch * 1.45, .3); R(.006, 5200, 2, .03, .16); knock(.05, pitch * .86, .66); } // 기물끼리 '딱' 부딪히고 묵직하게 놓여요
+    else if (kind === 'castle') { knock(0, pitch * .95, .62); knock(.12, pitch * 1.08, .56); } // 킹, 그리고 룩
+    else if (kind === 'check' || kind === 'mate') {
+      knock(0, pitch, .78);
+      T(1319, .05, .5, 'sine', .07); T(1976, .05, .32, 'sine', .035); T(3520, .05, .12, 'sine', .012); // 가벼운 '띵'
+      if (kind === 'mate') { T(988, .2, .7, 'sine', .07); T(1480, .2, .5, 'sine', .03); }
+    }
+    else if (kind === 'promo') { knock(0, pitch, .78); [1568, 2093, 2637, 3136].forEach((f, i) => T(f, .06 + i * .055, .22, 'sine', .055)); }
+    else if (kind === 'start') { T(784, 0, .2, 'triangle', .12); T(1047, .12, .35, 'triangle', .12); }
+    else if (kind === 'win') { [523, 659, 784, 1047].forEach((f, i) => { T(f, i * .11, .3 + i * .08, 'triangle', .15); T(f * 2, i * .11, .2, 'sine', .03); }); T(1568, .44, .6, 'sine', .05); }
+    else if (kind === 'lose') { T(392, 0, .3, 'triangle', .15); T(311, .2, .3, 'triangle', .15); T(262, .4, .7, 'triangle', .16); }
+    else if (kind === 'draw') { T(659, 0, .25, 'triangle', .13); T(523, .18, .5, 'triangle', .13); T(784, .18, .5, 'sine', .04); }
     else if (kind === 'ok') { T(784, 0, .13, 'sine', .12); T(1175, .1, .24, 'sine', .12); }
     else if (kind === 'bad') { T(330, 0, .15, 'triangle', .26, 230); T(247, .13, .24, 'triangle', .26, 175); }
     else if (kind === 'alt') { T(659, 0, .22, 'sine', .11); }
     else if (kind === 'done') { T(523, 0, .14, 'triangle', .24); T(659, .12, .14, 'triangle', .24); T(784, .24, .14, 'triangle', .24); T(1047, .36, .42, 'triangle', .26); }
   } catch (e) {}
+}
+// 둔 수에 맞는 소리(메이트·체크·캐슬링·승진·잡기·보통). 판(S.game)에 수를 둔 직후에 불러요.
+function mvSnd(r) {
+  const g = S && S.game, opp = !!(S && S.line && r.color !== S.line.side);
+  snd(g && g.in_checkmate() ? 'mate' : g && g.in_check() ? 'check' : /[kq]/.test(r.flags) ? 'castle' : r.promotion ? 'promo' : r.captured ? 'cap' : 'move', opp);
 }
 try { const pr = localStorage.getItem('opening-drill-pref'); if (pr) PREF = Object.assign(PREF, JSON.parse(pr)); } catch (e) {}
 applyBoard();
@@ -3642,7 +3948,9 @@ function drawBoard(el, game, o) {
     if (o.near && o.near.includes(sq)) cls.push('near');
     if (o.bad && o.bad.includes(sq)) cls.push('bad');
     if (o.land && o.land.includes(sq)) cls.push('land');
+    if (o.mated === sq) cls.push('matedk');
     let inner = '';
+    if (o.check === sq) inner += '<span class="chkfx' + (o.mated === sq ? ' mate' : '') + (o.fresh ? ' fresh' : '') + '"></span>';
     if (!o.mini) {
       if (x === 0) inner += '<span class="co r">' + (ri + 1) + '</span>';
       if (y === 7) inner += '<span class="co f">' + FILES[fi] + '</span>';
@@ -3698,6 +4006,7 @@ function render() {
   else if (view === 'intro') renderIntro();
   else if (view === 'rec') renderRec();
   else if (view === 'set') renderSet();
+  else if (view === 'bots') renderBots();
   else if (view === 'play') renderPlay();
 }
 document.getElementById('brand').onclick = () => go('home');
@@ -3748,8 +4057,9 @@ function renderHome() {
   if (fw >= 2) drills.push(drow('fork-w', 'fork', '갈림길 연습 · 백으로', '배운 ' + fw + '개를 섞어 상대가 길을 골라요'));
   if (fb >= 2) drills.push(drow('fork-b', 'fork', '갈림길 연습 · 흑으로', '배운 ' + fb + '개를 섞어 상대가 길을 골라요'));
   if (drills.length) h += '<section class="chapter"><div class="chead"><h2>골라서 연습</h2><span class="muted">배운 오프닝으로 만들어요</span></div><ul class="drills">' + drills.join('') + '</ul></section>';
-  h += '<section class="homework fork"><div><span class="label ink">봇과 두기</span><h2>Stockfish와 자유롭게 한 판</h2><p>오프닝과 상관없이 처음부터 둬요. 세기는 판 안에서 바꿀 수 있어요.</p></div><div class="frow">' +
-    (botLoad() ? '<button class="btn primary" id="botRes" type="button">두던 판 이어서 · ' + Math.ceil(botLoad().moves.length / 2) + '수째</button>' : '') + '<button class="btn" data-bot="w" type="button">백으로</button><button class="btn" data-bot="b" type="button">흑으로</button><button class="btn" data-bot="r" type="button">아무 색</button></div></section>';
+  const est = myEst();
+  h += '<section class="homework fork"><div><span class="label ink">봇과 두기</span><h2>레이팅별 봇과 한 판</h2><p>' + (est ? '내 추정 레이팅 <b>' + est.r + '</b> · 최근 ' + est.n + '판 기준' : '400부터 2200까지. 성향이 뚜렷한 봇과 오프닝을 정해 두는 봇도 있어요.') + '</p></div><div class="frow">' +
+    (botLoad() ? '<button class="btn primary" id="botRes" type="button">두던 판 이어서 · ' + Math.ceil(botLoad().moves.length / 2) + '수째</button>' : '') + '<button class="btn' + (botLoad() ? '' : ' primary') + '" id="toBots" type="button">봇 고르기</button></div></section>';
   h += '<section class="chapter"><div class="chead"><h2>첫 수로 고르기</h2><span class="muted">백이 맨 처음 움직이는 기물</span></div><ul class="toc firsts">';
   const t = today();
   for (const F of FIRSTS) {
@@ -3764,7 +4074,7 @@ function renderHome() {
   $app.querySelectorAll('[data-fthumb]').forEach(el => { const g = new Chess(); if (el.dataset.fthumb !== 'etc') g.move(el.dataset.fthumb); drawBoard(el, g, { orient: 'w', mini: true, flat: true }); });
   $app.querySelectorAll('[data-first]').forEach(b => b.onclick = () => go('first', b.dataset.first));
   $app.querySelectorAll('[data-drill]').forEach(b => b.onclick = () => { const k = b.dataset.drill; if (k === 'fork-w') startFork('w'); else if (k === 'fork-b') startFork('b'); else startDrill(k); });
-  $app.querySelectorAll('[data-bot]').forEach(b => b.onclick = () => startBot(b.dataset.bot));
+  const tb = document.getElementById('toBots'); if (tb) tb.onclick = () => go('bots');
   const botRes = document.getElementById('botRes'); if (botRes) botRes.onclick = resumeBot;
   const sr = document.getElementById('startReview'); if (sr) sr.onclick = () => startReview();
   const se = document.getElementById('startEarly'); if (se) se.onclick = () => startReview(true);
@@ -3842,6 +4152,13 @@ function renderRec() {
   const wkd = lastDays(7), wmax = Math.max(1, ...wkd.map(x => x.n)), DOW = ['일', '월', '화', '수', '목', '금', '토'];
   let h = '<div class="rec"><section><div class="section-h"><h2>최근 7일</h2><span class="muted">연속 ' + streak() + '일 · 합계 ' + wkd.reduce((a, x) => a + x.n, 0) + '문제</span></div><div class="week">' +
     wkd.map(x => '<div class="wd"><span class="wn">' + (x.n || '') + '</span><span class="wb"><i style="height:' + Math.round(x.n / wmax * 100) + '%"></i></span><span class="wl">' + DOW[new Date(x.day * 86400000).getUTCDay()] + '</span></div>').join('') + '</div></section>';
+  { const gs = botGames(), est = myEst();
+    if (gs.length) {
+      const w = gs.filter(x => x.res === 1).length, d = gs.filter(x => x.res === .5).length, l = gs.length - w - d, by = {};
+      gs.forEach(x => { const k = x.r; by[k] = by[k] || [0, 0, 0]; by[k][x.res === 1 ? 0 : x.res === 0 ? 2 : 1]++; });
+      h += '<section><div class="section-h"><h2>봇 대국</h2><span class="muted">' + gs.length + '판 · ' + w + '승 ' + d + '무 ' + l + '패' + (est ? ' · 추정 레이팅 ' + est.r : '') + '</span></div><table class="rtable"><thead><tr><th>봇 레이팅</th><th style="text-align:right">승</th><th style="text-align:right">무</th><th style="text-align:right">패</th></tr></thead><tbody>' +
+        Object.keys(by).map(Number).sort((a, b) => (a || 9999) - (b || 9999)).map(r => '<tr><td>' + BOT.label(r) + '</td><td class="num">' + by[r][0] + '</td><td class="num">' + by[r][1] + '</td><td class="num">' + by[r][2] + '</td></tr>').join('') + '</tbody></table></section>';
+    } }
   h += '<section><div class="section-h"><span class="label">성적표</span><h2>오프닝별 숙련도</h2></div><table class="rtable"><thead><tr><th>오프닝</th><th>숙련도</th><th style="text-align:right">%</th></tr></thead><tbody>';
   for (const L of LINES) {
     const m = mastery(L);
@@ -3876,7 +4193,8 @@ function renderSet() {
     '<div class="setrow"><span>중반 계획 이어 두기<small>수순이 끝난 뒤 2~3수를 더 둬요</small></span>' + tg('setMid', PREF.mid, '') + '</div></div></section>' +
     '<section><div class="section-h"><h2>진행</h2></div><div class="setbox">' +
     '<div class="setrow"><span>상대 수 자동 진행<small>배우기에서 상대 수 설명을 건너뛰어요</small></span>' + tg('setAuto', PREF.auto, '') + '</div>' +
-    '<div class="setrow"><span>효과음<small>기물을 놓는 소리</small></span>' + tg('setSnd', PREF.snd, '') + '</div>' +
+    '<div class="setrow"><span>효과음<small>기물 소리, 잡기·체크·캐슬링 소리, 대국 결과 소리</small></span>' + tg('setSnd', PREF.snd, '') + '</div>' +
+    '<div class="setrow"><span>진동<small>수를 둘 때 폰이 짧게 떨려요(안드로이드만)</small></span>' + tg('setVib', PREF.vib, '') + '</div>' +
     '<div class="setrow"><span>공격·수비 표시<small>둔 기물이 노리는 칸을 보여 줘요</small></span>' + tg('setInfl', PREF.infl, '') + '</div></div></section>' +
     '<section><div class="section-h"><h2>보드와 기물</h2></div><div class="setbox"><div class="setrow"><span>보드 색</span><div class="swatches">' +
     BOARDS.map(b => '<button type="button" class="sw" data-board="' + b.k + '" aria-pressed="' + (PREF.board === b.k) + '"><i style="background:linear-gradient(135deg,' + b.l + ' 50%,' + b.d + ' 50%)"></i>' + b.n + '</button>').join('') +
@@ -3898,7 +4216,8 @@ function renderSet() {
   $app.querySelectorAll('[data-pieces]').forEach(b => b.onclick = () => { PREF.pieces = b.dataset.pieces; savePref(); renderSet(); });
   document.getElementById('set3d').onclick = () => { PREF.p3d = !PREF.p3d; savePref(); applyBoard(); renderSet(); };
   document.getElementById('setAuto').onclick = () => { PREF.auto = !PREF.auto; savePref(); renderSet(); };
-  document.getElementById('setSnd').onclick = () => { PREF.snd = !PREF.snd; savePref(); if (PREF.snd) snd('ok'); renderSet(); };
+  document.getElementById('setSnd').onclick = () => { PREF.snd = !PREF.snd; savePref(); if (PREF.snd) snd('move'); renderSet(); };
+  document.getElementById('setVib').onclick = () => { PREF.vib = !PREF.vib; savePref(); if (PREF.vib) snd('cap'); renderSet(); };
   document.getElementById('setInfl').onclick = () => { PREF.infl = !PREF.infl; savePref(); renderSet(); };
   const ioMsg = t => { document.getElementById('ioMsg').textContent = t; };
   const dump = () => JSON.stringify({ app: 'opening-drill', v: 1, at: new Date().toISOString(), P, PREF });
@@ -4255,6 +4574,7 @@ function evbarHtml() {
 }
 function engTick() { // 지금 판의 엔진 평가를 막대에 그려요
   const el = document.getElementById('evbar'); if (!el || !S || !S.game) return;
+  if (S.free && S.sp && !S.sp.over) S.sp.assist = true;
   const me = S, moves = uciOf(S.game), k = moves.join(' '), side = S.line.side;
   const paint = (num, word, pct) => { el.querySelector('b').textContent = num; el.querySelector('.evw').textContent = word; if (pct !== null) el.querySelector('i').style.width = pct + '%'; };
   if (!S.game.moves().length) return paint('', S.game.in_checkmate() ? '체크메이트' : '둘 수가 없어요', S.game.in_checkmate() ? (S.game.turn() === 'w' ? 0 : 100) : 50);
@@ -4281,9 +4601,29 @@ function engCompare(r, bookSan) { // 틀린 수(또는 다른 좋은 수)를 둔
     if (S === me && S.fb === fb && el) el.textContent = fb.eng;
   });
 }
-const SPAR_LV = [{ n: '입문', skill: 0, depth: 1, rnd: .35 }, { n: '쉬움', skill: 0, depth: 1 }, { n: '보통', skill: 3, depth: 5 }, { n: '강함', skill: 9, depth: 9 }, { n: '최강', skill: 20, movetime: 700 }];
-if (PREF.sfLvV !== 2) { PREF.sfLv = PREF.sfLv == null ? 2 : PREF.sfLv + 1; PREF.sfLvV = 2; savePref(); } // '입문' 단계를 앞에 넣으면서 번호를 한 칸 밀었어요
-const sparLv = () => SPAR_LV[PREF.sfLv] ? PREF.sfLv : 2;
+// 봇 세기는 레이팅(BOT.RATINGS, 0 = 최강). 예전 다섯 단계(입문~최강)를 쓰던 설정은 가까운 레이팅으로 옮겨요.
+if (PREF.botR === undefined) { PREF.botR = [400, 600, 1000, 1600, 0][PREF.sfLv == null ? 2 : PREF.sfLv]; if (PREF.botR === undefined) PREF.botR = 800; savePref(); }
+const BOT_ICON = { // 봇 얼굴(직접 그린 단순 도형)
+  free: '<svg viewBox="0 0 40 40"><rect x="9" y="12" width="22" height="18" rx="5"/><circle cx="16" cy="21" r="2.4" class="e"/><circle cx="24" cy="21" r="2.4" class="e"/><path d="M20 12V7" /><circle cx="20" cy="6" r="2"/></svg>',
+  atk: '<svg viewBox="0 0 40 40"><path d="M22 5 L11 22 h8 l-3 13 13-19 h-8 z"/></svg>',
+  solid: '<svg viewBox="0 0 40 40"><path d="M20 5 L32 10 v9 c0 8 -5 13 -12 16 c-7 -3 -12 -8 -12 -16 v-9 z"/><path d="M15 20 l4 4 7-8" class="k"/></svg>',
+  trick: '<svg viewBox="0 0 40 40"><path d="M8 15 c4 -4 9 -4 12 -1 c3 -3 8 -3 12 1 c-1 7 -6 10 -12 6 c-6 4 -11 1 -12 -6 z"/><circle cx="14" cy="16" r="2" class="e"/><circle cx="26" cy="16" r="2" class="e"/><path d="M14 27 c4 3 8 3 12 0" class="k"/></svg>',
+  line: '<svg viewBox="0 0 40 40"><path d="M8 9 h10 c2 0 2 1 2 3 v21 c0 -2 -1 -3 -3 -3 h-9 z M32 9 h-10 c-2 0 -2 1 -2 3 v21 c0 -2 1 -3 3 -3 h9 z"/></svg>',
+  max: '<svg viewBox="0 0 40 40"><path d="M7 29 L9 13 l7 7 4 -10 4 10 7 -7 2 16 z"/><rect x="7" y="30" width="26" height="4" rx="1"/></svg>'
+};
+const BOT_SAY = {
+  atk: { start: '공격이 최선의 수비죠. 덤벼 봐요!', win: '역시 공격이 답이었어요.', lose: '다음엔 더 세게 몰아칠게요.' },
+  solid: { start: '천천히, 단단하게 가 볼까요.', win: '실수 하나면 충분했어요.', lose: '제 벽을 뚫다니, 대단해요.' },
+  trick: { start: '어디 한번 함정을 피해 보세요.', win: '걸려들었네요!', lose: '다음엔 더 교묘하게 숨길게요.' },
+  line: { start: '정한 오프닝 수순대로 둘게요. 가끔은 책에 없는 수로 벗어날 거예요.', win: '오프닝 뒤가 더 중요했죠?', lose: '수순을 잘 알고 계시네요.' },
+  free: { start: '좋은 대국 해요.', win: '좋은 판이었어요.', lose: '축하해요, 제가 졌어요.' }
+};
+const botKind = b => b.rating === BOT.MAX && !b.persona && !b.line ? 'max' : b.persona || (b.line ? 'line' : 'free');
+const botNameOf = b => { const k = botKind(b); return k === 'max' ? '최강 엔진' : b.persona ? BOT.PERSONAS[b.persona].n : b.line ? '오프닝 봇' : '자유 봇'; };
+const botTag = b => b.rating === BOT.MAX ? '최강' : String(b.rating);
+const botFace = (b, cls) => '<span class="bface ' + botKind(b) + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + BOT_ICON[botKind(b)] + '</span>';
+function botGames() { const B = P.bg || {}; return Object.keys(B).sort((a, b) => a - b).map(k => Object.assign({ at: +k }, B[k])); }
+function myEst() { return BOT.estimate(botGames()); }
 const sparInit = () => ({ over: '', err: '', resigned: '' });
 function startSpar() { // 오프닝이 끝난 자리에서 엔진을 상대로 계속 둬요. 기록(숙련도·복습)에는 영향이 없어요.
   clearTimeout(S.autoAdvance);
@@ -4298,7 +4638,7 @@ function botSave() {
   if (!S || !S.free) return;
   try {
     if (S.sp.over || !S.game.history().length) localStorage.removeItem(BOT_KEY);
-    else localStorage.setItem(BOT_KEY, JSON.stringify({ side: S.line.side, moves: S.game.history(), at: Date.now() }));
+    else localStorage.setItem(BOT_KEY, JSON.stringify({ side: S.line.side, moves: S.game.history(), at: Date.now(), bot: S.bot, assist: !!S.sp.assist }));
   } catch (e) {}
 }
 function botLoad() {
@@ -4311,16 +4651,23 @@ function botLoad() {
 }
 function resumeBot() {
   const o = botLoad(); if (!o) return render();
-  S = newSession({ mode: 'spar', free: true, line: { id: null, title: '봇과 두기', side: o.side, after: '', moves: [] }, bookLen: 0, sp: sparInit() });
+  const bot = o.bot && o.bot.rating !== undefined ? o.bot : { rating: PREF.botR };
+  S = newSession({ mode: 'spar', free: true, bot, line: { id: null, title: botNameOf(bot), side: o.side, after: '', moves: [] }, bookLen: 0, sp: sparInit() });
+  S.sp.assist = !!o.assist;
   for (const m of o.moves) S.last = S.game.move(m);
   S.focus = S.last ? S.last.to : null;
   view = 'play'; window.scrollTo(0, 0);
   sparStep();
 }
-function startBot(side) { // 오프닝과 상관없이 처음 자리에서 봇과 한 판. side: 'w' | 'b' | 'r'(아무 색)
+function startBot(side, bot) { // 처음 자리에서 봇과 한 판. side: 'w' | 'b' | 'r'(아무 색), bot: { rating, persona?, line?, pick? }
+  bot = Object.assign({}, bot || { rating: PREF.botR });
+  if (bot.pick === '*') { const pool = LINES.filter(l => P.learned[l.id]); const L = (pool.length ? pool : LINES)[Math.floor(Math.random() * (pool.length || LINES.length))]; bot.line = L.id; }
+  if (bot.line && bot.sideMode) side = bot.sideMode === 'opp' ? (byId(bot.line).side === 'w' ? 'b' : 'w') : byId(bot.line).side;
   if (side !== 'w' && side !== 'b') side = Math.random() < .5 ? 'w' : 'b';
-  S = newSession({ mode: 'spar', free: true, line: { id: null, title: '봇과 두기', side, after: '', moves: [] }, bookLen: 0, sp: sparInit() });
-  view = 'play'; window.scrollTo(0, 0);
+  try { localStorage.removeItem(BOT_KEY); } catch (e) {}
+  S = newSession({ mode: 'spar', free: true, bot, line: { id: null, title: botNameOf(bot), side, after: '', moves: [] }, bookLen: 0, sp: sparInit() });
+  S.sp.say = (BOT_SAY[botKind(bot)] || BOT_SAY.free).start + (bot.line ? ' (' + byId(bot.line).title + ')' : '');
+  view = 'play'; window.scrollTo(0, 0); snd('start');
   sparStep();
 }
 function posKey(g) { let k = g.turn(); for (const f of FILES) for (let r = 1; r <= 8; r++) { const p = g.get(f + r); k += p ? (p.color === 'w' ? p.type.toUpperCase() : p.type) : '-'; } return k; }
@@ -4338,31 +4685,43 @@ function sparOver() {
 }
 async function sparStep() {
   const me = S; S.sp.err = ''; S.sp.over = S.sp.resigned || sparOver(); botSave();
-  if (S.sp.over) { S.waiting = false; S.busy = false; snd('done'); return render(); }
+  if (S.sp.over) { S.waiting = false; S.busy = false; if (!S.sp.ended) { S.sp.ended = true; botRecord(); } return render(); }
   if (isUserTurn()) { S.waiting = true; S.busy = false; return render(); }
   S.waiting = false; S.busy = true; render();
   try {
-    const lv = SPAR_LV[sparLv()], legal = S.game.moves({ verbose: true });
-    let b;
-    if (lv.rnd && Math.random() < lv.rnd) { const m = legal[Math.floor(Math.random() * legal.length)]; b = m.from + m.to + (m.promotion || ''); await delay(450); } // 입문: 가끔 아무 수나 둬요
-    else b = (await Promise.all([SF.go(uciOf(S.game), lv), delay(450)]))[0].best;
+    const t0 = Date.now(), c = await BOT.choose(SF.go, S.game, S.bot || { rating: PREF.botR });
     if (S !== me || S.mode !== 'spar') return;
-    const mv = b && S.game.move({ from: b.slice(0, 2), to: b.slice(2, 4), promotion: b[4] || 'q' });
+    if (!c) throw new Error('move');
+    await delay(Math.max(0, (c.src === 'book' ? 380 : 520) + Math.random() * 380 - (Date.now() - t0))); // 사람처럼 잠깐 생각해요
+    if (S !== me || S.mode !== 'spar') return;
+    const mv = S.game.move(c.mv.san);
     if (!mv) throw new Error('move');
-    S.last = mv; movedInfo(mv); S.arrow = null; snd(mv.captured ? 'cap' : 'move');
+    S.last = mv; movedInfo(mv); S.arrow = null; mvSnd(mv);
   } catch (e) { if (S !== me) return; S.busy = false; S.sp.err = engErr(e); return render(); }
   sparStep();
+}
+// 판이 끝나면 결과를 기록해요(자유 대국만). 추천 수·무르기·엔진 평가를 쓴 판은 레이팅 계산에서 빼요.
+function botRecord() {
+  const g = S.game, res = S.sp.resigned ? 0 : g.in_checkmate() ? (isUserTurn() ? 0 : 1) : .5;
+  S.sp.res = res;
+  snd(res === 1 ? 'win' : res === 0 ? 'lose' : 'draw'); S.fxEnd = res === 1 ? 'win' : res === 0 ? 'lose' : 'draw';
+  if (!S.free || !S.bot || S.sp.rec || g.history().length < 2) return;
+  const before = myEst();
+  P.bg = P.bg || {}; P.bg[Date.now()] = { r: S.bot.rating, p: S.bot.persona || '', l: S.bot.line || '', side: S.line.side, res, n: g.history().length, assist: !!S.sp.assist };
+  S.sp.rec = true; save();
+  S.sp.est = { before, after: myEst() };
 }
 function sparMove(from, to) {
   const before = uciOf(S.game), turn = S.game.turn();
   const r = S.game.move({ from, to, promotion: 'q' }); S.sel = null; S.targets = null;
   if (!r) { renderBoardOnly(); return; }
-  if (S.vary && S.vary.state === 'ask') { S.last = r; movedInfo(r); S.arrow = null; snd(r.captured ? 'cap' : 'move'); return varyJudge(r, before, turn); }
-  S.last = r; movedInfo(r); S.arrow = null; S.waiting = false; snd(r.captured ? 'cap' : 'move');
+  if (S.vary && S.vary.state === 'ask') { S.last = r; movedInfo(r); S.arrow = null; mvSnd(r); return varyJudge(r, before, turn); }
+  S.last = r; movedInfo(r); S.arrow = null; S.waiting = false; mvSnd(r);
   sparStep();
 }
 function sparUndo() {
   if (S.busy) return;
+  if (S.free && !S.sp.over) S.sp.assist = true;
   S.sp.resigned = ''; S.rv = null;
   do { if (S.game.history().length <= S.bookLen) break; S.game.undo(); } while (!isUserTurn());
   const h = S.game.history({ verbose: true }); S.last = h.length ? h[h.length - 1] : null;
@@ -4371,6 +4730,7 @@ function sparUndo() {
 }
 function sparHint() {
   if (!S.waiting) return;
+  if (S.free) S.sp.assist = true;
   const me = S, k = uciOf(S.game).join(' ');
   evalPos(uciOf(S.game), S.game.turn()).then(r => {
     if (S !== me || !r.best || uciOf(S.game).join(' ') !== k) return;
@@ -4430,7 +4790,7 @@ async function varyRun() {
   try {
     for (let i = 0; i < V.ply; i++) { // 배운 수순을 빠르게 따라가요
       await delay(i ? 300 : 450); if (!alive()) return;
-      const mv = S.game.move(L.moves[i].san); S.last = mv; movedInfo(mv); snd(mv.captured ? 'cap' : 'move'); render();
+      const mv = S.game.move(L.moves[i].san); S.last = mv; movedInfo(mv); mvSnd(mv); render();
     }
     V.state = 'pick'; render();
     const legal = S.game.moves({ verbose: true }), bk = legal.find(x => strip(x.san) === strip(L.moves[V.ply].san)), bkUci = bk ? bk.from + bk.to + (bk.promotion || '') : '';
@@ -4443,7 +4803,7 @@ async function varyRun() {
     const pick = c[Math.floor(Math.random() * c.length)];
     const mv = S.game.move({ from: pick.move.slice(0, 2), to: pick.move.slice(2, 4), promotion: pick.move[4] || 'q' });
     if (!mv) throw new Error('move');
-    S.last = mv; movedInfo(mv); snd(mv.captured ? 'cap' : 'move');
+    S.last = mv; movedInfo(mv); mvSnd(mv);
     V.dev = { san: mv.san, book: L.moves[V.ply].san, loss: top - pick.v };
     S.bookLen = S.game.history().length; V.state = 'ask'; S.busy = false; S.waiting = true; render();
   } catch (e) {
@@ -4480,37 +4840,61 @@ function varyBar() {
   if (st === 'fail') return '<button class="btn primary" id="vrNew" type="button">다시 시도</button><button class="btn text" id="back2" type="button">그만하기</button>';
   return '<button class="btn text" id="back2" type="button">그만하기</button>';
 }
+// 대국 화면: 판 위아래에 두 사람 자리(이름, 잡은 기물, 기물 차이)
+function seatHtml(me) {
+  const hv = S.game.history({ verbose: true }), side = me ? S.line.side : (S.line.side === 'w' ? 'b' : 'w'), V = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+  const took = hv.filter(m => m.color === side && m.captured).map(m => m.captured).sort((a, b) => V[a] - V[b]);
+  const mat = c => hv.filter(m => m.color === c && m.captured).reduce((a, m) => a + V[m.captured], 0) + hv.filter(m => m.color === c && m.promotion).reduce((a, m) => a + V[m.promotion] - 1, 0);
+  const diff = mat(side) - mat(side === 'w' ? 'b' : 'w'), bot = S.bot || { rating: PREF.botR }, turn = S.game.turn() === side && !S.sp.over;
+  const caps = took.map(t => '<span class="cp">' + pieceSvg(side === 'w' ? 'b' : 'w', t, null, true) + '</span>').join('');
+  return '<div class="seat' + (me ? ' me' : '') + (turn ? ' onmove' : '') + '">' + (me ? '<span class="bface me" aria-hidden="true">나</span>' : botFace(bot)) +
+    '<b>' + (me ? '나' : esc(botNameOf(bot))) + '</b><span class="rt">' + (me ? (myEst() ? '추정 ' + myEst().r : '') : botTag(bot)) + '</span>' +
+    '<span class="caps">' + caps + (diff > 0 ? '<em>+' + diff + '</em>' : '') + '</span>' + (turn && !me && S.busy ? '<span class="think"><i></i><i></i><i></i></span>' : '') + '</div>';
+}
+function botTalk() { // 봇 한마디와 판이 끝난 뒤 결과·레이팅
+  const bot = S.bot || {}, say = BOT_SAY[botKind(bot)] || BOT_SAY.free;
+  let h = '';
+  if (S.sp.over && S.sp.res !== undefined) {
+    h += '<div class="say">“' + esc(S.sp.res === 1 ? say.lose : S.sp.res === 0 ? say.win : '비겼네요. 좋은 승부였어요.') + '”</div>';
+    if (S.sp.rec && S.sp.assist) h += '<div class="sched">추천 수·무르기·엔진 평가를 써서 이 판은 레이팅 계산에서 빠져요.</div>';
+    else if (S.sp.est && S.sp.est.after) h += '<div class="sched">내 추정 레이팅 ' + (S.sp.est.before ? S.sp.est.before.r + ' → ' : '') + '<b>' + S.sp.est.after.r + '</b> (' + S.sp.est.after.n + '판 기준)</div>';
+    else if (S.sp.rec) h += '<div class="sched">세 판 이상 두면 내 레이팅을 추정해 드려요.</div>';
+  } else if (S.sp.say && S.game.history().length < 2) h += '<div class="say">“' + esc(S.sp.say) + '”</div>';
+  return h;
+}
 function renderSpar() {
-  const L = S.line, lv = sparLv(), over = S.sp.over, free = !!S.free, name = free ? '봇과 두기' : esc(L.title), V = S.vary, vOn = !!V && V.state !== 'play';
+  const L = S.line, over = S.sp.over, free = !!S.free, bot = S.bot || { rating: PREF.botR }, name = free ? esc(botNameOf(bot)) + ' · ' + botTag(bot) : esc(L.title), V = S.vary, vOn = !!V && V.state !== 'play';
   let strip_ = '';
   S.game.history().forEach((san, i) => {
     if (i % 2 === 0) strip_ += '<span class="no">' + (i / 2 + 1) + '.</span>';
     strip_ += '<span class="mv' + (((i % 2 === 0) ? 'w' : 'b') === L.side ? ' mine' : '') + (i < S.bookLen ? ' ghost' : '') + '">' + esc(san) + '</span>';
   });
   let p = '<div class="phead"><span class="label">' + (free ? '자유 대국 · ' + (L.side === 'w' ? '나는 백' : '나는 흑') : esc(L.title) + (V ? ' · 상대가 다른 수를 두면' : ' · 오프닝 이후')) + '</span><div class="row"><h1>' + (free ? '봇과 두기' : V ? '변수 연습' : '엔진과 이어 두기') + '</h1><span class="stamp">실전</span></div></div>' +
-    '<div class="annot' + (over ? ' ok' : '') + '"><span class="mark" style="color:var(--pen)">' + (over ? '끝' : S.busy ? '…' : '?') + '</span><span class="who">Stockfish · ' + SPAR_LV[lv].n + '</span>' +
+    '<div class="annot' + (over ? ' ok' : '') + '"><span class="mark" style="color:var(--pen)">' + (over ? '끝' : S.busy ? '…' : '?') + '</span><span class="who">' + esc(botNameOf(bot)) + ' · ' + botTag(bot) + '</span>' +
     '<div class="ask">' + esc(S.sp.err || over || varyAsk() || (S.busy ? '봇이 생각하는 중…' : free ? '내 차례예요.' : '내 차례예요. 오프닝에서 세운 계획대로 둬 보세요.')) + '</div>' +
+    (free ? botTalk() : '') +
     (vOn && V.say ? '<div class="say">' + esc(V.say) + '</div>' : '') + (vOn && V.state === 'ask' && V.dev.loss >= 100 ? '<div class="say">엔진이 보기에 상대의 이 수는 실수예요. 어떻게 이용할지 찾아보세요.</div>' : '') +
     (L.after && !over && !vOn ? '<div class="say">' + esc(L.after) + '</div>' : '') + (free ? '' : '<div class="sched">여기서 두는 수는 복습 기록에 들어가지 않아요.</div>') + '</div>' +
-    (over ? rvHtml() : '') + '<div class="lvsel" role="group" aria-label="봇 세기">' + SPAR_LV.map((x, i) => '<button type="button" data-lv="' + i + '" aria-pressed="' + (i === lv) + '">' + x.n + '</button>').join('') + '</div>' +
+    (over ? rvHtml() : '') + (free ? '' : '<label class="lvpick">봇 세기 <select id="lvSel">' + BOT.RATINGS.concat([BOT.MAX]).map(r => '<option value="' + r + '"' + (r === PREF.botR ? ' selected' : '') + '>' + BOT.label(r) + '</option>').join('') + '</select></label>') +
     '<div class="tgls"><button class="tgl" id="tglInfl" type="button" aria-pressed="' + PREF.infl + '">공격·수비 표시</button><button class="tgl" id="tglEng" type="button" aria-pressed="' + !!PREF.eng + '">엔진 평가</button><button class="tgl" id="tglSnd" type="button" aria-pressed="' + PREF.snd + '">효과음</button></div>' +
     '<div class="controls bar">' +
-    (over ? (free ? '<button class="btn primary" id="again" type="button">새 판</button><button class="btn" id="swap" type="button">색 바꿔서</button><button class="btn text" id="spUndo" type="button">무르기</button>'
+    (over ? (free ? '<button class="btn primary" id="again" type="button">새 판</button><button class="btn" id="swap" type="button">색 바꿔서</button><button class="btn text" id="toBots" type="button">다른 봇</button>'
                   : '<button class="btn primary" id="again" type="button">오프닝 다시 연습</button><button class="btn text" id="spUndo" type="button">한 수 무르기</button><button class="btn text" id="back2" type="button">그만하기</button>')
           : vOn ? varyBar() : '<button class="btn" id="spHint" type="button"' + (S.waiting ? '' : ' disabled') + '>추천 수</button>' +
             '<button class="btn text" id="spUndo" type="button"' + (S.busy || S.game.history().length <= S.bookLen ? ' disabled' : '') + '>한 수 무르기</button>' +
             (free ? '<button class="btn text" id="resign" type="button"' + (S.busy ? ' disabled' : '') + '>기권</button>' : '<button class="btn text" id="back2" type="button">그만하기</button>')) + '</div>';
   $app.innerHTML = '<div class="play-wrap"><div class="mhead"><button class="mback" id="mback" type="button" aria-label="뒤로">←</button><b>' + name + '</b><span class="stamp">실전</span></div>' +
-    '<button class="back" id="back" type="button">← ' + (free ? '첫 화면' : esc(L.title) + ' 소개') + '</button>' +
+    '<button class="back" id="back" type="button">← ' + (free ? '봇 고르기' : esc(L.title) + ' 소개') + '</button>' +
     '<div class="play"><div class="boardcol"><div class="turn"><span><b>' + (S.game.turn() === 'w' ? '○ 백' : '● 흑') + ' 차례</b>' + (S.waiting ? ' · 내 차례' : '') + '</span><span>' + (L.side === 'w' ? '나: 백' : '나: 흑') + '</span></div>' +
-    evbarHtml() + diagramHtml('board', L.side, false) + '<div class="strip" id="strip" aria-label="기보">' + strip_ + '</div></div><div class="sheetcol" aria-live="polite">' + p + '</div></div></div>';
+    evbarHtml() + (free ? seatHtml(false) : '') + diagramHtml('board', L.side, false) + (free ? seatHtml(true) : '') + '<div class="strip" id="strip" aria-label="기보">' + strip_ + '</div></div><div class="sheetcol" aria-live="polite">' + p + '</div></div></div>';
   const st = document.getElementById('strip'); st.scrollLeft = st.scrollWidth;
   renderBoardOnly(); bindBoard(); engTick();
   const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
-  const leave = () => free ? go('home') : go('intro', L.id);
+  const leave = () => free ? go('bots') : go('intro', L.id);
   on('back', leave); on('mback', leave); on('back2', leave);
-  on('again', () => free ? startBot(L.side) : startLine(L.id, 'practice'));
-  on('swap', () => startBot(L.side === 'w' ? 'b' : 'w'));
+  on('again', () => free ? startBot(bot.line ? null : L.side, bot.pick ? Object.assign({}, bot, { line: null }) : bot) : startLine(L.id, 'practice'));
+  on('swap', () => startBot(L.side === 'w' ? 'b' : 'w', Object.assign({}, bot, { sideMode: null, pick: null })));
+  on('toBots', () => go('bots'));
   on('resign', () => { if (S.busy) return; S.sp.resigned = '기권했어요. 다음 판에 다시 도전해요.'; sparStep(); });
   on('spHint', sparHint); on('spUndo', sparUndo);
   on('vrCont', () => { S.vary.state = 'play'; sparStep(); });
@@ -4521,7 +4905,54 @@ function renderSpar() {
   on('tglInfl', () => { PREF.infl = !PREF.infl; savePref(); render(); });
   on('tglEng', () => { PREF.eng = !PREF.eng; savePref(); render(); });
   on('tglSnd', () => { PREF.snd = !PREF.snd; savePref(); if (PREF.snd) snd('ok'); render(); });
-  $app.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { PREF.sfLv = +b.dataset.lv; savePref(); render(); });
+  const ls = document.getElementById('lvSel'); if (ls) ls.onchange = () => { PREF.botR = +ls.value; S.bot = { rating: PREF.botR }; savePref(); render(); };
+}
+
+/* ---------- 봇 고르기: 자유 대국(레이팅만) / 성향 봇 / 오프닝 지정 ---------- */
+function renderBots() {
+  const est = myEst(), gs = botGames(), rec = {};
+  gs.forEach(x => { const k = x.r; rec[k] = rec[k] || [0, 0, 0]; rec[k][x.res === 1 ? 0 : x.res === 0 ? 2 : 1]++; });
+  const rs = BOT.RATINGS.concat([BOT.MAX]), near = est ? BOT.RATINGS.reduce((a, r) => Math.abs(r - est.r) < Math.abs(a - est.r) ? r : a, BOT.RATINGS[0]) : null;
+  const mode = PREF.botMode, learned = LINES.filter(l => P.learned[l.id]);
+  let h = '<button class="back" id="back" type="button">← 첫 화면</button><div class="bots"><div class="fhead"><h1>봇과 두기</h1><p class="muted">' +
+    (est ? '내 추정 레이팅 <b>' + est.r + '</b> · 도움 없이 끝낸 최근 ' + est.n + '판 기준' : '도움 없이 세 판 이상 끝내면 내 레이팅을 추정해 드려요.') + '</p></div>';
+  h += '<div class="seg" role="tablist">' + [['free', '자유 대국'], ['persona', '성향 봇'], ['line', '오프닝 지정']].map(m => '<button type="button" role="tab" data-bmode="' + m[0] + '" aria-selected="' + (mode === m[0]) + '">' + m[1] + '</button>').join('') + '</div>';
+  if (mode === 'free') h += '<p class="bdesc">레이팅만 정하고 둬요. 오프닝은 판마다 달라지고, 낮은 레이팅일수록 일찍 책에서 벗어나 사람처럼 실수해요.</p>';
+  else if (mode === 'persona') h += '<div class="pgrid">' + Object.keys(BOT.PERSONAS).map(k => { const Pp = BOT.PERSONAS[k]; return '<button type="button" class="pcard" data-bp="' + k + '" aria-pressed="' + (PREF.botP === k) + '">' + botFace({ persona: k }) + '<b>' + Pp.n + '</b><span>' + Pp.d + '</span></button>'; }).join('') + '</div>';
+  else {
+    const opt = l => '<option value="' + l.id + '"' + (PREF.botLine === l.id ? ' selected' : '') + '>' + esc(l.title) + ' (' + (l.side === 'w' ? '백' : '흑') + ')</option>';
+    h += '<p class="bdesc">봇이 정한 오프닝 수순대로 두다가, 가끔 책에 없는 수로 벗어나요. 수순이 끝나면 그 레이팅의 실력으로 끝까지 둬요.</p><label class="lpick">오프닝 <select id="bLine">' +
+      (learned.length ? '<option value="*"' + (PREF.botLine === '*' ? ' selected' : '') + '>배운 오프닝 중 무작위</option><optgroup label="배운 오프닝">' + learned.map(opt).join('') + '</optgroup><optgroup label="그 밖의 오프닝">' + LINES.filter(l => !P.learned[l.id]).map(opt).join('') + '</optgroup>'
+        : LINES.map(opt).join('')) + '</select></label>' +
+      '<div class="seg sm">' + [['mine', '내 쪽을 둬요'], ['opp', '상대 쪽을 둬요']].map(m => '<button type="button" data-bls="' + m[0] + '" aria-selected="' + (PREF.botLineSide === m[0]) + '">' + m[1] + '</button>').join('') + '</div>' +
+      '<p class="note-sm">예: 시실리안 디펜스에서 「내 쪽」은 내가 흑으로 시실리안을, 「상대 쪽」은 내가 백으로 시실리안을 상대해요.</p>';
+  }
+  h += '<h3 class="sheet-h">레이팅</h3><div class="rgrid">' + rs.map(r => { const c = rec[r]; return '<button type="button" data-br="' + r + '" aria-pressed="' + (PREF.botR === r) + '"><b>' + BOT.label(r) + '</b>' + (r === near ? '<i>추천</i>' : '') + (c ? '<small>' + c[0] + '승 ' + c[1] + '무 ' + c[2] + '패</small>' : '') + '</button>'; }).join('') + '</div>' +
+    '<p class="note-sm">단계마다 봇끼리 수천 판을 둬서 간격을 맞췄어요. 200 차이면 높은 쪽이 네 판 중 세 판쯤 이겨요. 기준은 Stockfish 레이팅 제한 1320·1500이고, 체스닷컴·리체스 레이팅과는 대략 비슷한 정도로 보세요.' + (PREF.botR === BOT.MAX ? ' 최강은 제한을 두지 않은 엔진이에요.' : '') + '</p>';
+  if (mode !== 'line') h += '<h3 class="sheet-h">내 색</h3><div class="seg sm">' + [['w', '백'], ['b', '흑'], ['r', '아무 색']].map(m => '<button type="button" data-bs="' + m[0] + '" aria-selected="' + (PREF.botSide === m[0]) + '">' + m[1] + '</button>').join('') + '</div>';
+  h += '<button class="btn primary bstart" id="bGo" type="button">대국 시작</button>';
+  if (gs.length) {
+    h += '<h3 class="sheet-h">최근 대국</h3><ul class="glist">' + gs.slice(-8).reverse().map(x => {
+      const b = { rating: x.r, persona: x.p || null, line: x.l || null }, d = new Date(x.at);
+      return '<li>' + botFace(b, 'sm') + '<span><b>' + esc(botNameOf(b)) + ' · ' + botTag(b) + '</b><small>' + (d.getMonth() + 1) + '/' + d.getDate() + ' · ' + (x.side === 'w' ? '백' : '흑') + ' · ' + Math.ceil(x.n / 2) + '수' + (x.l ? ' · ' + esc((byId(x.l) || {}).title || '') : '') + (x.assist ? ' · 도움 사용' : '') + '</small></span><em class="' + (x.res === 1 ? 'w' : x.res === 0 ? 'l' : 'd') + '">' + (x.res === 1 ? '승' : x.res === 0 ? '패' : '무') + '</em></li>';
+    }).join('') + '</ul>';
+  }
+  $app.innerHTML = h + '</div>';
+  const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
+  const set = (k, v) => { PREF[k] = v; savePref(); renderBots(); };
+  on('back', () => go('home'));
+  $app.querySelectorAll('[data-bmode]').forEach(b => b.onclick = () => set('botMode', b.dataset.bmode));
+  $app.querySelectorAll('[data-bp]').forEach(b => b.onclick = () => set('botP', b.dataset.bp));
+  $app.querySelectorAll('[data-br]').forEach(b => b.onclick = () => set('botR', +b.dataset.br));
+  $app.querySelectorAll('[data-bs]').forEach(b => b.onclick = () => set('botSide', b.dataset.bs));
+  $app.querySelectorAll('[data-bls]').forEach(b => b.onclick = () => set('botLineSide', b.dataset.bls));
+  const sel = document.getElementById('bLine'); if (sel) sel.onchange = () => set('botLine', sel.value);
+  on('bGo', () => {
+    const bot = { rating: PREF.botR };
+    if (mode === 'persona') bot.persona = PREF.botP;
+    if (mode === 'line') { const id = PREF.botLine === '*' && !learned.length ? LINES[0].id : PREF.botLine; if (id === '*') bot.pick = '*'; else bot.line = byId(id) ? id : LINES[0].id; bot.sideMode = PREF.botLineSide; }
+    startBot(PREF.botSide, bot);
+  });
 }
 
 /* ---------- play session ---------- */
@@ -4600,7 +5031,7 @@ function startDrill(kind, arg) {
 function cur() { if (S.dev) { const D = S.dev; return { san: D.reply, note: D.rnote, wrong: D.wrong, tags: ['이탈 대응'] }; } return S.line.moves[S.ply]; }
 function onDevCorrect(r, viaOk) {
   const L = S.line, D = S.dev, clean = S.firstTry && !S.usedHint;
-  S.last = r; movedInfo(r); S.arrow = null; S.waiting = false; S.bad = null; S.hintStep = 0; snd(r.captured ? 'cap' : 'move'); bump();
+  S.last = r; movedInfo(r); S.arrow = null; S.waiting = false; S.bad = null; S.hintStep = 0; mvSnd(r); bump();
   P.dv = P.dv || {}; P.dv[L.id] = P.dv[L.id] || {}; P.dv[L.id][S.devK] = clean ? (P.dv[L.id][S.devK] || 0) + 1 : 0; save();
   S.fb = { kind: 'ok', head: (viaOk ? '이것도 좋아요 · ' : clean ? '정답 · ' : '맞아요 · ') + r.san, msg: (viaOk ? '대표 수는 ' + D.reply + '예요. ' : '') + D.rnote, tags: ['이탈 대응'], infl: inflHtml(influence(S.game, S.focus), S.game) };
   if (S.mode === 'review') { if (clean) S.rstats.right++; S.fb.next = true; }
@@ -4670,12 +5101,12 @@ async function step() {
       await delay(S.ply < (S.autoUntil || 0) ? 220 : 520);
       if (S !== me) return;
       if (inj) {
-        S.last = S.game.move(inj.D.san); movedInfo(S.last); S.fb = null; snd('move'); S.busy = false;
+        S.last = S.game.move(inj.D.san); movedInfo(S.last); S.fb = null; mvSnd(S.last); S.busy = false;
         S.dev = inj.D; S.devK = inj.k; S.hintStep = 0; S.firstTry = true; S.usedHint = false; S.sel = null; S.targets = null; S.bad = null; S.arrow = null;
         S.coach = { who: '책에 없는 수 · ' + numLabel(S.ply, inj.D.san), ask: '상대가 수순을 벗어났어요. 어떻게 둘까요?', say: inj.D.note, infl: inflHtml(influence(S.game, S.focus), S.game) };
         S.waiting = true; render(); return;
       }
-      S.last = S.game.move(m.san); movedInfo(S.last); S.fb = null; snd(S.last.captured ? 'cap' : 'move');
+      S.last = S.game.move(m.san); movedInfo(S.last); S.fb = null; mvSnd(S.last);
       S.coach = { who: (m.mid ? '중반 · 상대 수 · ' : '상대 수 · ') + moveLabel(L, S.ply) + (S.mode === 'fork' && S.forked ? ' · ' + S.forked + '갈래 중 하나' : ''), say: m.note, infl: inflHtml(influence(S.game, S.focus), S.game) };
       S.ply++; S.busy = false;
       // 배우기: 상대가 왜 그렇게 뒀는지 읽을 시간을 줘요. '상대 수 자동 진행'을 켜면 바로 넘어가요.
@@ -4711,6 +5142,8 @@ function movedInfo(r) {
     anim.push({ from: rf[0] + rank, to: rf[1] + rank }); focus = rf[1] + rank;
   }
   S.anim = anim; S.focus = focus;
+  // 효과: 잡힌 기물이 사라지는 자리(앙파상이면 옆 칸), 승진 칸
+  S.fx = { cap: r.captured ? { sq: r.flags.includes('e') ? r.to[0] + r.from[1] : r.to, color: r.color === 'w' ? 'b' : 'w', type: r.captured } : null, promo: r.promotion ? r.to : null };
 }
 function sanToFromTo(san) {
   const mv = S.game.moves({ verbose: true }).find(x => strip(x.san) === strip(san));
@@ -4757,10 +5190,10 @@ function attempt(from, to) {
   const altMsg = m.alt && Object.keys(m.alt).find(k => strip(k) === san);
   const wrongMsg = m.wrong && Object.keys(m.wrong).find(k => strip(k) === san);
   if (altMsg) {
-    S.fb = { kind: 'alt', head: '좋은 수예요 · ' + r.san, msg: m.alt[altMsg] }; snd(r.captured ? 'cap' : 'move');
+    S.fb = { kind: 'alt', head: '좋은 수예요 · ' + r.san, msg: m.alt[altMsg] }; mvSnd(r);
   } else {
     S.fb = { kind: 'bad', head: (S.dev ? '더 좋은 대응이 있어요 · ' : '이 라인의 수가 아니에요 · ') + r.san, msg: wrongMsg ? m.wrong[wrongMsg] : S.dev ? '둘 수는 있지만, 상대의 실수를 가장 잘 이용하는 수는 아니에요.' : (m.wrongDefault || '실전에서는 둘 수 있는 수지만, 이 오프닝의 계획과는 달라요.') };
-    S.bad = [r.to]; snd(r.captured ? 'cap' : 'move');
+    S.bad = [r.to]; mvSnd(r);
     if (S.mode !== 'learn') {
       S.game.undo(); // compute hint on the position before the wrong move
       const hs = Math.min(3, S.hintStep + 1);
@@ -4782,7 +5215,7 @@ function retry() {
 }
 function onCorrect(r) {
   const L = S.line, m = L.moves[S.ply], ply = S.ply;
-  S.last = r; movedInfo(r); S.arrow = null; S.waiting = false; S.bad = null; S.hintStep = 0; snd(r.captured ? 'cap' : 'move');
+  S.last = r; movedInfo(r); S.arrow = null; S.waiting = false; S.bad = null; S.hintStep = 0; mvSnd(r);
   const before = lvOf(L.id, ply);
   if (S.mode !== 'learn') {
     S.stats.asked++;
@@ -4866,27 +5299,51 @@ function hintParts() {
   if (S.hintStep >= 3) o.arrow = ft;
   return o;
 }
+let DROP = false; // 끌어다 놓은 수는 제자리에서 날아오는 움직임을 생략해요
+function kingOf(g, c) { for (const f of FILES) for (let r = 1; r <= 8; r++) { const p = g.get(f + r); if (p && p.type === 'k' && p.color === c) return f + r; } return null; }
 function renderBoardOnly() {
   const el = document.getElementById('board'); if (!el) return;
   if (S.rv && S.rv.view) { const V = S.rv.view; drawBoard(el, V.g, { orient: S.line.side, last: V.mine, bad: [V.mine.to], arrow: V.best }); return; } // 복기: 내가 수를 두기 직전 자리
-  const hp = hintParts(), orient = S.line.side, anim = S.anim; S.anim = null;
+  const hp = hintParts(), orient = S.line.side, anim = S.anim, fx = S.fx, end = S.fxEnd, dropped = DROP; S.anim = null; S.fx = null; S.fxEnd = null;
   const showInfl = PREF.infl && S.focus && !S.sel && !(S.fb && S.fb.kind === 'bad');
+  const chk = S.game.in_check() ? kingOf(S.game, S.game.turn()) : null, mated = chk && S.game.in_checkmate() ? chk : null;
   drawBoard(el, S.game, { orient, last: S.last, sel: S.sel, targets: S.targets, hint: hp.hint, near: hp.near, bad: S.bad, arrow: hp.arrow || S.arrow,
-    infl: showInfl ? influence(S.game, S.focus) : null, fresh: !!anim, land: anim ? [anim[0].to] : null,
+    infl: showInfl ? influence(S.game, S.focus) : null, fresh: !!anim, land: anim && !dropped ? [anim[0].to] : null, check: chk, mated,
     badge: S.fb && S.last && S.last.to && !S.quiz && (S.fb.kind === 'ok' || ((S.fb.kind === 'bad' || S.fb.kind === 'alt') && !S.fb.next)) ? { sq: S.last.to, kind: S.fb.kind } : null });
+  const size = el.clientWidth / 8, at = sq => { const p = sqXY(sq, orient); return { x: p.x * size, y: p.y * size }; };
+  let land = 0;
   if (anim) {
-    const size = el.clientWidth / 8;
-    for (const a of anim) {
-      const pe = el.querySelector('[data-sq="' + a.to + '"] .pc'); if (!pe) continue;
-      const A = sqXY(a.from, orient), B = sqXY(a.to, orient);
+    anim.forEach((a, i) => {
+      const pe = el.querySelector('[data-sq="' + a.to + '"] .pc'); if (!pe) return;
+      if (i === 0 && dropped) { pe.classList.add('settle'); return; }
+      const A = sqXY(a.from, orient), B = sqXY(a.to, orient), dist = Math.hypot(A.x - B.x, A.y - B.y), dur = Math.min(340, 150 + 62 * Math.sqrt(dist));
+      land = Math.max(land, dur);
       pe.classList.add('moving');
       pe.style.transition = 'none';
       pe.style.transform = 'translate(' + (A.x - B.x) * size + 'px,' + (A.y - B.y) * size + 'px)';
       pe.getBoundingClientRect();
-      pe.style.transition = 'transform .28s cubic-bezier(.2,.75,.3,1)';
+      pe.style.transition = 'transform ' + dur + 'ms cubic-bezier(.25,.8,.3,1)';
       pe.style.transform = 'translate(0,0)';
-    }
+      setTimeout(() => { pe.classList.remove('moving'); pe.classList.add('settle'); }, dur);
+    });
   }
+  const layer = (sq, html, cls) => { const d = document.createElement('div'), p = at(sq); d.className = 'fx ' + (cls || ''); d.style.cssText = 'left:' + p.x + 'px;top:' + p.y + 'px;width:' + size + 'px;height:' + size + 'px'; d.innerHTML = html; el.appendChild(d); setTimeout(() => d.remove(), 1600); return d; };
+  const shards = (n, color, spread, delay) => { let h = ''; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + Math.random() * .6, r = spread * (.6 + Math.random() * .6); h += '<i style="--x:' + Math.round(Math.cos(a) * r) + '%;--y:' + Math.round(Math.sin(a) * r) + '%;--r:' + Math.round(Math.random() * 360) + 'deg;--d:' + delay + 'ms;--c:' + color + '"></i>'; } return h; };
+  if (fx && fx.cap) { // 잡힌 기물: 움직이는 기물이 닿을 때 튕겨 나가며 사라지고, 조각이 흩어져요
+    const d = (land || 120) * .8, dir = Math.random() < .5 ? -1 : 1;
+    layer(fx.cap.sq, '<div class="capg" style="--d:' + d + 'ms;--cx:' + dir * 22 + '%;--cr:' + dir * 28 + 'deg">' + pieceSvg(fx.cap.color, fx.cap.type) + '</div>' + shards(7, fx.cap.color === 'w' ? '#f4efe4' : '#3b3f46', 85, d), 'cap');
+  }
+  if (fx && fx.promo) layer(fx.promo, shards(10, '#f2c94c', 95, land) + '<b class="ring" style="--d:' + land + 'ms"></b>', 'promo');
+  if (end === 'win') setTimeout(() => confetti(el), (land || 0) + 250);
+  if (end === 'lose' && el.parentNode) { el.classList.add('dim'); setTimeout(() => el.classList.remove('dim'), 1400); }
+}
+// 이겼을 때 판 위로 색종이
+function confetti(el) {
+  if (!el.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'), C = ['#f2c94c', '#eb5757', '#2f80ed', '#27ae60', '#bb6bd9', '#f2994a'];
+  box.className = 'confetti';
+  let h = ''; for (let i = 0; i < 42; i++) h += '<i style="left:' + (Math.random() * 100) + '%;--d:' + Math.round(Math.random() * 400) + 'ms;--x:' + Math.round((Math.random() - .5) * 140) + 'px;--r:' + Math.round(Math.random() * 720 - 360) + 'deg;--t:' + (1.4 + Math.random() * 1.1).toFixed(2) + 's;background:' + C[i % C.length] + '"></i>';
+  box.innerHTML = h; el.appendChild(box); setTimeout(() => box.remove(), 3200);
 }
 /* tap or drag to move */
 function bindBoard() {
@@ -4926,11 +5383,13 @@ function bindBoard() {
     const from = drag.from, moved = drag.moved; endDrag();
     if (!moved) return;
     const sq = sqAt(e.clientX, e.clientY);
-    if (sq && sq !== from && S.sel === from && S.targets && S.targets.includes(sq)) attempt(from, sq);
+    if (sq && sq !== from && S.sel === from && S.targets && S.targets.includes(sq)) { DROP = true; attempt(from, sq); DROP = false; }
   };
   wrap.onpointercancel = endDrag;
 }
 
+// 시험용: 주소 끝에 ?debug 를 붙였을 때만 상태를 들여다볼 수 있게 해요
+if (/[?&]debug\b/.test(location.search)) window.OD = { S: () => S, P: () => P };
 initSched();
 go('home');
 initCloud();
