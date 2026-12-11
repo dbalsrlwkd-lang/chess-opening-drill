@@ -709,3 +709,8 @@ h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.3; letter-spacing: -.01
 .nsbtn b { font-size: 15px; }
 .nspc { display: flex; justify-content: center; width: 44px; height: 44px; } .nspc .pc { width: 44px; height: 44px; }
 .nspc.r { width: 60px; } .nspc.r .pc { width: 34px; height: 34px; margin: 5px -4px 0; }
+/* 미리 두기(프리무브): 고른 기물과 정해 둔 두 칸은 붉게, 갈 수 있는 칸은 붉은 점 */
+.sq.pre::before, .sq.presel::before { content: ""; position: absolute; inset: 0; }
+.sq.pre::before { background: rgba(196, 62, 50, .52); }
+.sq.presel::before { background: rgba(196, 62, 50, .32); box-shadow: inset 0 0 0 3px rgba(196, 62, 50, .9); }
+.sq .pdot { position: absolute; width: 24%; height: 24%; border-radius: 50%; background: rgba(196, 62, 50, .6); z-index: 2; pointer-events: none; animation: pop .16s ease-out both; }

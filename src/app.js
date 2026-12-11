@@ -120,7 +120,7 @@ async function initCloud() {
     if (view === 'home' || view === 'rec') { homeQueue = null; render(); }
   } catch (e) {}
 }
-let PREF = { infl: true, snd: true, board: 'green', pieces: 'classic', p3d: true, auto: false, weak: true, posq: true, dev: true, mid: true, vib: true, mx: true, botTC: '0',
+let PREF = { infl: true, snd: true, board: 'green', pieces: 'classic', p3d: true, auto: false, weak: true, posq: true, dev: true, mid: true, vib: true, mx: true, pre: true, botTC: '0',
   botMode: 'free', botP: 'atk', botLine: '*', botLineSide: 'mine', botSide: 'r' };
 // 설정 '중반 계획 이어 두기': 켜면 오프닝 수순 뒤에 cont 를 붙여요
 function applyMid() { for (const L of LINES) L.moves = PREF.mid && L.cont.length ? L.base.concat(L.cont) : L.base; }
@@ -379,6 +379,8 @@ function drawBoard(el, game, o) {
     if (o.bad && o.bad.includes(sq)) cls.push('bad');
     if (o.land && o.land.includes(sq)) cls.push('land');
     if (o.mated === sq) cls.push('matedk');
+    if (o.pre && o.pre.includes(sq)) cls.push('pre');
+    if (o.preSel === sq) cls.push('presel');
     let inner = '';
     if (o.check === sq) inner += '<span class="chkfx' + (o.mated === sq ? ' mate' : '') + (o.fresh ? ' fresh' : '') + '"></span>';
     if (!o.mini) {
@@ -388,6 +390,7 @@ function drawBoard(el, game, o) {
     if (p) inner += pieceSvg(p.color, p.type, null, o.flat);
     if (o.badge && o.badge.sq === sq) inner += '<span class="badge ' + o.badge.kind + '">' + (o.badge.kind.slice(0, 2) === 'g-' ? grIcon(o.badge.kind.slice(2)) : { ok: '✓', bad: '✕', alt: '!?' }[o.badge.kind]) + '</span>';
     if (o.targets && o.targets.includes(sq)) inner += p ? '<span class="ring"></span>' : '<span class="dot"></span>';
+    if (o.preTargets && o.preTargets.includes(sq)) inner += '<span class="pdot"></span>';
     html += '<div class="' + cls.join(' ') + '" data-sq="' + sq + '">' + inner + '</div>';
   }
   html += '</div>';
@@ -632,6 +635,7 @@ function renderSet() {
     '<div class="setrow"><span>상대 수 자동 진행<small>배우기에서 상대 수 설명을 건너뛰어요</small></span>' + tg('setAuto', PREF.auto, '') + '</div>' +
     '<div class="setrow"><span>효과음<small>기물 소리, 잡기·체크·캐슬링 소리, 대국 결과 소리</small></span>' + tg('setSnd', PREF.snd, '') + '</div>' +
     '<div class="setrow"><span>진동<small>수를 둘 때 폰이 짧게 떨려요(안드로이드만)</small></span>' + tg('setVib', PREF.vib, '') + '</div>' +
+    '<div class="setrow"><span>미리 두기<small>봇이 생각하는 동안 다음 수를 정해 두면 봇이 두자마자 바로 둬요. 판을 누르면 취소</small></span>' + tg('setPre', PREF.pre !== false, '') + '</div>' +
     '<div class="setrow"><span>공격·수비 표시<small>둔 기물이 노리는 칸을 보여 줘요</small></span>' + tg('setInfl', PREF.infl, '') + '</div></div></section>' +
     '<section><div class="section-h"><h2>보드와 기물</h2></div><div class="setbox"><div class="setrow"><span>보드 색</span><div class="swatches">' +
     BOARDS.map(b => '<button type="button" class="sw" data-board="' + b.k + '" aria-pressed="' + (PREF.board === b.k) + '"><i style="background:linear-gradient(135deg,' + b.l + ' 50%,' + b.d + ' 50%)"></i>' + b.n + '</button>').join('') +
@@ -658,6 +662,7 @@ function renderSet() {
   document.getElementById('setSnd').onclick = () => { PREF.snd = !PREF.snd; savePref(); if (PREF.snd) snd('move'); renderSet(); };
   document.getElementById('setVib').onclick = () => { PREF.vib = !PREF.vib; savePref(); if (PREF.vib) snd('cap'); renderSet(); };
   document.getElementById('setInfl').onclick = () => { PREF.infl = !PREF.infl; savePref(); renderSet(); };
+  document.getElementById('setPre').onclick = () => { PREF.pre = PREF.pre === false; savePref(); renderSet(); };
   const ioMsg = t => { document.getElementById('ioMsg').textContent = t; };
   const dump = () => JSON.stringify({ app: 'opening-drill', v: 1, at: new Date().toISOString(), P, PREF });
   document.getElementById('exp').onclick = () => {
@@ -1172,6 +1177,42 @@ function startSpar() { // 오프닝이 끝난 자리에서 엔진을 상대로 �
   window.scrollTo(0, 0);
   sparStep();
 }
+/* ---------- 미리 두기(프리무브): 봇이 생각하는 동안 다음 수를 정해 두면, 봇이 두자마자 바로 둬요 ----------
+   갈 칸은 기물이 움직이는 모양으로만 정해요. 사이에 기물이 있거나 내 기물이 있는 칸도 고를 수 있어요(내 기물이 잡힌 뒤 되잡는 수를 미리 둘 수 있게).
+   봇이 둔 뒤 실제로 둘 수 없는 수가 되면 조용히 취소해요. 설정에서 끌 수 있어요(PREF.pre). */
+const canPre = () => !!S && S.mode === 'spar' && !S.vary && PREF.pre !== false && !S.sp.over && S.busy && !isUserTurn() && !(S.gr && S.gr.on);
+function preTargets(sq) {
+  const p = S.game.get(sq); if (!p) return [];
+  const f = FILES.indexOf(sq[0]), r = +sq[1], out = [], add = (ff, rr) => { if (ff >= 0 && ff < 8 && rr >= 1 && rr <= 8) out.push(FILES[ff] + rr); };
+  if (p.type === 'p') { const d = p.color === 'w' ? 1 : -1; add(f, r + d); if (r === (p.color === 'w' ? 2 : 7)) add(f, r + 2 * d); add(f - 1, r + d); add(f + 1, r + d); }
+  else if (p.type === 'n') [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]].forEach(v => add(f + v[0], r + v[1]));
+  else if (p.type === 'k') { for (let df = -1; df <= 1; df++) for (let dr = -1; dr <= 1; dr++) if (df || dr) add(f + df, r + dr); const h = p.color === 'w' ? 1 : 8; if (sq === 'e' + h) { add(6, h); add(2, h); } }
+  else { const D = { b: [[1, 1], [1, -1], [-1, 1], [-1, -1]], r: [[1, 0], [-1, 0], [0, 1], [0, -1]] }; D.q = D.b.concat(D.r); D[p.type].forEach(v => { for (let k = 1; k < 8; k++) add(f + v[0] * k, r + v[1] * k); }); }
+  return out;
+}
+function preClear() { S.pre = null; S.preSel = null; S.preTargets = null; }
+function preTap(sq) { // 봇 차례에 판을 누르면: 내 기물 → 갈 칸. 정해 둔 수가 있으면 판을 눌러 취소해요
+  const p = S.game.get(sq), mine = p && p.color === S.line.side;
+  if (S.preSel && S.preTargets && S.preTargets.includes(sq)) { S.pre = { from: S.preSel, to: sq }; S.preSel = null; S.preTargets = null; }
+  else if (S.pre) { preClear(); if (mine) { S.preSel = sq; S.preTargets = preTargets(sq); } }
+  else if (mine && sq !== S.preSel) { S.preSel = sq; S.preTargets = preTargets(sq); }
+  else { S.preSel = null; S.preTargets = null; }
+  renderBoardOnly();
+}
+function preFire() { // 봇이 둔 뒤 내 차례가 되면 정해 둔 수를 바로 둬요(봇 수가 움직이는 걸 잠깐 보여 준 뒤)
+  const p = S.pre, me = S, n = S.game.history().length;
+  if (!p) { // 기물만 골라 둔 채 봇이 뒀으면, 그 기물을 보통 선택으로 이어 줘요
+    const ps = S.preSel; preClear();
+    if (ps && S.game.get(ps) && S.game.get(ps).color === S.line.side) { S.sel = ps; S.targets = S.game.moves({ square: ps, verbose: true }).map(m => m.to); renderBoardOnly(); }
+    return;
+  }
+  preClear();
+  setTimeout(() => {
+    if (S !== me || !S.waiting || S.busy || S.sp.over || S.game.history().length !== n) return;
+    if (!S.game.moves({ verbose: true }).some(m => m.from === p.from && m.to === p.to)) { renderBoardOnly(); return; }
+    sparMove(p.from, p.to);
+  }, 160);
+}
 // 두던 봇 대국은 수를 둘 때마다 저장해 두고, 홈 화면에서 이어서 둘 수 있어요. 판이 끝나면 지워요.
 const BOT_KEY = 'opening-drill-bot';
 function botSave() {
@@ -1226,8 +1267,8 @@ function sparOver() {
 }
 async function sparStep() {
   const me = S; S.sp.err = ''; S.sp.over = S.sp.resigned || S.sp.toMsg || sparOver(); botSave();
-  if (S.sp.over) { S.waiting = false; S.busy = false; if (!S.sp.ended) { S.sp.ended = true; botRecord(); grPrep(); } return render(); }
-  if (isUserTurn()) { S.waiting = true; S.busy = false; return render(); }
+  if (S.sp.over) { S.waiting = false; S.busy = false; preClear(); if (!S.sp.ended) { S.sp.ended = true; botRecord(); grPrep(); } return render(); }
+  if (isUserTurn()) { S.waiting = true; S.busy = false; render(); preFire(); return; }
   S.waiting = false; S.busy = true; render();
   const gone = () => S !== me || S.mode !== 'spar' || S.sp.over;
   try {
@@ -1269,7 +1310,7 @@ function sparMove(from, to) {
 function sparUndo() {
   if (S.busy) return;
   if (S.free && !S.sp.over) S.sp.assist = true;
-  S.sp.resigned = ''; S.sp.toMsg = ''; S.gr = null;
+  S.sp.resigned = ''; S.sp.toMsg = ''; S.gr = null; preClear();
   clkSettle();
   do { if (S.game.history().length <= S.bookLen) break; S.game.undo(); } while (!isUserTurn());
   if (S.clk) S.clk.t0 = S.game.history().length >= 2 ? Date.now() : 0;
@@ -1790,6 +1831,7 @@ function finishLine() {
 }
 
 function onSquare(sq) {
+  if (canPre()) return preTap(sq);
   if (!S || !S.waiting || S.busy || S.fb || S.quiz) return;
   const p = S.game.get(sq);
   if (S.sel && S.targets && S.targets.includes(sq)) { attempt(S.sel, sq); return; }
@@ -1943,6 +1985,7 @@ function renderBoardOnly() {
   const showInfl = !viewing && PREF.infl && S.focus && !S.sel && !(S.fb && S.fb.kind === 'bad');
   const chk = G.in_check() ? kingOf(G, G.turn()) : null, mated = chk && G.in_checkmate() ? chk : null;
   drawBoard(el, G, viewing ? Object.assign({ orient, last: vh[vh.length - 1] || null, check: chk, mated, fresh: !!anim, land: anim ? [anim[0].to] : null }, grm) : { orient, last: S.last, sel: S.sel, targets: S.targets, hint: hp.hint, near: hp.near, bad: S.bad, arrow: hp.arrow || S.arrow,
+    pre: S.pre ? [S.pre.from, S.pre.to] : null, preSel: S.preSel, preTargets: S.preTargets,
     infl: showInfl ? influence(S.game, S.focus) : null, fresh: !!anim, land: anim && !dropped ? [anim[0].to] : null, check: chk, mated,
     badge: S.fb && S.last && S.last.to && !S.quiz && (S.fb.kind === 'ok' || ((S.fb.kind === 'bad' || S.fb.kind === 'alt') && !S.fb.next)) ? { sq: S.last.to, kind: S.fb.kind } : null });
   el.classList.toggle('viewing', viewing && !gr);
@@ -1995,16 +2038,18 @@ function bindBoard() {
     if (S && S.viewPly != null) { viewStep(S.game.history().length); return; } // 지난 수를 보던 중이면 지금 자리로
     if (S && S.pause) { contOpp(); return; }
     let from = null;
-    if (S && S.waiting && !S.fb && !S.quiz && !(S.sel && S.targets && S.targets.includes(sq))) {
+    const pre = canPre();
+    if (pre) { const p = S.game.get(sq); if (p && p.color === S.line.side && !(S.preSel && S.preTargets && S.preTargets.includes(sq))) from = sq; } // 미리 두기도 끌어서 정할 수 있어요
+    else if (S && S.waiting && !S.fb && !S.quiz && !(S.sel && S.targets && S.targets.includes(sq))) {
       const p = S.game.get(sq); if (p && p.color === S.game.turn()) from = sq;
     }
     onSquare(sq);
-    if (!from || S.sel !== from) return;
+    if (!from || (pre ? S.preSel : S.sel) !== from) return;
     const src = wrap.querySelector('[data-sq="' + from + '"] .pc'); if (!src) return;
     const size = wrap.clientWidth / 8, ghost = src.cloneNode(true);
     ghost.classList.add('dragging'); ghost.style.width = ghost.style.height = size * 1.25 + 'px'; ghost.style.display = 'none';
     document.body.appendChild(ghost);
-    drag = { from, ghost, size, x0: e.clientX, y0: e.clientY, moved: false };
+    drag = { from, ghost, size, x0: e.clientX, y0: e.clientY, moved: false, pre };
     try { wrap.setPointerCapture(e.pointerId); } catch (err) {}
   };
   wrap.onpointermove = e => {
@@ -2018,9 +2063,14 @@ function bindBoard() {
   };
   wrap.onpointerup = e => {
     if (!drag) return;
-    const from = drag.from, moved = drag.moved; endDrag();
+    const from = drag.from, moved = drag.moved, wasPre = drag.pre; endDrag();
     if (!moved) return;
     const sq = sqAt(e.clientX, e.clientY);
+    if (wasPre && sq && sq !== from) { // 끌어서 정한 미리 두기. 끄는 사이 봇이 이미 뒀으면 보통 수로 둬요
+      if (canPre()) { if (S.preSel === from && S.preTargets && S.preTargets.includes(sq)) { S.pre = { from, to: sq }; S.preSel = null; S.preTargets = null; renderBoardOnly(); } }
+      else if (S.waiting && S.game.moves({ verbose: true }).some(m => m.from === from && m.to === sq)) { preClear(); DROP = true; attempt(from, sq); DROP = false; }
+      return;
+    }
     if (sq && sq !== from && S.sel === from && S.targets && S.targets.includes(sq)) { DROP = true; attempt(from, sq); DROP = false; }
   };
   wrap.onpointercancel = endDrag;
