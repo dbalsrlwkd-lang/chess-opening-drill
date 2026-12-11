@@ -1,6 +1,6 @@
 ﻿// 오프닝 연습장 서비스 워커: 한 번 접속하면 인터넷 없이도 열려요.
 // 아래 CACHE 이름은 build.js 가 version.json 의 번호로 자동으로 바꿔요.
-const CACHE = 'opening-drill-v10';
+const CACHE = 'opening-drill-v11';
 const ASSETS = ['./', './index.html', './stockfish-19-lite-single.js', './stockfish-19-lite-single.wasm','./manifest.webmanifest', './version.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
