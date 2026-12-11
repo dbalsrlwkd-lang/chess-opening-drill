@@ -437,7 +437,8 @@ function render() {
   else if (view === 'rec') renderRec();
   else if (view === 'set') renderSet();
   else if (view === 'bots') renderBots();
-  else if (view === 'play') renderPlay();
+  else if (view === 'play') { renderPlay(); decoratePlay(); }
+  playChrome();
 }
 document.getElementById('brand').onclick = () => go('start');
 document.getElementById('nav-start').onclick = () => go('start');
@@ -868,13 +869,92 @@ function scoresheetHtml() {
     if (i === L.base.length && L.moves.length > L.base.length) h += '<span class="no sepm">중반</span>';
     if (i % 2 === 0) h += '<span class="no">' + (i / 2 + 1) + '.</span>';
     const mine = ((i % 2 === 0) ? 'w' : 'b') === L.side;
-    if (i < n) h += '<span class="mv' + (mine ? ' mine' : '') + '">' + esc(hist[i]) + (S.marks && S.marks[i] ? '<i class="ann g">' + S.marks[i] + '</i>' : '') + '</span>';
+    if (i < n) h += '<span class="mv' + (mine ? ' mine' : '') + '" data-k="' + i + '">' + esc(hist[i]) + (S.marks && S.marks[i] ? '<i class="ann g">' + S.marks[i] + '</i>' : '') + '</span>';
     else if (i === n && !S.finished && (S.waiting || wrong)) h += '<span class="mv cur">' + (wrong ? '<s>' + esc(wrong) + '</s>' : '?') + '</span>';
     else if (S.mode === 'learn') h += '<span class="mv ghost">' + esc(L.moves[i].san) + '</span>';
   }
-  return '<div class="strip" id="strip" aria-label="기보">' + h + '</div>';
+  return navWrap('<div class="strip" id="strip" aria-label="기보">' + h + '</div>');
 }
 
+/* ---------- 두는 화면(폰): 아래 조작 줄은 아이콘 + 짧은 이름, 스위치는 「옵션」 시트에 ---------- */
+const OPT_BTN = '<button class="btn text" id="optBtn" type="button" aria-expanded="false">옵션</button>';
+const PIC = { // 조작 아이콘(직접 그린 선 그림)
+  hint: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>',
+  backOne: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  restart: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>',
+  skip: '<path d="M5 5l9 7-9 7z"/><path d="M18 5v14"/>',
+  resign: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+  back2: '<path d="M6 6l12 12M18 6 6 18"/>',
+  toBots: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5"/><circle cx="12" cy="4" r="1"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/>',
+  swap: '<path d="M7 4v16M7 20l-3-3M7 20l3-3"/><path d="M17 20V4M17 4l-3 3M17 4l3 3"/>',
+  toHome: '<path d="M4 11 12 4.5 20 11"/><path d="M6.5 9.5V19.5h11V9.5"/>',
+  optBtn: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
+};
+PIC.spHint = PIC.hint; PIC.spUndo = PIC.backOne;
+/* ---------- 지난 수 보기: 판의 수순은 그대로 두고, 지난 자리만 보여 줘요(무르기가 아님) ----------
+   기보 줄 양쪽 ◀ ▶, 기보의 수를 누르면 그 자리로, 「지금」이나 판을 누르면 지금 자리로. 새 수가 두어지면 저절로 지금 자리로. */
+const NAVIC = { prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>', next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>' };
+function navWrap(strip) {
+  return '<div class="mvnav"><button class="navb" id="navPrev" type="button" aria-label="이전 수 보기">' + NAVIC.prev + '</button>' + strip +
+    '<button class="navb" id="navNext" type="button" aria-label="다음 수 보기">' + NAVIC.next + '</button><button class="navlive" id="navLive" type="button" hidden>지금</button></div>';
+}
+function viewGame(k) { const g = new Chess(), h = S.game.history(); for (let i = 0; i < k; i++) g.move(h[i]); return g; }
+function viewStep(to) { // to: 보여 줄 자리까지 둔 수의 개수(0 = 처음 자리, 끝까지면 지금 자리)
+  if (!S || !S.game || (S.rv && S.rv.view)) return;
+  const hv = S.game.history({ verbose: true }), n = hv.length, cur = S.viewPly == null ? n : S.viewPly;
+  to = Math.max(0, Math.min(n, to));
+  if (to === cur) return;
+  S.viewPly = to === n ? null : to; S.sel = null; S.targets = null;
+  if (to === cur + 1) { // 한 수 앞으로: 그 수를 움직임과 소리로 다시 보여 줘요
+    const m = hv[cur], a = [{ from: m.from, to: m.to }];
+    if (/[kq]/.test(m.flags)) { const rk = m.color === 'w' ? '1' : '8', rf = m.flags.includes('k') ? ['h', 'f'] : ['a', 'd']; a.push({ from: rf[0] + rk, to: rf[1] + rk }); }
+    S.anim = a; S.fx = { cap: m.captured ? { sq: m.flags.includes('e') ? m.to[0] + m.from[1] : m.to, color: m.color === 'w' ? 'b' : 'w', type: m.captured } : null, promo: m.promotion ? m.to : null };
+    const g = viewGame(to); snd(g.in_checkmate() ? 'mate' : g.in_check() ? 'check' : /[kq]/.test(m.flags) ? 'castle' : m.promotion ? 'promo' : m.captured ? 'cap' : 'move', m.color !== S.line.side);
+  }
+  renderBoardOnly(); navSync();
+}
+function navSync() { // 기보 줄 표시와 화살표 상태를 맞춰요
+  const n = S.game.history().length, k = S.viewPly == null ? n : S.viewPly, st = document.getElementById('strip');
+  if (st) {
+    st.querySelectorAll('.mv.view').forEach(e => e.classList.remove('view'));
+    const e = S.viewPly != null && st.querySelector('[data-k="' + (k - 1) + '"]');
+    if (e) { e.classList.add('view'); st.scrollLeft = e.offsetLeft - st.clientWidth / 2; }
+    else if (S.viewPly != null && k === 0) st.scrollLeft = 0;
+  }
+  const p = document.getElementById('navPrev'), x = document.getElementById('navNext'), lv = document.getElementById('navLive');
+  if (p) p.disabled = k <= 0 || !!(S.rv && S.rv.view);
+  if (x) x.disabled = S.viewPly == null;
+  if (lv) lv.hidden = S.viewPly == null;
+}
+document.addEventListener('keydown', e => { // PC: ← → 로 지난 수 보기
+  if (view !== 'play' || !S || !S.game || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
+  const n = S.game.history().length, k = S.viewPly == null ? n : S.viewPly;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); viewStep(k - 1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); viewStep(k + 1); }
+});
+function decoratePlay() {
+  const w = document.querySelector('.play-wrap'); if (!w) return;
+  { const n = () => S.game.history().length, k = () => S.viewPly == null ? n() : S.viewPly, on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
+    on('navPrev', () => viewStep(k() - 1)); on('navNext', () => viewStep(k() + 1)); on('navLive', () => viewStep(n()));
+    const st = document.getElementById('strip'); if (st) st.onclick = ev => { const m = ev.target.closest('[data-k]'); if (m) viewStep(+m.dataset.k + 1); };
+    navSync(); }
+  w.querySelectorAll('.controls.bar .btn').forEach(b => {
+    if (b.classList.contains('primary') || !PIC[b.id] || b.classList.contains('ib')) return;
+    b.classList.add('ib'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + PIC[b.id] + '</svg><span>' + b.textContent + '</span>';
+  });
+  let sc = w.querySelector('.optscrim'); if (!sc) { sc = document.createElement('div'); sc.className = 'optscrim'; w.appendChild(sc); }
+  const set = v => { S.optsOpen = v; w.classList.toggle('opts', v); const b = document.getElementById('optBtn'); if (b) b.setAttribute('aria-expanded', v); };
+  set(!!S.optsOpen);
+  const ob = document.getElementById('optBtn'); if (ob) ob.onclick = () => set(!S.optsOpen);
+  sc.onclick = () => set(false);
+}
+// 폰 상태 표시줄 색: 두는 화면에서는 배경(짙은 초록)과 맞춰요
+const THEME0 = [...document.querySelectorAll('meta[name="theme-color"]')].map(m => m.content);
+function playChrome() {
+  const ms = document.querySelectorAll('meta[name="theme-color"]'), on = view === 'play' && innerWidth <= 600;
+  const c = on ? getComputedStyle(document.querySelector('.wrap')).backgroundColor : null;
+  ms.forEach((m, i) => { m.content = on && c ? c : THEME0[i]; });
+}
 function renderPlay() {
   if (S.mode === 'spar') return renderSpar();
   const L = S.line, ups = userPlies(L);
@@ -940,10 +1020,11 @@ function renderPlay() {
       const hp = S.hintStep;
       if (hp) p += '<div class="hintline"><b>힌트 ' + hp + '/3</b><span>' + esc(hintText(hp)) + '</span></div>';
       bar = (S.mode !== 'learn' ? '<button class="btn" id="hint" type="button"' + (hp >= 3 ? ' disabled' : '') + '>힌트</button>' : '') +
-        (S.mode !== 'review' ? '<button class="btn text" id="backOne" type="button"' + (S.ply < 2 && !S.dev ? ' disabled' : '') + '>한 수 뒤로</button><button class="btn text" id="restart" type="button">처음부터</button>'
+        (S.mode !== 'review' ? '<button class="btn text" id="backOne" type="button"' + (S.ply < 2 && !S.dev ? ' disabled' : '') + '>한 수 무르기</button><button class="btn text" id="restart" type="button">처음부터</button>'
           : '<button class="btn text" id="skip" type="button">정답 보고 넘기기</button>');
     } else if (!bar && S.busy) bar = '<span class="muted" style="font-size:13px">상대가 두는 중…</span>';
   }
+  if (!S.finished && !reviewDone) bar += OPT_BTN;
   if (bar) p += '<div class="controls bar">' + bar + '</div>';
 
   const turnTxt = S.game.turn() === 'w' ? '백' : '흑';
@@ -1280,19 +1361,31 @@ function seatHtml(me) {
   const mat = c => hv.filter(m => m.color === c && m.captured).reduce((a, m) => a + V[m.captured], 0) + hv.filter(m => m.color === c && m.promotion).reduce((a, m) => a + V[m.promotion] - 1, 0);
   const diff = mat(side) - mat(side === 'w' ? 'b' : 'w'), bot = S.bot || { rating: PREF.botR }, turn = S.game.turn() === side && !S.sp.over;
   const caps = took.map(t => '<span class="cp">' + pieceSvg(side === 'w' ? 'b' : 'w', t, null, true) + '</span>').join('');
-  return '<div class="seat' + (me ? ' me' : '') + (turn ? ' onmove' : '') + '">' + (me ? '<span class="bface me" aria-hidden="true">나</span>' : botFace(bot)) +
+  if (!me) { // 상대(봇): 얼굴 옆 말풍선, 그 아래 이름·레이팅·잡은 기물
+    const bub = botBubble();
+    return '<div class="oppzone' + (turn ? ' onmove' : '') + '">' + botFace(bot, 'big') + '<div class="ob">' + (bub ? '<div class="bubble">' + bub + '</div>' : '') +
+      '<div class="oline"><b>' + esc(botNameOf(bot)) + '</b><span class="rt">' + botTag(bot) + '</span><span class="caps">' + caps + (diff > 0 ? '<em>+' + diff + '</em>' : '') + '</span></div></div></div>';
+  }
+  return '<div class="seat' + (me ? ' me' : '') + (turn ? ' onmove' : '') + '">' + (me ? '<span class="bface me" aria-hidden="true">' + pieceSvg(side, 'p', null, true) + '</span>' : botFace(bot)) +
     '<b>' + (me ? '나' : esc(botNameOf(bot))) + '</b><span class="rt">' + (me ? (myEst() ? '추정 ' + myEst().r : '') : botTag(bot)) + '</span>' +
     '<span class="caps">' + caps + (diff > 0 ? '<em>+' + diff + '</em>' : '') + '</span>' + (turn && !me && S.busy ? '<span class="think"><i></i><i></i><i></i></span>' : '') + '</div>';
+}
+function botBubble() { // 말풍선: 오류, 생각 중, 시작 인사, 끝난 뒤 한마디
+  const bot = S.bot || {}, say = BOT_SAY[botKind(bot)] || BOT_SAY.free;
+  if (S.sp.err) return esc(S.sp.err);
+  if (S.sp.over) return S.sp.res === undefined ? esc(S.sp.over) : esc(S.sp.res === 1 ? say.lose : S.sp.res === 0 ? say.win : '비겼네요. 좋은 승부였어요.');
+  if (S.busy) return '<span class="think" aria-label="생각하는 중"><i></i><i></i><i></i></span>';
+  if (S.sp.say && S.game.history().length < 2) return esc(S.sp.say);
+  return '';
 }
 function botTalk() { // 봇 한마디와 판이 끝난 뒤 결과·레이팅
   const bot = S.bot || {}, say = BOT_SAY[botKind(bot)] || BOT_SAY.free;
   let h = '';
   if (S.sp.over && S.sp.res !== undefined) {
-    h += '<div class="say">“' + esc(S.sp.res === 1 ? say.lose : S.sp.res === 0 ? say.win : '비겼네요. 좋은 승부였어요.') + '”</div>';
     if (S.sp.rec && S.sp.assist) h += '<div class="sched">추천 수·무르기·엔진 평가를 써서 이 판은 레이팅 계산에서 빠져요.</div>';
     else if (S.sp.est && S.sp.est.after) h += '<div class="sched">내 추정 레이팅 ' + (S.sp.est.before ? S.sp.est.before.r + ' → ' : '') + '<b>' + S.sp.est.after.r + '</b> (' + S.sp.est.after.n + '판 기준)</div>';
     else if (S.sp.rec) h += '<div class="sched">세 판 이상 두면 내 레이팅을 추정해 드려요.</div>';
-  } else if (S.sp.say && S.game.history().length < 2) h += '<div class="say">“' + esc(S.sp.say) + '”</div>';
+  }
   return h;
 }
 function renderSpar() {
@@ -1300,14 +1393,14 @@ function renderSpar() {
   let strip_ = '';
   S.game.history().forEach((san, i) => {
     if (i % 2 === 0) strip_ += '<span class="no">' + (i / 2 + 1) + '.</span>';
-    strip_ += '<span class="mv' + (((i % 2 === 0) ? 'w' : 'b') === L.side ? ' mine' : '') + (i < S.bookLen ? ' ghost' : '') + '">' + esc(san) + '</span>';
+    strip_ += '<span class="mv' + (((i % 2 === 0) ? 'w' : 'b') === L.side ? ' mine' : '') + (i < S.bookLen ? ' ghost' : '') + '" data-k="' + i + '">' + esc(san) + '</span>';
   });
   let p = '<div class="phead"><span class="label">' + (free ? '자유 대국 · ' + (L.side === 'w' ? '나는 백' : '나는 흑') : esc(L.title) + (V ? ' · 상대가 다른 수를 두면' : ' · 오프닝 이후')) + '</span><div class="row"><h1>' + (free ? '봇과 두기' : V ? '변수 연습' : '엔진과 이어 두기') + '</h1><span class="stamp">실전</span></div></div>' +
-    '<div class="annot' + (over ? ' ok' : '') + '"><span class="mark" style="color:var(--pen)">' + (over ? '끝' : S.busy ? '…' : '?') + '</span><span class="who">' + esc(botNameOf(bot)) + ' · ' + botTag(bot) + '</span>' +
+    (free && !over && !S.sp.err ? '' : '<div class="annot' + (over ? ' ok' : '') + '"><span class="mark" style="color:var(--pen)">' + (over ? '끝' : S.busy ? '…' : '?') + '</span><span class="who">' + esc(botNameOf(bot)) + ' · ' + botTag(bot) + '</span>' +
     '<div class="ask">' + esc(S.sp.err || over || varyAsk() || (S.busy ? '봇이 생각하는 중…' : free ? '내 차례예요.' : '내 차례예요. 오프닝에서 세운 계획대로 둬 보세요.')) + '</div>' +
     (free ? botTalk() : '') +
     (vOn && V.say ? '<div class="say">' + esc(V.say) + '</div>' : '') + (vOn && V.state === 'ask' && V.dev.loss >= 100 ? '<div class="say">엔진이 보기에 상대의 이 수는 실수예요. 어떻게 이용할지 찾아보세요.</div>' : '') +
-    (L.after && !over && !vOn ? '<div class="say">' + esc(L.after) + '</div>' : '') + (free ? '' : '<div class="sched">여기서 두는 수는 복습 기록에 들어가지 않아요.</div>') + '</div>' +
+    (L.after && !over && !vOn ? '<div class="say">' + esc(L.after) + '</div>' : '') + (free ? '' : '<div class="sched">여기서 두는 수는 복습 기록에 들어가지 않아요.</div>') + '</div>') +
     (over ? rvHtml() : '') + (free ? '' : '<label class="lvpick">봇 세기 <select id="lvSel">' + BOT.RATINGS.concat([BOT.MAX]).map(r => '<option value="' + r + '"' + (r === PREF.botR ? ' selected' : '') + '>' + BOT.label(r) + '</option>').join('') + '</select></label>') +
     '<div class="tgls"><button class="tgl" id="tglInfl" type="button" aria-pressed="' + PREF.infl + '">공격·수비 표시</button><button class="tgl" id="tglEng" type="button" aria-pressed="' + !!PREF.eng + '">엔진 평가</button><button class="tgl" id="tglSnd" type="button" aria-pressed="' + PREF.snd + '">효과음</button></div>' +
     '<div class="controls bar">' +
@@ -1315,11 +1408,11 @@ function renderSpar() {
                   : '<button class="btn primary" id="again" type="button">오프닝 다시 연습</button><button class="btn text" id="spUndo" type="button">한 수 무르기</button><button class="btn text" id="back2" type="button">그만하기</button>')
           : vOn ? varyBar() : '<button class="btn" id="spHint" type="button"' + (S.waiting ? '' : ' disabled') + '>추천 수</button>' +
             '<button class="btn text" id="spUndo" type="button"' + (S.busy || S.game.history().length <= S.bookLen ? ' disabled' : '') + '>한 수 무르기</button>' +
-            (free ? '<button class="btn text" id="resign" type="button"' + (S.busy ? ' disabled' : '') + '>기권</button>' : '<button class="btn text" id="back2" type="button">그만하기</button>')) + '</div>';
-  $app.innerHTML = '<div class="play-wrap"><div class="mhead"><button class="mback" id="mback" type="button" aria-label="뒤로">←</button><b>' + name + '</b><span class="stamp">실전</span></div>' +
+            (free ? '<button class="btn text" id="resign" type="button"' + (S.busy ? ' disabled' : '') + '>기권</button>' : '<button class="btn text" id="back2" type="button">그만하기</button>')) + OPT_BTN + '</div>';
+  $app.innerHTML = '<div class="play-wrap' + (free ? ' botgame' : '') + '"><div class="mhead"><button class="mback" id="mback" type="button" aria-label="뒤로">←</button><b>' + name + '</b><span class="stamp">실전</span></div>' +
     '<button class="back" id="back" type="button">← ' + (free ? '봇 고르기' : esc(L.title) + ' 소개') + '</button>' +
     '<div class="play"><div class="boardcol"><div class="turn"><span><b>' + (S.game.turn() === 'w' ? '○ 백' : '● 흑') + ' 차례</b>' + (S.waiting ? ' · 내 차례' : '') + '</span><span>' + (L.side === 'w' ? '나: 백' : '나: 흑') + '</span></div>' +
-    evbarHtml() + (free ? seatHtml(false) : '') + diagramHtml('board', L.side, false) + (free ? seatHtml(true) : '') + '<div class="strip" id="strip" aria-label="기보">' + strip_ + '</div></div><div class="sheetcol" aria-live="polite">' + p + '</div></div></div>';
+    evbarHtml() + (free ? seatHtml(false) : '') + diagramHtml('board', L.side, false) + (free ? seatHtml(true) : '') + navWrap('<div class="strip" id="strip" aria-label="기보">' + strip_ + '</div>') + '</div><div class="sheetcol" aria-live="polite">' + p + '</div></div></div>';
   const st = document.getElementById('strip'); st.scrollLeft = st.scrollWidth;
   renderBoardOnly(); bindBoard(); engTick();
   const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
@@ -1653,7 +1746,7 @@ function movedInfo(r) {
     const rank = r.color === 'w' ? '1' : '8', rf = r.flags.includes('k') ? ['h', 'f'] : ['a', 'd'];
     anim.push({ from: rf[0] + rank, to: rf[1] + rank }); focus = rf[1] + rank;
   }
-  S.anim = anim; S.focus = focus;
+  S.anim = anim; S.focus = focus; S.viewPly = null;
   // 효과: 잡힌 기물이 사라지는 자리(앙파상이면 옆 칸), 승진 칸
   S.fx = { cap: r.captured ? { sq: r.flags.includes('e') ? r.to[0] + r.from[1] : r.to, color: r.color === 'w' ? 'b' : 'w', type: r.captured } : null, promo: r.promotion ? r.to : null };
 }
@@ -1816,12 +1909,15 @@ function kingOf(g, c) { for (const f of FILES) for (let r = 1; r <= 8; r++) { co
 function renderBoardOnly() {
   const el = document.getElementById('board'); if (!el) return;
   if (S.rv && S.rv.view) { const V = S.rv.view; drawBoard(el, V.g, { orient: S.line.side, last: V.mine, bad: [V.mine.to], arrow: V.best }); return; } // 복기: 내가 수를 두기 직전 자리
-  const hp = hintParts(), orient = S.line.side, anim = S.anim, fx = S.fx, end = S.fxEnd, dropped = DROP; S.anim = null; S.fx = null; S.fxEnd = null;
-  const showInfl = PREF.infl && S.focus && !S.sel && !(S.fb && S.fb.kind === 'bad');
-  const chk = S.game.in_check() ? kingOf(S.game, S.game.turn()) : null, mated = chk && S.game.in_checkmate() ? chk : null;
-  drawBoard(el, S.game, { orient, last: S.last, sel: S.sel, targets: S.targets, hint: hp.hint, near: hp.near, bad: S.bad, arrow: hp.arrow || S.arrow,
+  const viewing = S.viewPly != null && S.viewPly < S.game.history().length; if (!viewing) S.viewPly = null;
+  const G = viewing ? viewGame(S.viewPly) : S.game, vh = viewing ? G.history({ verbose: true }) : null;
+  const hp = viewing ? {} : hintParts(), orient = S.line.side, anim = S.anim, fx = S.fx, end = viewing ? null : S.fxEnd, dropped = DROP; S.anim = null; S.fx = null; if (!viewing) S.fxEnd = null;
+  const showInfl = !viewing && PREF.infl && S.focus && !S.sel && !(S.fb && S.fb.kind === 'bad');
+  const chk = G.in_check() ? kingOf(G, G.turn()) : null, mated = chk && G.in_checkmate() ? chk : null;
+  drawBoard(el, G, viewing ? { orient, last: vh[vh.length - 1] || null, check: chk, mated, fresh: !!anim, land: anim ? [anim[0].to] : null } : { orient, last: S.last, sel: S.sel, targets: S.targets, hint: hp.hint, near: hp.near, bad: S.bad, arrow: hp.arrow || S.arrow,
     infl: showInfl ? influence(S.game, S.focus) : null, fresh: !!anim, land: anim && !dropped ? [anim[0].to] : null, check: chk, mated,
     badge: S.fb && S.last && S.last.to && !S.quiz && (S.fb.kind === 'ok' || ((S.fb.kind === 'bad' || S.fb.kind === 'alt') && !S.fb.next)) ? { sq: S.last.to, kind: S.fb.kind } : null });
+  el.classList.toggle('viewing', viewing);
   const size = el.clientWidth / 8, at = sq => { const p = sqXY(sq, orient); return { x: p.x * size, y: p.y * size }; };
   let land = 0;
   if (anim) {
@@ -1867,6 +1963,7 @@ function bindBoard() {
   wrap.onpointerdown = e => {
     const sq = sqAt(e.clientX, e.clientY); if (!sq) return;
     endDrag();
+    if (S && S.viewPly != null) { viewStep(S.game.history().length); return; } // 지난 수를 보던 중이면 지금 자리로
     if (S && S.pause) { contOpp(); return; }
     let from = null;
     if (S && S.waiting && !S.fb && !S.quiz && !(S.sel && S.targets && S.targets.includes(sq))) {
