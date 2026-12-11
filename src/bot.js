@@ -32,10 +32,10 @@ var BOT = (function () {
      (함정 수순은 함정을 놓는 쪽이 원래 색과 다를 때가 있어요. 예: 스콜라 메이트는 흑이 막는 수순이지만 꾀돌이는 백으로 걸어요). */
   var PERSONAS = {
     atk: { n: '돌격대장', d: '갬빗과 킹 공격을 좋아해요. 기물을 던져서라도 판을 흔들어요.',
-      lines: ['kg-w', 'danish-w', 'evans-w', 'vienna-w', 'scotch-w', 'italian-w-main', 'bird-w', 'sicilian-b', 'najdorf-b', 'kid-b', 'dutch-b', 'benko-b', 'benoni-b', 'grunfeld-b', 'alekhine-b', 'english-b'],
+      lines: ['kg-w', 'danish-w', 'evans-w', 'vienna-w', 'scotch-w', 'italian-w-main', 'bird-w', 'sicilian-b', 'najdorf-b', 'kid-b', 'dutch-b', 'benko-b', 'benoni-b', 'grunfeld-b', 'alekhine-b', 'english-b', 'sveshnikov-b', 'acceldragon-b', 'tromp-w'],
       style: { check: 1.1, capture: .5, nearK: .9, storm: .7, retreat: -.7, trade: -.4 }, win: 40 },
     solid: { n: '철벽', d: '단단한 오프닝을 고르고, 서두르지 않아요. 교환과 킹 안전을 먼저 챙겨요.',
-      lines: ['london-w', 'colle-w', 'qg-w', 'catalan-w', 'italian-w', 'italian-w-2n', 'ruy-w', 'reti-w', 'english-w', 'kia-w', 'caro-b', 'french-b', 'slav-b', 'qgd-b', 'petrov-b', 'philidor-b', 'nimzo-b', 'qid-b', 'ruy-b', 'italian-b', 'schev-b'],
+      lines: ['london-w', 'colle-w', 'qg-w', 'catalan-w', 'italian-w', 'italian-w-2n', 'ruy-w', 'reti-w', 'english-w', 'kia-w', 'caro-b', 'french-b', 'slav-b', 'qgd-b', 'petrov-b', 'philidor-b', 'nimzo-b', 'qid-b', 'ruy-b', 'italian-b', 'schev-b', 'taimanov-b', 'french-exch-b', 'french-tarr-b', 'caro-adv-b', 'london-b', 'catalan-b'],
       style: { castle: 1.6, trade: .8, develop: .6, kingPawn: -1, earlyQ: -1.2, retreat: .2 }, win: 35 },
     trick: { n: '꾀돌이', d: '함정 수순을 즐겨 두고, 기물을 노리는 수를 자주 둬요.',
       lines: ['trap-scholar:w', 'trap-legal:w', 'trap-friedliver:w', 'trap-shilling:b', 'trap-elephant:b', 'trap-englund:b', 'italian-w', 'evans-w', 'danish-w', 'italian-b', 'qgd-b'],

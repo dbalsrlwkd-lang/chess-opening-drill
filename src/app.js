@@ -77,7 +77,7 @@ if (typeof Chess === 'undefined') {
 
 /* ---------- progress store ---------- */
 const LS_KEY = 'opening-drill-v1';
-const blankP = () => ({ lv: {}, miss: {}, learned: {}, done: {}, due: {}, iv: {}, days: {}, dv: {}, bg: {} });
+const blankP = () => ({ lv: {}, miss: {}, learned: {}, done: {}, due: {}, iv: {}, days: {}, dv: {}, bg: {}, mx: {} });
 let P = blankP();
 try { const raw = localStorage.getItem(LS_KEY); if (raw) P = Object.assign(P, JSON.parse(raw)); } catch (e) {}
 let cloudRef = null, saveTimer = null;
@@ -102,6 +102,7 @@ function mergeIn(o) {
   }
   for (const id in (o.learned || {})) if (o.learned[id]) P.learned[id] = true;
   P.bg = P.bg || {}; for (const k in (o.bg || {})) if (!P.bg[k]) P.bg[k] = o.bg[k]; // 봇 대국 기록은 판마다 하나라 합치기만 해요
+  P.mx = P.mx || {}; for (const k in (o.mx || {})) if (!P.mx[k] || (o.mx[k].t || 0) > (P.mx[k].t || 0)) P.mx[k] = o.mx[k]; // 내 실수 문제: 더 최근 것
 }
 async function initCloud() {
   try {
@@ -119,7 +120,7 @@ async function initCloud() {
     if (view === 'home' || view === 'rec') { homeQueue = null; render(); }
   } catch (e) {}
 }
-let PREF = { infl: true, snd: true, board: 'green', pieces: 'classic', p3d: true, auto: false, weak: true, posq: true, dev: true, mid: true, vib: true,
+let PREF = { infl: true, snd: true, board: 'green', pieces: 'classic', p3d: true, auto: false, weak: true, posq: true, dev: true, mid: true, vib: true, mx: true, botTC: '0',
   botMode: 'free', botP: 'atk', botLine: '*', botLineSide: 'mine', botSide: 'r' };
 // 설정 '중반 계획 이어 두기': 켜면 오프닝 수순 뒤에 cont 를 붙여요
 function applyMid() { for (const L of LINES) L.moves = PREF.mid && L.cont.length ? L.base.concat(L.cont) : L.base; }
@@ -270,7 +271,7 @@ function learnedItems() {
   }
   return out;
 }
-function dueCount() { return learnedItems().filter(x => x.wait <= 0).length; }
+function dueCount() { return learnedItems().filter(x => x.wait <= 0).length + mxDue().length; }
 function moveLabel(L, ply) {
   const n = Math.floor(ply / 2) + 1;
   return (ply % 2 === 0 ? n + '.' : n + '...') + L.moves[ply].san;
@@ -300,6 +301,7 @@ function buildQueue(early) {
     const type = m.why && lvOf(it.id, it.ply) >= 2 && Math.random() < .45 ? 'why' : 'move';
     return { id: it.id, ply: it.ply, type };
   });
+  shuffle(mxDue()).slice(0, 4).forEach(id => q.splice(Math.floor(Math.random() * (q.length + 1)), 0, { id, type: 'mx' })); // 내 실수 문제도 섞어요
   q.totalDue = totalDue; q.early = !!early && !totalDue;
   return q;
 }
@@ -384,7 +386,7 @@ function drawBoard(el, game, o) {
       if (y === 7) inner += '<span class="co f">' + FILES[fi] + '</span>';
     }
     if (p) inner += pieceSvg(p.color, p.type, null, o.flat);
-    if (o.badge && o.badge.sq === sq) inner += '<span class="badge ' + o.badge.kind + '">' + { ok: '✓', bad: '✕', alt: '!?' }[o.badge.kind] + '</span>';
+    if (o.badge && o.badge.sq === sq) inner += '<span class="badge ' + o.badge.kind + '">' + (o.badge.kind.slice(0, 2) === 'g-' ? grIcon(o.badge.kind.slice(2)) : { ok: '✓', bad: '✕', alt: '!?' }[o.badge.kind]) + '</span>';
     if (o.targets && o.targets.includes(sq)) inner += p ? '<span class="ring"></span>' : '<span class="dot"></span>';
     html += '<div class="' + cls.join(' ') + '" data-sq="' + sq + '">' + inner + '</div>';
   }
@@ -486,6 +488,8 @@ function renderHome() {
   if (PREF.weak && wl.length) drills.push(drow('weak', 'weak', '약점 집중 복습', '자주 틀린 수 ' + Math.min(10, wl.length) + '개만 모아서'));
   if (PREF.posq && posqPool().length >= 4) drills.push(drow('posq', 'posq', '포지션 퀴즈', '중간 장면을 바로 띄워요 · 6문제'));
   if (PREF.dev && dp) drills.push(drow('dev', 'dev', '수순 이탈 대응', '상대가 책에 없는 수를 두면 · ' + Math.min(8, dp) + '문제'));
+  const mxn = mxIds().length;
+  if (PREF.mx !== false && mxn) drills.unshift(drow('mx', 'mx', '내 실수 다시 풀기', '복기에서 찾은 내 실수 자리 · ' + Math.min(8, mxn) + '문제' + (mxDue().length ? ' · 오늘 ' + mxDue().length + '개' : '')));
   if (fw >= 2) drills.push(drow('fork-w', 'fork', '갈림길 연습 · 백으로', '배운 ' + fw + '개를 섞어 상대가 길을 골라요'));
   if (fb >= 2) drills.push(drow('fork-b', 'fork', '갈림길 연습 · 흑으로', '배운 ' + fb + '개를 섞어 상대가 길을 골라요'));
   if (drills.length) h += '<section class="chapter"><div class="chead"><h2>골라서 연습</h2><span class="muted">배운 오프닝으로 만들어요</span></div><ul class="drills">' + drills.join('') + '</ul></section>';
@@ -622,7 +626,8 @@ function renderSet() {
     '<div class="setrow"><span>약점 집중 복습<small>자주 틀린 수만 모아 풀어요</small></span>' + tg('setWeak', PREF.weak, '') + '</div>' +
     '<div class="setrow"><span>포지션 퀴즈<small>중간 장면에서 다음 수 맞히기. 연습·갈림길 중에는 나오지 않아요</small></span>' + tg('setPosq', PREF.posq, '') + '</div>' +
     '<div class="setrow"><span>수순 이탈 대응<small>상대가 책에 없는 수를 두는 문제. 연습 중에도 가끔 나와요</small></span>' + tg('setDev', PREF.dev, '') + '</div>' +
-    '<div class="setrow"><span>중반 계획 이어 두기<small>수순이 끝난 뒤 2~3수를 더 둬요</small></span>' + tg('setMid', PREF.mid, '') + '</div></div></section>' +
+    '<div class="setrow"><span>중반 계획 이어 두기<small>수순이 끝난 뒤 2~3수를 더 둬요</small></span>' + tg('setMid', PREF.mid, '') + '</div>' +
+    '<div class="setrow"><span>내 실수 다시 풀기<small>엔진 복기에서 찾은 내 실수·큰 실수 자리를 문제로 담아 복습에 섞어요</small></span>' + tg('setMx', PREF.mx, '') + '</div></div></section>' +
     '<section><div class="section-h"><h2>진행</h2></div><div class="setbox">' +
     '<div class="setrow"><span>상대 수 자동 진행<small>배우기에서 상대 수 설명을 건너뛰어요</small></span>' + tg('setAuto', PREF.auto, '') + '</div>' +
     '<div class="setrow"><span>효과음<small>기물 소리, 잡기·체크·캐슬링 소리, 대국 결과 소리</small></span>' + tg('setSnd', PREF.snd, '') + '</div>' +
@@ -643,7 +648,7 @@ function renderSet() {
   $app.innerHTML = h;
   { const g = new Chess(); ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'].forEach(m => g.move(m)); const pv = document.getElementById('setPrev'); drawBoard(pv, g, { orient: 'w', mini: true }); }
   const flip = (id, k, after) => { document.getElementById(id).onclick = () => { PREF[k] = !PREF[k]; savePref(); if (after) after(); renderSet(); }; };
-  flip('setWeak', 'weak'); flip('setPosq', 'posq'); flip('setDev', 'dev');
+  flip('setWeak', 'weak'); flip('setPosq', 'posq'); flip('setDev', 'dev'); flip('setMx', 'mx', () => { homeQueue = null; });
   document.getElementById('setVChk').onclick = () => { const m = document.getElementById('setVMsg'); m.textContent = '확인하는 중…'; verCheck(v => { if (!v) m.textContent = '인터넷 주소로 연 앱에서만 확인할 수 있어요.'; else if (v.n > APP_VER.n) { m.innerHTML = '새 버전 ' + numGa(v.n) + ' 있어요. <button class="btn sm" id="setVGet" type="button">받기</button>'; document.getElementById('setVGet').onclick = verUpdate; } else m.textContent = '최신 버전이에요.'; }); };
   flip('setMid', 'mid', () => { applyMid(); initSched(); homeQueue = null; });
   $app.querySelectorAll('[data-board]').forEach(b => b.onclick = () => { PREF.board = b.dataset.board; savePref(); applyBoard(); renderSet(); });
@@ -688,53 +693,7 @@ function renderSet() {
 }
 
 /* ---------- 실전 기보: 내가 둔 판이 배운 수순에서 어디서 벗어났는지 ---------- */
-let PG = { text: '', res: null, msg: '', games: [], scan: {} };
-// 엔진으로 한 판을 훑어, 내 수 가운데 평가가 크게 떨어진 곳(실수)을 찾아요
-// 한 판(verbose 수 배열)을 엔진으로 훑어, side 쪽 수 가운데 평가가 1.0 이상 떨어진 곳을 돌려줘요. alive()가 거짓이 되면 그만둬요.
-async function engScan(ms, side, tick, alive) {
-  const uci = ms.map(m => m.from + m.to + (m.promotion || '')), ev = [];
-  for (let k = 0; k <= ms.length; k++) {
-    const o = await SF.go(uci.slice(0, k), { depth: 10 });
-    if (!alive()) return null;
-    ev.push({ v: evNum(o, k % 2 === 0 ? 'w' : 'b'), best: o.best });
-    tick(k, ms.length);
-  }
-  const s = side === 'w' ? 1 : -1, cl = v => Math.max(-800, Math.min(800, v)), h = new Chess(), list = [];
-  for (let k = 0; k < ms.length; k++) {
-    const b = ev[k].best;
-    if ((k % 2 === 0 ? 'w' : 'b') === side && b && b !== uci[k]) {
-      const loss = (cl(ev[k].v) - cl(ev[k + 1].v)) * s;
-      if (loss >= 100) {
-        const bm = h.move({ from: b.slice(0, 2), to: b.slice(2, 4), promotion: b[4] || 'q' }); if (bm) h.undo();
-        list.push({ ply: k, san: ms[k].san, loss, big: loss >= 250, best: bm ? bm.san : b, bestUci: b, a: ev[k].v * s, z: ev[k + 1].v * s });
-      }
-    }
-    h.move(ms[k].san);
-  }
-  return list;
-}
-async function scanGame(i) {
-  const gm = PG.games[i], x = PG.res[i]; if (!gm || !x || (PG.scan[i] && PG.scan[i].run)) return;
-  const sc = PG.scan[i] = { run: true, txt: '엔진을 준비하는 중…' };
-  const paint = () => { const e = document.getElementById('scan' + i); if (e && PG.scan[i] === sc) e.innerHTML = scanHtml(sc, i); };
-  paint();
-  const g = new Chess(), ms = [];
-  for (const tok of gm.moves) { const r = g.move(tok); if (!r) break; ms.push(r); if (ms.length >= 120) break; }
-  try {
-    const list = await engScan(ms, x.side, (k, n) => { sc.txt = '엔진이 보는 중… ' + k + ' / ' + n; paint(); }, () => PG.scan[i] === sc);
-    if (!list) return;
-    sc.list = list; sc.n = ms.length;
-  } catch (e) { sc.txt = engErr(e); sc.err = true; }
-  sc.run = false; paint();
-}
-function scanHtml(sc, i) {
-  if (!sc) return '<button class="btn" type="button" data-scan="' + i + '">엔진으로 실수 찾기</button>';
-  if (sc.run || sc.err) return '<div class="gd muted">' + esc(sc.txt) + '</div>';
-  if (!sc.list.length) return '<div class="gd">엔진이 ' + sc.n + '수까지 봤는데, 내 수에 큰 실수는 없었어요.</div>';
-  const top = sc.list.slice().sort((a, b) => b.loss - a.loss).slice(0, 8).sort((a, b) => a.ply - b.ply);
-  return '<div class="gd"><b>엔진이 찾은 내 실수 ' + sc.list.length + '곳</b>' + (sc.list.length > top.length ? ' (큰 것 ' + top.length + '곳만)' : '') + ' <span class="muted">· 숫자는 내 기준 평가, +면 내가 유리</span></div><ul class="scanl">' +
-    top.map(m => '<li><b class="mono">' + esc(numLabel(m.ply, m.san)) + (m.big ? '??' : '?') + '</b> ' + evText(m.a) + ' → ' + evText(m.z) + ' · 엔진 추천 <b class="mono">' + esc(m.best) + '</b></li>').join('') + '</ul>';
-}
+let PG = { text: '', res: null, msg: '', games: [] };
 function parsePgn(text) {
   const games = []; let cur = null, body = '';
   const flush = () => { if (cur && body.trim()) { cur.moves = pgnMoves(body); if (cur.moves.length) games.push(cur); } cur = null; body = ''; };
@@ -788,8 +747,15 @@ function analyzeGame(gm, me) {
 function runPgn(text) {
   const games = parsePgn(text);
   if (!games.length) { PG.res = null; PG.msg = '기보를 찾지 못했어요. PGN 형식인지 확인하세요.'; return; }
-  PG.games = games.slice(0, 200); PG.scan = {};
+  PG.games = games.slice(0, 200);
   PG.res = PG.games.map(gm => analyzeGame(gm, PREF.me)); PG.msg = '';
+}
+function pgnReview(i) { // 실전 기보 한 판을 엔진 복기 화면으로
+  const gm = PG.games[i], x = PG.res[i]; if (!gm || !x) return;
+  const g = new Chess(), sans = [];
+  for (const tok of gm.moves) { const r = g.move(tok); if (!r) break; sans.push(r.san); if (sans.length >= 240) break; }
+  const on = x.side === 'w' ? gm.tags.Black : gm.tags.White, name = on && on !== '?' ? on : '상대';
+  grOpen({ sans, side: x.side, opp: name, oppShort: name, src: 'pgn', back: () => go('pgn'), backLabel: '실전 기보' });
 }
 async function fetchGames(site) {
   const u = (site === 'li' ? PREF.liUser : PREF.ccUser || '').trim();
@@ -843,7 +809,7 @@ function renderPgn() {
         else body += '<div class="gd">상대가 벗어남 · <b>' + esc(numLabel(x.dev.ply, x.dev.played)) + '</b> (배운 수순은 <b>' + esc(x.dev.book.join(' / ')) + '</b>)</div>';
         body += '<button class="btn" type="button" data-goline="' + x.line.id + '">' + (P.learned[x.line.id] ? '이 오프닝 연습' : '이 오프닝 배우기') + '</button>';
       }
-      h += '<li class="gcard ' + x.kind + '"><div class="gh">' + (i + 1) + '. ' + head + '</div>' + body + '<div class="scan" id="scan' + i + '">' + scanHtml(PG.scan[i], i) + '</div></li>';
+      h += '<li class="gcard ' + x.kind + '"><div class="gh">' + (i + 1) + '. ' + head + '</div>' + body + '<div class="scan"><button class="btn" type="button" data-grp="' + i + '">엔진 복기 · 한 수씩 평가</button></div></li>';
     });
     h += '</ul></section>';
   }
@@ -855,7 +821,7 @@ function renderPgn() {
   document.getElementById('pgLiGo').onclick = () => { keep(); fetchGames('li'); };
   document.getElementById('pgCcGo').onclick = () => { keep(); fetchGames('cc'); };
   $app.querySelectorAll('[data-goline]').forEach(b => b.onclick = () => go('intro', b.dataset.goline));
-  $app.querySelectorAll('[data-scan]').forEach(b => b.onclick = () => scanGame(+b.dataset.scan));
+  $app.querySelectorAll('[data-grp]').forEach(b => b.onclick = () => pgnReview(+b.dataset.grp));
 }
 
 function tagsHtml(t) { return t && t.length ? '<div class="tags">' + t.map(x => '<span class="tag">' + esc(x) + '</span>').join('') + '</div>' : ''; }
@@ -890,7 +856,8 @@ const PIC = { // 조작 아이콘(직접 그린 선 그림)
   toHome: '<path d="M4 11 12 4.5 20 11"/><path d="M6.5 9.5V19.5h11V9.5"/>',
   optBtn: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
 };
-PIC.spHint = PIC.hint; PIC.spUndo = PIC.backOne;
+PIC.spHint = PIC.hint; PIC.spUndo = PIC.backOne; PIC.again = PIC.restart;
+PIC.grGo = '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 20 20"/><path d="M7.4 12.2l2-2.4 2 1.5 2.2-3"/>';
 /* ---------- 지난 수 보기: 판의 수순은 그대로 두고, 지난 자리만 보여 줘요(무르기가 아님) ----------
    기보 줄 양쪽 ◀ ▶, 기보의 수를 누르면 그 자리로, 「지금」이나 판을 누르면 지금 자리로. 새 수가 두어지면 저절로 지금 자리로. */
 const NAVIC = { prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>', next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>' };
@@ -900,7 +867,7 @@ function navWrap(strip) {
 }
 function viewGame(k) { const g = new Chess(), h = S.game.history(); for (let i = 0; i < k; i++) g.move(h[i]); return g; }
 function viewStep(to) { // to: 보여 줄 자리까지 둔 수의 개수(0 = 처음 자리, 끝까지면 지금 자리)
-  if (!S || !S.game || (S.rv && S.rv.view)) return;
+  if (!S || !S.game) return;
   const hv = S.game.history({ verbose: true }), n = hv.length, cur = S.viewPly == null ? n : S.viewPly;
   to = Math.max(0, Math.min(n, to));
   if (to === cur) return;
@@ -922,9 +889,10 @@ function navSync() { // 기보 줄 표시와 화살표 상태를 맞춰요
     else if (S.viewPly != null && k === 0) st.scrollLeft = 0;
   }
   const p = document.getElementById('navPrev'), x = document.getElementById('navNext'), lv = document.getElementById('navLive');
-  if (p) p.disabled = k <= 0 || !!(S.rv && S.rv.view);
+  if (p) p.disabled = k <= 0;
   if (x) x.disabled = S.viewPly == null;
-  if (lv) lv.hidden = S.viewPly == null;
+  if (lv) lv.hidden = S.viewPly == null || !!(S.gr && S.gr.on);
+  if (S.gr && S.gr.on) grSync();
 }
 document.addEventListener('keydown', e => { // PC: ← → 로 지난 수 보기
   if (view !== 'play' || !S || !S.game || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
@@ -956,11 +924,12 @@ function playChrome() {
   ms.forEach((m, i) => { m.content = on && c ? c : THEME0[i]; });
 }
 function renderPlay() {
+  if (S.gr && S.gr.on) return renderGR();
   if (S.mode === 'spar') return renderSpar();
   const L = S.line, ups = userPlies(L);
   const doneUser = S.mode === 'review' ? S.qi : ups.filter(p => p < S.ply).length;
   const total = S.mode === 'review' ? S.queue.length : ups.length;
-  const modeName = S.mode === 'review' && S.kind ? { weak: '약점', posq: '퀴즈', dev: '이탈' }[S.kind] : { learn: '배우기', practice: '연습', review: '복습', fork: '갈림길' }[S.mode];
+  const modeName = S.mode === 'review' && S.kind ? { weak: '약점', posq: '퀴즈', dev: '이탈', mx: '실수' }[S.kind] : { learn: '배우기', practice: '연습', review: '복습', fork: '갈림길' }[S.mode];
   const reviewDone = S.mode === 'review' && S.qi >= S.queue.length;
   let p = '<div class="phead"><span class="label">' + (S.mode === 'review' ? (S.kind ? KIND[S.kind] : '오늘의 복습') : S.mode === 'fork' ? '배운 오프닝 ' + S.pool.length + '개를 섞어서' : lineLabel(L)) + '</span>' +
     '<div class="row"><h1>' + playTitle() + '</h1><span class="stamp">' + modeName + '</span></div>' +
@@ -979,7 +948,7 @@ function renderPlay() {
   } else if (reviewDone) {
     const kn = S.kind;
     p += '<div class="done"><span class="label">끝</span><h2>' + (kn ? KIND[kn] + ' 끝' : '복습 끝') + '</h2><div class="stat"><div><b>' + S.rstats.right + '/' + S.rstats.total + '</b><span>한 번에 맞힌 문제</span></div></div>' +
-      '<p class="muted" style="margin:0">' + (kn === 'weak' ? '한 번에 맞힌 수는 틀린 횟수가 하나씩 줄어요. 0이 되면 목록에서 빠져요.' : kn === 'dev' ? '책에 없는 수는 외우기보다 「왜 나쁜지」를 기억해 두면 실전에서 응용돼요.' : kn === 'posq' ? '틀린 수는 오늘의 복습에 다시 나와요.' :
+      '<p class="muted" style="margin:0">' + (kn === 'weak' ? '한 번에 맞힌 수는 틀린 횟수가 하나씩 줄어요. 0이 되면 목록에서 빠져요.' : kn === 'dev' ? '책에 없는 수는 외우기보다 「왜 나쁜지」를 기억해 두면 실전에서 응용돼요.' : kn === 'posq' ? '틀린 수는 오늘의 복습에 다시 나와요.' : kn === 'mx' ? '맞힌 자리는 간격을 늘려 며칠 뒤에, 틀린 자리는 오늘 다시 나와요.' :
         '틀린 수는 오늘 다시 나오고, 맞힌 수는 간격을 늘려 며칠 뒤에 나와요.' + (dueCount() ? ' 오늘 복습할 수가 ' + dueCount() + '개 남았어요.' : '')) + '</p></div>';
     bar = kn ? '<button class="btn primary" id="againK" type="button">한 번 더</button><button class="btn text" id="toHome" type="button">' + (S.karg ? '소개로' : '첫 화면') + '</button>'
       : (dueCount() ? '<button class="btn primary" id="more" type="button">이어서 복습</button><button class="btn text" id="toHome" type="button">첫 화면</button>' : '<button class="btn primary" id="toHome" type="button">첫 화면으로</button>');
@@ -1060,6 +1029,7 @@ function renderPlay() {
   on('quizOk', () => { S.quiz = null; S.fb = null; step(); });
   on('next', () => { S.qi++; if (S.qi >= S.queue.length) { homeQueue = null; render(); } else loadReviewItem(); });
   on('skip', () => {
+    if (S.mx) return mxSkip();
     const it = S.item, m = cur();
     if (S.dev) { P.dv = P.dv || {}; P.dv[L.id] = P.dv[L.id] || {}; P.dv[L.id][S.devK] = 0; save(); }
     else { addMiss(it.id, it.ply); setLv(it.id, it.ply, 1); sched(it.id, it.ply, false); }
@@ -1098,17 +1068,18 @@ function engTick() { // 지금 판의 엔진 평가를 막대에 그려요
     paint(evText(mv), evWord(mv), Math.round(100 / (1 + Math.exp(-r.v / 220))));
   }, e => { if (el.isConnected) paint('', engErr(e), null); });
 }
-function engCompare(r, bookSan) { // 틀린 수(또는 다른 좋은 수)를 둔 직후: 배운 수와 엔진 평가를 비교해요
-  if (!PREF.eng) return;
+function engCompare(r, bookSan, force) { // 틀린 수(또는 다른 좋은 수)를 둔 직후: 배운 수(force: 내 실수 문제면 추천 수)와 엔진 평가를 비교해요
+  if (!PREF.eng && !force) return;
+  const lb = force ? '추천 수' : '배운 수';
   const fb = S.fb, me = S, s = S.line.side === 'w' ? 1 : -1, mine = uciOf(S.game), turn = S.game.turn();
   S.game.undo();
   const bk = S.game.moves({ verbose: true }).find(x => strip(x.san) === strip(bookSan));
   S.game.move({ from: r.from, to: r.to, promotion: 'q' });
   if (!bk) return;
-  fb.eng = '엔진이 배운 수와 비교하는 중…';
+  fb.eng = '엔진이 ' + lb + '와 비교하는 중…';
   Promise.all([evalPos(mine, turn), evalPos(mine.slice(0, -1).concat(bk.from + bk.to + (bk.promotion || '')), turn)]).then(a => {
     const ma = a[0].v * s, mb = a[1].v * s, d = mb - ma;
-    fb.eng = '엔진 평가 · 내 수 ' + evText(ma) + ' / 배운 수 ' + evText(mb) + ' → ' +
+    fb.eng = '엔진 평가 · 내 수 ' + evText(ma) + ' / ' + lb + ' ' + evText(mb) + ' → ' +
       (d >= 150 ? '실제로도 많이 손해예요.' : d >= 50 ? '조금 손해예요.' : d > -50 ? '엔진이 보기엔 비슷한 수예요.' : '엔진은 이 수를 더 좋게 봐요.');
   }, e => { fb.eng = engErr(e); }).then(() => {
     const el = document.getElementById('engFb');
@@ -1139,6 +1110,61 @@ const botFace = (b, cls) => '<span class="bface ' + botKind(b) + (cls ? ' ' + cl
 function botGames() { const B = P.bg || {}; return Object.keys(B).sort((a, b) => a - b).map(k => Object.assign({ at: +k }, B[k])); }
 function myEst() { return BOT.estimate(botGames()); }
 const sparInit = () => ({ over: '', err: '', resigned: '' });
+/* ---------- 대국 시계: 봇 대국의 시간 제한(PREF.botTC) ----------
+   양쪽 첫 수는 시간을 재지 않고(리체스와 같아요), 그 뒤로 둘 차례인 쪽 시계가 줄어요. 수를 두면 추가 시간(inc)이 붙어요.
+   앱을 벗어나면(화면이 숨겨지면) 시계가 멈춰요. 혼자 연습하는 앱이라서예요. 시간이 다 되면 지고, 상대가 체크메이트할 기물이 없으면 비겨요. */
+const TCS = [['0', '없음'], ['3+2', '3분+2초'], ['5+0', '5분'], ['10+0', '10분'], ['15+10', '15분+10초']];
+const tcName = tc => (TCS.find(x => x[0] === tc) || ['', ''])[1];
+function clkNew(tc) { if (!tc || tc === '0') return null; const [m, i] = tc.split('+').map(Number); return { tc, base: m * 60000, inc: (i || 0) * 1000, w: m * 60000, b: m * 60000, t0: 0 }; }
+function clkLeft(sd) { const c = S.clk; return c[sd] - (c.t0 && !S.sp.over && S.game.turn() === sd ? Date.now() - c.t0 : 0); }
+const clkLow = () => Math.min(20000, S.clk.base * .1);
+const clkFmt = ms => { ms = Math.max(0, ms); if (ms < 20000) return (Math.floor(ms / 100) / 10).toFixed(1); const t = Math.ceil(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+function clkMoved(color) { // 수를 둔 직후: 둔 쪽 시간을 빼고 추가 시간을 더한 뒤, 상대 시계를 켜요
+  const c = S.clk; if (!c) return;
+  const n = S.game.history().length, now = Date.now();
+  if (n > 2 && c.t0) c[color] = Math.max(0, c[color] - (now - c.t0)) + c.inc;
+  c.t0 = n >= 2 ? now : 0; c.paused = false;
+}
+function clkSettle() { const c = S.clk; if (c && c.t0) { const t = S.game.turn(); c[t] = clkLeft(t); c.t0 = Date.now(); } }
+function canMate(color) { // 체크메이트를 만들 수 있는 기물이 남았나(킹만, 킹+가벼운 기물 하나면 못 해요)
+  let minor = 0;
+  for (const f of FILES) for (let r = 1; r <= 8; r++) { const p = S.game.get(f + r); if (!p || p.color !== color || p.type === 'k') continue; if ('nb'.includes(p.type)) minor++; else return true; }
+  return minor >= 2;
+}
+function clkFlagged() { // 둘 차례인 쪽 시간이 다 됐으면 판을 끝내요
+  const c = S.clk; if (!c || S.sp.over || !c.t0) return false;
+  const t = S.game.turn(); if (clkLeft(t) > 0) return false;
+  const other = t === 'w' ? 'b' : 'w', meOut = t === S.line.side, mate = canMate(other);
+  c[t] = 0; c.t0 = 0;
+  S.sp.toRes = mate ? (meOut ? 0 : 1) : .5;
+  S.sp.toMsg = meOut ? (mate ? '시간이 다 됐어요. 이번에는 봇이 이겼어요.' : '시간이 다 됐지만 봇에게 체크메이트할 기물이 없어서 비겼어요.')
+    : (mate ? '봇의 시간이 다 됐어요. 내가 이겼어요!' : '봇의 시간이 다 됐지만 나에게 체크메이트할 기물이 없어서 비겼어요.');
+  S.busy = false; S.sel = null; S.targets = null;
+  sparStep();
+  return true;
+}
+function clkHtml(sd) {
+  if (!S.clk) return '';
+  const ms = clkLeft(sd);
+  return '<span class="clk' + (S.clk.t0 && !S.sp.over && S.game.turn() === sd ? ' on' : '') + (ms < clkLow() ? ' low' : '') + '" id="clk' + sd + '">' + clkFmt(ms) + '</span>';
+}
+setInterval(() => {
+  if (!S || !S.clk || S.mode !== 'spar' || S.sp.over || view !== 'play' || document.hidden || (S.gr && S.gr.on)) return;
+  if (clkFlagged()) return;
+  for (const sd of ['w', 'b']) {
+    const e = document.getElementById('clk' + sd); if (!e) continue;
+    const ms = clkLeft(sd); e.textContent = clkFmt(ms);
+    e.classList.toggle('on', !!S.clk.t0 && S.game.turn() === sd); e.classList.toggle('low', ms < clkLow());
+  }
+  const me = S.line.side;
+  if (!S.clk.warned && S.clk.t0 && S.game.turn() === me && clkLeft(me) < clkLow()) { S.clk.warned = true; snd('alt'); if (PREF.vib && navigator.vibrate) try { navigator.vibrate([60, 60, 60]); } catch (e) {} }
+}, 100);
+document.addEventListener('visibilitychange', () => {
+  if (!S || !S.clk || S.mode !== 'spar' || S.sp.over) return;
+  const c = S.clk, t = S.game.turn();
+  if (document.hidden) { if (c.t0) { c[t] = clkLeft(t); c.t0 = 0; c.paused = true; } botSave(); }
+  else if (c.paused) { c.paused = false; c.t0 = Date.now(); }
+});
 function startSpar() { // 오프닝이 끝난 자리에서 엔진을 상대로 계속 둬요. 기록(숙련도·복습)에는 영향이 없어요.
   clearTimeout(S.autoAdvance);
   Object.assign(S, { mode: 'spar', free: false, finished: false, fb: null, quiz: null, coach: null, arrow: null, bad: null, sel: null, targets: null, hintStep: 0,
@@ -1152,7 +1178,7 @@ function botSave() {
   if (!S || !S.free) return;
   try {
     if (S.sp.over || !S.game.history().length) localStorage.removeItem(BOT_KEY);
-    else localStorage.setItem(BOT_KEY, JSON.stringify({ side: S.line.side, moves: S.game.history(), at: Date.now(), bot: S.bot, assist: !!S.sp.assist }));
+    else localStorage.setItem(BOT_KEY, JSON.stringify({ side: S.line.side, moves: S.game.history(), at: Date.now(), bot: S.bot, assist: !!S.sp.assist, clk: S.clk ? { tc: S.clk.tc, base: S.clk.base, inc: S.clk.inc, w: clkLeft('w'), b: clkLeft('b'), warned: !!S.clk.warned } : null }));
   } catch (e) {}
 }
 function botLoad() {
@@ -1170,6 +1196,7 @@ function resumeBot() {
   S.sp.assist = !!o.assist;
   for (const m of o.moves) S.last = S.game.move(m);
   S.focus = S.last ? S.last.to : null;
+  if (o.clk && o.clk.base) S.clk = Object.assign({}, o.clk, { t0: S.game.history().length >= 2 ? Date.now() : 0 }); // 쉬던 동안의 시간은 빼지 않아요
   view = 'play'; window.scrollTo(0, 0);
   sparStep();
 }
@@ -1179,7 +1206,7 @@ function startBot(side, bot) { // 처음 자리에서 봇과 한 판. side: 'w' 
   if (bot.line && bot.sideMode) side = bot.sideMode === 'opp' ? (byId(bot.line).side === 'w' ? 'b' : 'w') : byId(bot.line).side;
   if (side !== 'w' && side !== 'b') side = Math.random() < .5 ? 'w' : 'b';
   try { localStorage.removeItem(BOT_KEY); } catch (e) {}
-  S = newSession({ mode: 'spar', free: true, bot, line: { id: null, title: botNameOf(bot), side, after: '', moves: [] }, bookLen: 0, sp: sparInit() });
+  S = newSession({ mode: 'spar', free: true, bot, line: { id: null, title: botNameOf(bot), side, after: '', moves: [] }, bookLen: 0, sp: sparInit(), clk: clkNew(PREF.botTC) });
   S.sp.say = (BOT_SAY[botKind(bot)] || BOT_SAY.free).start + (bot.line ? ' (' + byId(bot.line).title + ')' : '');
   view = 'play'; window.scrollTo(0, 0); snd('start');
   sparStep();
@@ -1198,37 +1225,43 @@ function sparOver() {
   return same >= 3 ? '같은 자리가 세 번 나와서 비겼어요.' : '';
 }
 async function sparStep() {
-  const me = S; S.sp.err = ''; S.sp.over = S.sp.resigned || sparOver(); botSave();
-  if (S.sp.over) { S.waiting = false; S.busy = false; if (!S.sp.ended) { S.sp.ended = true; botRecord(); } return render(); }
+  const me = S; S.sp.err = ''; S.sp.over = S.sp.resigned || S.sp.toMsg || sparOver(); botSave();
+  if (S.sp.over) { S.waiting = false; S.busy = false; if (!S.sp.ended) { S.sp.ended = true; botRecord(); grPrep(); } return render(); }
   if (isUserTurn()) { S.waiting = true; S.busy = false; return render(); }
   S.waiting = false; S.busy = true; render();
+  const gone = () => S !== me || S.mode !== 'spar' || S.sp.over;
   try {
     const t0 = Date.now(), c = await BOT.choose(SF.go, S.game, S.bot || { rating: PREF.botR });
-    if (S !== me || S.mode !== 'spar') return;
+    if (gone()) return;
     if (!c) throw new Error('move');
     await delay(Math.max(0, (c.src === 'book' ? 380 : 520) + Math.random() * 380 - (Date.now() - t0))); // 사람처럼 잠깐 생각해요
-    if (S !== me || S.mode !== 'spar') return;
+    if (gone()) return;
+    if (clkFlagged()) return;
     const mv = S.game.move(c.mv.san);
     if (!mv) throw new Error('move');
+    clkMoved(mv.color);
     S.last = mv; movedInfo(mv); S.arrow = null; mvSnd(mv);
   } catch (e) { if (S !== me) return; S.busy = false; S.sp.err = engErr(e); return render(); }
   sparStep();
 }
 // 판이 끝나면 결과를 기록해요(자유 대국만). 추천 수·무르기·엔진 평가를 쓴 판은 레이팅 계산에서 빼요.
 function botRecord() {
-  const g = S.game, res = S.sp.resigned ? 0 : g.in_checkmate() ? (isUserTurn() ? 0 : 1) : .5;
+  const g = S.game, res = S.sp.resigned ? 0 : S.sp.toMsg ? S.sp.toRes : g.in_checkmate() ? (isUserTurn() ? 0 : 1) : .5;
   S.sp.res = res;
   snd(res === 1 ? 'win' : res === 0 ? 'lose' : 'draw'); S.fxEnd = res === 1 ? 'win' : res === 0 ? 'lose' : 'draw';
   if (!S.free || !S.bot || S.sp.rec || g.history().length < 2) return;
-  const before = myEst();
-  P.bg = P.bg || {}; P.bg[Date.now()] = { r: S.bot.rating, p: S.bot.persona || '', l: S.bot.line || '', side: S.line.side, res, n: g.history().length, assist: !!S.sp.assist };
-  S.sp.rec = true; save();
+  const before = myEst(), key = Date.now();
+  P.bg = P.bg || {}; P.bg[key] = { r: S.bot.rating, p: S.bot.persona || '', l: S.bot.line || '', side: S.line.side, res, n: g.history().length, assist: !!S.sp.assist, tc: S.clk ? S.clk.tc : '', m: g.history().join(' ') };
+  Object.keys(P.bg).sort((a, b) => b - a).slice(60).forEach(k => { delete P.bg[k].m; delete P.bg[k].acc; }); // 기보(복기용)는 최근 60판만 남겨요
+  S.sp.rec = true; S.sp.recKey = key; save();
   S.sp.est = { before, after: myEst() };
 }
 function sparMove(from, to) {
+  if (clkFlagged()) return;
   const before = uciOf(S.game), turn = S.game.turn();
   const r = S.game.move({ from, to, promotion: 'q' }); S.sel = null; S.targets = null;
   if (!r) { renderBoardOnly(); return; }
+  clkMoved(r.color);
   if (S.vary && S.vary.state === 'ask') { S.last = r; movedInfo(r); S.arrow = null; mvSnd(r); return varyJudge(r, before, turn); }
   S.last = r; movedInfo(r); S.arrow = null; S.waiting = false; mvSnd(r);
   sparStep();
@@ -1236,8 +1269,10 @@ function sparMove(from, to) {
 function sparUndo() {
   if (S.busy) return;
   if (S.free && !S.sp.over) S.sp.assist = true;
-  S.sp.resigned = ''; S.rv = null;
+  S.sp.resigned = ''; S.sp.toMsg = ''; S.gr = null;
+  clkSettle();
   do { if (S.game.history().length <= S.bookLen) break; S.game.undo(); } while (!isUserTurn());
+  if (S.clk) S.clk.t0 = S.game.history().length >= 2 ? Date.now() : 0;
   const h = S.game.history({ verbose: true }); S.last = h.length ? h[h.length - 1] : null;
   S.focus = S.last ? S.last.to : null; S.arrow = null; S.sel = null; S.targets = null;
   sparStep();
@@ -1250,44 +1285,6 @@ function sparHint() {
     if (S !== me || !r.best || uciOf(S.game).join(' ') !== k) return;
     S.arrow = { from: r.best.slice(0, 2), to: r.best.slice(2, 4) }; renderBoardOnly();
   }, e => { if (S === me) { S.sp.err = engErr(e); render(); } });
-}
-/* 끝난 판 복기: 엔진이 내 실수를 찾아 주고, 항목을 누르면 그 자리와 추천 수를 판에 보여줘요 */
-async function sparReview() {
-  if (S.rv && S.rv.run) return;
-  const me = S, rv = S.rv = { run: true, txt: '엔진을 준비하는 중…' }, ms = S.game.history({ verbose: true });
-  render();
-  try {
-    const list = await engScan(ms, S.line.side, (k, n) => {
-      rv.txt = '엔진이 판을 다시 보는 중… ' + k + ' / ' + n;
-      const e = document.getElementById('rvTxt'); if (e && S === me && S.rv === rv) e.textContent = rv.txt;
-    }, () => S === me && S.rv === rv);
-    if (!list) return;
-    rv.list = list; rv.n = ms.length;
-  } catch (e) { rv.err = engErr(e); }
-  rv.run = false;
-  if (S === me && S.rv === rv) render();
-}
-function sparView(k) {
-  const rv = S.rv, it = rv && rv.list && rv.list.find(x => x.ply === k);
-  if (!it || (rv.view && rv.view.ply === k)) { if (rv) rv.view = null; }
-  else {
-    const g = new Chess(), ms = S.game.history({ verbose: true });
-    for (let i = 0; i < k; i++) g.move(ms[i].san);
-    rv.view = { ply: k, g, it, mine: { from: ms[k].from, to: ms[k].to }, best: { from: it.bestUci.slice(0, 2), to: it.bestUci.slice(2, 4) } };
-  }
-  render(); window.scrollTo(0, 0);
-}
-function rvHtml() {
-  const rv = S.rv;
-  if (!rv) return '<div class="rvbox"><button class="btn" id="rvGo" type="button">이 판에서 내 실수 보기</button></div>';
-  if (rv.run) return '<div class="rvbox"><p class="rvsay" id="rvTxt">' + esc(rv.txt) + '</p></div>';
-  if (rv.err) return '<div class="rvbox"><p class="rvsay">' + esc(rv.err) + '</p></div>';
-  if (!rv.list.length) return '<div class="rvbox"><p style="margin:0">엔진이 ' + rv.n + '수를 다시 봤는데, 내 수에 큰 실수는 없었어요.</p></div>';
-  const top = rv.list.slice().sort((x, y) => y.loss - x.loss).slice(0, 8).sort((x, y) => x.ply - y.ply);
-  return '<div class="rvbox"><div><b>엔진이 찾은 내 실수 ' + rv.list.length + '곳</b>' + (rv.list.length > top.length ? ' (큰 것 ' + top.length + '곳)' : '') + '</div>' +
-    '<p class="rvsay">누르면 그 자리를 판에 보여줘요. 숫자는 내 기준 평가예요(+면 내가 유리).</p>' +
-    top.map(m => '<button class="rvitem" type="button" data-rv="' + m.ply + '" aria-pressed="' + !!(rv.view && rv.view.ply === m.ply) + '"><b class="mono">' + esc(numLabel(m.ply, m.san)) + (m.big ? '??' : '?') + '</b><span>' + evText(m.a) + ' → ' + evText(m.z) + ' · 추천 <b class="mono">' + esc(m.best) + '</b></span></button>').join('') +
-    (rv.view ? '<p class="rvsay">판에서 빨간 표시가 내가 둔 ' + esc(rv.view.it.san) + ', 화살표가 엔진이 추천한 ' + esc(rv.view.it.best) + '예요.</p><button class="btn text" id="rvBack" type="button">마지막 자리로 돌아가기</button>' : '') + '</div>';
 }
 /* ---------- 변수 연습: 배운 수순을 따라가다 상대가 책과 다른 수를 두면, 내가 받은 수를 엔진이 평가해요 ---------- */
 function startVary(id) {
@@ -1364,11 +1361,18 @@ function seatHtml(me) {
   if (!me) { // 상대(봇): 얼굴 옆 말풍선, 그 아래 이름·레이팅·잡은 기물
     const bub = botBubble();
     return '<div class="oppzone' + (turn ? ' onmove' : '') + '">' + botFace(bot, 'big') + '<div class="ob">' + (bub ? '<div class="bubble">' + bub + '</div>' : '') +
-      '<div class="oline"><b>' + esc(botNameOf(bot)) + '</b><span class="rt">' + botTag(bot) + '</span><span class="caps">' + caps + (diff > 0 ? '<em>+' + diff + '</em>' : '') + '</span></div></div></div>';
+      '<div class="oline"><b>' + esc(botNameOf(bot)) + '</b><span class="rt">' + botTag(bot) + '</span><span class="caps">' + caps + (diff > 0 ? '<em>+' + diff + '</em>' : '') + '</span>' + clkHtml(side) + '</div></div></div>';
   }
   return '<div class="seat' + (me ? ' me' : '') + (turn ? ' onmove' : '') + '">' + (me ? '<span class="bface me" aria-hidden="true">' + pieceSvg(side, 'p', null, true) + '</span>' : botFace(bot)) +
     '<b>' + (me ? '나' : esc(botNameOf(bot))) + '</b><span class="rt">' + (me ? (myEst() ? '추정 ' + myEst().r : '') : botTag(bot)) + '</span>' +
-    '<span class="caps">' + caps + (diff > 0 ? '<em>+' + diff + '</em>' : '') + '</span>' + (turn && !me && S.busy ? '<span class="think"><i></i><i></i><i></i></span>' : '') + '</div>';
+    '<span class="caps">' + caps + (diff > 0 ? '<em>+' + diff + '</em>' : '') + '</span>' + (turn && !me && S.busy ? '<span class="think"><i></i><i></i><i></i></span>' : '') + clkHtml(side) + '</div>';
+}
+// 판이 끝난 뒤 「새 판」: 같은 봇과 둘 색(백·흑·아무 색)과 시간 제한을 골라요
+function newSheetHtml(bot) {
+  const sb = (sd, t) => '<button type="button" class="nsbtn" data-nside="' + sd + '" aria-pressed="' + (PREF.botSide === sd) + '">' + (sd === 'r' ? '<span class="nspc r">' + pieceSvg('w', 'k', null, true) + pieceSvg('b', 'k', null, true) + '</span>' : '<span class="nspc">' + pieceSvg(sd, 'k', null, true) + '</span>') + '<b>' + t + '</b></button>';
+  return '<div class="nscrim" id="nsScrim"></div><div class="nsheet" role="dialog" aria-label="같은 봇과 새 판"><div class="nsh"><b>같은 봇과 새 판</b><span>' + esc(botNameOf(bot)) + ' · ' + botTag(bot) + '</span></div>' +
+    '<div class="nsl">시간 제한</div><div class="seg sm tcs">' + TCS.map(m => '<button type="button" data-ntc="' + m[0] + '" aria-selected="' + (PREF.botTC === m[0]) + '">' + m[1] + '</button>').join('') + '</div>' +
+    '<div class="nsl">내 색을 누르면 바로 시작해요</div><div class="nsrow">' + sb('w', '백') + sb('b', '흑') + sb('r', '아무 색') + '</div></div>';
 }
 function botBubble() { // 말풍선: 오류, 생각 중, 시작 인사, 끝난 뒤 한마디
   const bot = S.bot || {}, say = BOT_SAY[botKind(bot)] || BOT_SAY.free;
@@ -1401,24 +1405,30 @@ function renderSpar() {
     (free ? botTalk() : '') +
     (vOn && V.say ? '<div class="say">' + esc(V.say) + '</div>' : '') + (vOn && V.state === 'ask' && V.dev.loss >= 100 ? '<div class="say">엔진이 보기에 상대의 이 수는 실수예요. 어떻게 이용할지 찾아보세요.</div>' : '') +
     (L.after && !over && !vOn ? '<div class="say">' + esc(L.after) + '</div>' : '') + (free ? '' : '<div class="sched">여기서 두는 수는 복습 기록에 들어가지 않아요.</div>') + '</div>') +
-    (over ? rvHtml() : '') + (free ? '' : '<label class="lvpick">봇 세기 <select id="lvSel">' + BOT.RATINGS.concat([BOT.MAX]).map(r => '<option value="' + r + '"' + (r === PREF.botR ? ' selected' : '') + '>' + BOT.label(r) + '</option>').join('') + '</select></label>') +
+    (over ? grCardHtml() : '') + (free ? '' : '<label class="lvpick">봇 세기 <select id="lvSel">' + BOT.RATINGS.concat([BOT.MAX]).map(r => '<option value="' + r + '"' + (r === PREF.botR ? ' selected' : '') + '>' + BOT.label(r) + '</option>').join('') + '</select></label>') +
     '<div class="tgls"><button class="tgl" id="tglInfl" type="button" aria-pressed="' + PREF.infl + '">공격·수비 표시</button><button class="tgl" id="tglEng" type="button" aria-pressed="' + !!PREF.eng + '">엔진 평가</button><button class="tgl" id="tglSnd" type="button" aria-pressed="' + PREF.snd + '">효과음</button></div>' +
     '<div class="controls bar">' +
-    (over ? (free ? '<button class="btn primary" id="again" type="button">새 판</button><button class="btn" id="swap" type="button">색 바꿔서</button><button class="btn text" id="toBots" type="button">다른 봇</button>'
-                  : '<button class="btn primary" id="again" type="button">오프닝 다시 연습</button><button class="btn text" id="spUndo" type="button">한 수 무르기</button><button class="btn text" id="back2" type="button">그만하기</button>')
+    (over ? (free ? (S.gr ? '<button class="btn primary" id="grGo" type="button">복기</button><button class="btn" id="again" type="button">새 판</button>' : '<button class="btn primary" id="again" type="button">새 판</button>') + '<button class="btn text" id="toBots" type="button">다른 봇</button>'
+                  : '<button class="btn primary" id="again" type="button">오프닝 다시 연습</button>' + (S.gr ? '<button class="btn" id="grGo" type="button">복기</button>' : '') + '<button class="btn text" id="spUndo" type="button">한 수 무르기</button><button class="btn text" id="back2" type="button">그만하기</button>')
           : vOn ? varyBar() : '<button class="btn" id="spHint" type="button"' + (S.waiting ? '' : ' disabled') + '>추천 수</button>' +
             '<button class="btn text" id="spUndo" type="button"' + (S.busy || S.game.history().length <= S.bookLen ? ' disabled' : '') + '>한 수 무르기</button>' +
             (free ? '<button class="btn text" id="resign" type="button"' + (S.busy ? ' disabled' : '') + '>기권</button>' : '<button class="btn text" id="back2" type="button">그만하기</button>')) + OPT_BTN + '</div>';
   $app.innerHTML = '<div class="play-wrap' + (free ? ' botgame' : '') + '"><div class="mhead"><button class="mback" id="mback" type="button" aria-label="뒤로">←</button><b>' + name + '</b><span class="stamp">실전</span></div>' +
     '<button class="back" id="back" type="button">← ' + (free ? '봇 고르기' : esc(L.title) + ' 소개') + '</button>' +
     '<div class="play"><div class="boardcol"><div class="turn"><span><b>' + (S.game.turn() === 'w' ? '○ 백' : '● 흑') + ' 차례</b>' + (S.waiting ? ' · 내 차례' : '') + '</span><span>' + (L.side === 'w' ? '나: 백' : '나: 흑') + '</span></div>' +
-    evbarHtml() + (free ? seatHtml(false) : '') + diagramHtml('board', L.side, false) + (free ? seatHtml(true) : '') + navWrap('<div class="strip" id="strip" aria-label="기보">' + strip_ + '</div>') + '</div><div class="sheetcol" aria-live="polite">' + p + '</div></div></div>';
+    evbarHtml() + (free ? seatHtml(false) : '') + diagramHtml('board', L.side, false) + (free ? seatHtml(true) : '') + navWrap('<div class="strip" id="strip" aria-label="기보">' + strip_ + '</div>') + '</div><div class="sheetcol" aria-live="polite">' + p + '</div></div>' + (free && over && S.newOpen ? newSheetHtml(bot) : '') + '</div>';
   const st = document.getElementById('strip'); st.scrollLeft = st.scrollWidth;
   renderBoardOnly(); bindBoard(); engTick();
   const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
   const leave = () => free ? go('bots') : go('intro', L.id);
   on('back', leave); on('mback', leave); on('back2', leave);
-  on('again', () => free ? startBot(bot.line ? null : L.side, bot.pick ? Object.assign({}, bot, { line: null }) : bot) : startLine(L.id, 'practice'));
+  on('again', () => { if (!free) return startLine(L.id, 'practice'); S.newOpen = true; S.optsOpen = false; render(); });
+  on('nsScrim', () => { S.newOpen = false; render(); });
+  $app.querySelectorAll('[data-ntc]').forEach(b => b.onclick = () => { PREF.botTC = b.dataset.ntc; savePref(); render(); });
+  $app.querySelectorAll('[data-nside]').forEach(b => b.onclick = () => { // 같은 봇과 새 판: 고른 색으로(아무 색이면 무작위)
+    const sd = b.dataset.nside; PREF.botSide = sd; savePref();
+    startBot(sd, Object.assign({}, bot, { sideMode: null, line: bot.pick ? null : bot.line }));
+  });
   on('swap', () => startBot(L.side === 'w' ? 'b' : 'w', Object.assign({}, bot, { sideMode: null, pick: null })));
   on('toBots', () => go('bots'));
   on('resign', () => { if (S.busy) return; S.sp.resigned = '기권했어요. 다음 판에 다시 도전해요.'; sparStep(); });
@@ -1426,8 +1436,7 @@ function renderSpar() {
   on('vrCont', () => { S.vary.state = 'play'; sparStep(); });
   on('vrRetry', () => { S.game.undo(); const h = S.game.history({ verbose: true }); S.last = h[h.length - 1]; S.focus = S.last.to; S.vary.state = 'ask'; S.vary.say = ''; S.sp.err = ''; S.waiting = true; render(); });
   on('vrNew', () => startVary(L.id));
-  on('rvGo', sparReview); on('rvBack', () => { S.rv.view = null; render(); });
-  $app.querySelectorAll('[data-rv]').forEach(b => b.onclick = () => sparView(+b.dataset.rv));
+  on('grGo', grShow);
   on('tglInfl', () => { PREF.infl = !PREF.infl; savePref(); render(); });
   on('tglEng', () => { PREF.eng = !PREF.eng; savePref(); render(); });
   on('tglSnd', () => { PREF.snd = !PREF.snd; savePref(); if (PREF.snd) snd('ok'); render(); });
@@ -1534,13 +1543,15 @@ function renderBots() {
   }
   h += '<h3 class="sheet-h">레이팅</h3><div class="rgrid">' + rs.map(r => { const c = rec[r]; return '<button type="button" data-br="' + r + '" aria-pressed="' + (PREF.botR === r) + '"><b>' + BOT.label(r) + '</b>' + (r === near ? '<i>추천</i>' : '') + (c ? '<small>' + c[0] + '승 ' + c[1] + '무 ' + c[2] + '패</small>' : '') + '</button>'; }).join('') + '</div>' +
     '<p class="note-sm">단계마다 봇끼리 수천 판을 둬서 간격을 맞췄어요. 200 차이면 높은 쪽이 네 판 중 세 판쯤 이겨요. 기준은 Stockfish 레이팅 제한 1320·1500이고, 체스닷컴·리체스 레이팅과는 대략 비슷한 정도로 보세요.' + (PREF.botR === BOT.MAX ? ' 최강은 제한을 두지 않은 엔진이에요.' : '') + '</p>';
+  h += '<h3 class="sheet-h">시간 제한</h3><div class="seg sm tcs">' + TCS.map(m => '<button type="button" data-btc="' + m[0] + '" aria-selected="' + (PREF.botTC === m[0]) + '">' + m[1] + '</button>').join('') + '</div>';
   if (mode !== 'line') h += '<h3 class="sheet-h">내 색</h3><div class="seg sm">' + [['w', '백'], ['b', '흑'], ['r', '아무 색']].map(m => '<button type="button" data-bs="' + m[0] + '" aria-selected="' + (PREF.botSide === m[0]) + '">' + m[1] + '</button>').join('') + '</div>';
   h += '<button class="btn primary bstart" id="bGo" type="button">대국 시작</button>';
   if (gs.length) {
     h += '<h3 class="sheet-h">최근 대국</h3><ul class="glist">' + gs.slice(-8).reverse().map(x => {
       const b = { rating: x.r, persona: x.p || null, line: x.l || null }, d = new Date(x.at);
-      return '<li>' + botFace(b, 'sm') + '<span><b>' + esc(botNameOf(b)) + ' · ' + botTag(b) + '</b><small>' + (d.getMonth() + 1) + '/' + d.getDate() + ' · ' + (x.side === 'w' ? '백' : '흑') + ' · ' + Math.ceil(x.n / 2) + '수' + (x.l ? ' · ' + esc((byId(x.l) || {}).title || '') : '') + (x.assist ? ' · 도움 사용' : '') + '</small></span><em class="' + (x.res === 1 ? 'w' : x.res === 0 ? 'l' : 'd') + '">' + (x.res === 1 ? '승' : x.res === 0 ? '패' : '무') + '</em></li>';
-    }).join('') + '</ul>';
+      const inner = botFace(b, 'sm') + '<span><b>' + esc(botNameOf(b)) + ' · ' + botTag(b) + '</b><small>' + (d.getMonth() + 1) + '/' + d.getDate() + ' · ' + (x.side === 'w' ? '백' : '흑') + ' · ' + Math.ceil(x.n / 2) + '수' + (x.tc ? ' · ' + tcName(x.tc) : '') + (x.l ? ' · ' + esc((byId(x.l) || {}).title || '') : '') + (x.assist ? ' · 도움 사용' : '') + (x.acc != null ? ' · 정확도 ' + x.acc.toFixed(1) : '') + '</small></span><em class="' + (x.res === 1 ? 'w' : x.res === 0 ? 'l' : 'd') + '">' + (x.res === 1 ? '승' : x.res === 0 ? '패' : '무') + '</em>';
+      return x.m && x.n >= 6 ? '<li><button type="button" class="gli" data-gk="' + x.at + '" aria-label="이 판 복기하기">' + inner + '<span class="chev" aria-hidden="true">›</span></button></li>' : '<li>' + inner + '</li>';
+    }).join('') + '</ul><p class="note-sm">기보가 남은 판은 눌러서 엔진 복기를 볼 수 있어요.</p>';
   }
   $app.innerHTML = h + '</div>';
   const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
@@ -1551,6 +1562,12 @@ function renderBots() {
   $app.querySelectorAll('[data-br]').forEach(b => b.onclick = () => set('botR', +b.dataset.br));
   $app.querySelectorAll('[data-bs]').forEach(b => b.onclick = () => set('botSide', b.dataset.bs));
   $app.querySelectorAll('[data-bls]').forEach(b => b.onclick = () => set('botLineSide', b.dataset.bls));
+  $app.querySelectorAll('[data-btc]').forEach(b => b.onclick = () => set('botTC', b.dataset.btc));
+  $app.querySelectorAll('[data-gk]').forEach(b => b.onclick = () => {
+    const x = P.bg[b.dataset.gk]; if (!x || !x.m) return;
+    const bt = { rating: x.r, persona: x.p || null, line: x.l || null };
+    grOpen({ sans: x.m.split(' '), side: x.side, opp: botNameOf(bt) + ' · ' + botTag(bt), oppShort: botNameOf(bt), src: 'bot', key: b.dataset.gk, back: () => go('bots'), backLabel: '봇 고르기' });
+  });
   const sel = document.getElementById('bLine'); if (sel) sel.onchange = () => set('botLine', sel.value);
   on('bGo', () => {
     const bot = { rating: PREF.botR };
@@ -1606,11 +1623,12 @@ function playTitle() {
   return esc(S.line.title);
 }
 /* ---------- 골라서 연습: 약점 집중 · 포지션 퀴즈 · 수순 이탈 대응 (복습과 같은 문제 화면을 써요) ---------- */
-const KIND = { weak: '약점 집중 복습', posq: '포지션 퀴즈', dev: '수순 이탈 대응' };
+const KIND = { weak: '약점 집중 복습', posq: '포지션 퀴즈', dev: '수순 이탈 대응', mx: '내 실수 다시 풀기' };
 const DICON = {
   weak: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
   posq: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M12 4v16M4 12h16"/><rect x="12" y="4" width="8" height="8" fill="currentColor" stroke="none" opacity=".28"/><rect x="4" y="12" width="8" height="8" fill="currentColor" stroke="none" opacity=".28"/></svg>',
   dev: '<svg viewBox="0 0 24 24"><path d="M4 12h7M11 12c4 0 4-6 9-6M11 12c4 0 4 6 9 6"/><path d="M17 3.5l3 2.5-3 2.5M17 15.5l3 2.5-3 2.5"/></svg>',
+  mx: '<svg viewBox="0 0 24 24"><path d="M5 20V4.5"/><path d="M5 5h10.5l-2 3.8 2 3.7H5"/><path d="M15 17.5l2 2 3.5-4"/></svg>',
   fork: '<svg viewBox="0 0 24 24"><path d="M12 21v-7M12 14c0-5-6-4-6-10M12 14c0-5 6-4 6-10"/><path d="M3.5 6.5L6 4l2.5 2.5M15.5 6.5L18 4l2.5 2.5"/></svg>'
 };
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -1626,6 +1644,7 @@ function startDrill(kind, arg) {
   let q;
   if (kind === 'weak') q = weakList().slice(0, 10).map(x => ({ id: x.id, ply: x.ply, type: 'move' }));
   else if (kind === 'posq') q = shuffle(posqPool()).slice(0, 6).map(x => ({ id: x.id, ply: x.ply, type: 'move' }));
+  else if (kind === 'mx') q = mxPool().slice(0, 8).map(id => ({ id, type: 'mx' }));
   else if (kind === 'dev') { const pool = shuffle(devPool(arg)); pool.sort((a, b) => a.n - b.n); q = pool.slice(0, arg ? 20 : 8).map(x => ({ id: x.id, k: x.k, type: 'dev' })); }
   if (!q || !q.length) return;
   shuffle(q);
@@ -1659,6 +1678,7 @@ function startReview(early) {
 }
 function loadReviewItem() {
   const it = S.queue[S.qi];
+  if (it.type === 'mx') return mxLoad(it);
   const L = byId(it.id);
   Object.assign(S, newSession({ mode: 'review', kind: S.kind, karg: S.karg, queue: S.queue, qi: S.qi, rstats: S.rstats, line: L, item: it }));
   if (it.type === 'dev') {
@@ -1784,6 +1804,7 @@ function attempt(from, to) {
   const r = S.game.move({ from, to, promotion: 'q' });
   S.sel = null; S.targets = null;
   if (!r) { renderBoardOnly(); return; }
+  if (S.mx) return mxAttempt(r);
   const san = strip(r.san), key = strip(m.san);
   if (S.dev) { if (san === key || (S.dev.ok || []).some(k => strip(k) === san)) return onDevCorrect(r, san !== key); }
   else {
@@ -1908,16 +1929,23 @@ let DROP = false; // 끌어다 놓은 수는 제자리에서 날아오는 움직
 function kingOf(g, c) { for (const f of FILES) for (let r = 1; r <= 8; r++) { const p = g.get(f + r); if (p && p.type === 'k' && p.color === c) return f + r; } return null; }
 function renderBoardOnly() {
   const el = document.getElementById('board'); if (!el) return;
-  if (S.rv && S.rv.view) { const V = S.rv.view; drawBoard(el, V.g, { orient: S.line.side, last: V.mine, bad: [V.mine.to], arrow: V.best }); return; } // 복기: 내가 수를 두기 직전 자리
-  const viewing = S.viewPly != null && S.viewPly < S.game.history().length; if (!viewing) S.viewPly = null;
-  const G = viewing ? viewGame(S.viewPly) : S.game, vh = viewing ? G.history({ verbose: true }) : null;
-  const hp = viewing ? {} : hintParts(), orient = S.line.side, anim = S.anim, fx = S.fx, end = viewing ? null : S.fxEnd, dropped = DROP; S.anim = null; S.fx = null; if (!viewing) S.fxEnd = null;
+  const gr = !!(S.gr && S.gr.on), n = S.game.history().length; // gr: 엔진 복기 화면(늘 지난 자리를 보는 셈이에요)
+  const viewing = gr || (S.viewPly != null && S.viewPly < n); if (!viewing) S.viewPly = null;
+  const vk = gr ? (S.viewPly == null ? n : S.viewPly) : S.viewPly;
+  const G = viewing ? viewGame(vk) : S.game, vh = viewing ? G.history({ verbose: true }) : null;
+  const hp = viewing ? {} : hintParts(), orient = gr && S.gr.flip ? (S.line.side === 'w' ? 'b' : 'w') : S.line.side, anim = S.anim, fx = S.fx, end = viewing ? null : S.fxEnd, dropped = DROP; S.anim = null; S.fx = null; if (!viewing) S.fxEnd = null;
+  let grm = {};
+  if (gr && vk > 0 && S.gr.cls && S.gr.cls[vk - 1]) { // 복기: 둔 수에 등급 표시, 최선이 아니었으면 엔진 추천 수 화살표
+    const c = S.gr.cls[vk - 1], e = S.gr.ev[vk - 1], m = vh[vk - 1];
+    grm = { badge: { sq: m.to, kind: 'g-' + c } };
+    if (!/best|book|forced/.test(c) && e && e.best) grm.arrow = { from: e.best.slice(0, 2), to: e.best.slice(2, 4) };
+  }
   const showInfl = !viewing && PREF.infl && S.focus && !S.sel && !(S.fb && S.fb.kind === 'bad');
   const chk = G.in_check() ? kingOf(G, G.turn()) : null, mated = chk && G.in_checkmate() ? chk : null;
-  drawBoard(el, G, viewing ? { orient, last: vh[vh.length - 1] || null, check: chk, mated, fresh: !!anim, land: anim ? [anim[0].to] : null } : { orient, last: S.last, sel: S.sel, targets: S.targets, hint: hp.hint, near: hp.near, bad: S.bad, arrow: hp.arrow || S.arrow,
+  drawBoard(el, G, viewing ? Object.assign({ orient, last: vh[vh.length - 1] || null, check: chk, mated, fresh: !!anim, land: anim ? [anim[0].to] : null }, grm) : { orient, last: S.last, sel: S.sel, targets: S.targets, hint: hp.hint, near: hp.near, bad: S.bad, arrow: hp.arrow || S.arrow,
     infl: showInfl ? influence(S.game, S.focus) : null, fresh: !!anim, land: anim && !dropped ? [anim[0].to] : null, check: chk, mated,
     badge: S.fb && S.last && S.last.to && !S.quiz && (S.fb.kind === 'ok' || ((S.fb.kind === 'bad' || S.fb.kind === 'alt') && !S.fb.next)) ? { sq: S.last.to, kind: S.fb.kind } : null });
-  el.classList.toggle('viewing', viewing);
+  el.classList.toggle('viewing', viewing && !gr);
   const size = el.clientWidth / 8, at = sq => { const p = sqXY(sq, orient); return { x: p.x * size, y: p.y * size }; };
   let land = 0;
   if (anim) {
@@ -1963,6 +1991,7 @@ function bindBoard() {
   wrap.onpointerdown = e => {
     const sq = sqAt(e.clientX, e.clientY); if (!sq) return;
     endDrag();
+    if (S && S.gr && S.gr.on) return; // 복기 화면에서는 판을 눌러도 아무 일 없어요
     if (S && S.viewPly != null) { viewStep(S.game.history().length); return; } // 지난 수를 보던 중이면 지금 자리로
     if (S && S.pause) { contOpp(); return; }
     let from = null;
@@ -1997,6 +2026,7 @@ function bindBoard() {
   wrap.onpointercancel = endDrag;
 }
 
+/*__REVIEW__*/
 // 시험용: 주소 끝에 ?debug 를 붙였을 때만 상태를 들여다볼 수 있게 해요
 if (/[?&]debug\b/.test(location.search)) window.OD = { S: () => S, P: () => P };
 initSched();

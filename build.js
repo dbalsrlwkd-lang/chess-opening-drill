@@ -24,7 +24,7 @@ const out = rd('index.template.html')
   .replace('/*__EXTRA__*/', () => rd('extra.js'))
   .replace('/*__BOT__*/', () => rd('bot.js'))
   .replace('/*__VERSION__*/', () => 'const APP_VER = ' + JSON.stringify(VER) + ';')
-  .replace('/*__APP__*/', () => rd('app.js'));
+  .replace('/*__APP__*/', () => rd('app.js').replace('/*__REVIEW__*/', () => rd('gamereview.js'))); // 엔진 복기는 app.js 함수 안 표시 자리에 끼워 넣어요
 fs.writeFileSync(path.join(__dirname, 'opening-drill.html'), out);
 fs.writeFileSync(path.join(__dirname, 'deploy', 'index.html'), out);
 // 사이트에서 새 버전을 확인할 작은 파일, 그리고 오프라인 저장 이름(버전을 따라가요. 손으로 올릴 필요 없음)

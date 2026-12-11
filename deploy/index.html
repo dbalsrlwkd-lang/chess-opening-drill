@@ -157,6 +157,7 @@ h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.3; letter-spacing: -.01
 .plist li::before { font-weight: 800; }
 .plist.pro li::before { content: "+"; color: var(--good); }
 .plist.con li::before { content: "−"; color: var(--bad); }
+.plist:not(.pro):not(.con) li::before { content: "·"; color: var(--ink-2); } /* 표시 없는 목록(수 순서가 달라도)도 첫 칸을 채워야 글이 둘째 칸에 들어가요 */
 .after { margin: 0; line-height: 1.7; max-width: 40em; }
 
 /* board */
@@ -620,11 +621,11 @@ h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.3; letter-spacing: -.01
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* ---------- 체스 엔진(Stockfish) ---------- */
-.evbar { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); min-height: 18px; }
-.evbar .evtrack { flex: none; width: 34%; height: 8px; border-radius: 999px; background: #3b3b3b; border: 1px solid var(--line); overflow: hidden; }
+.evbar { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink-2); min-height: 26px; }
+.evbar .evtrack { flex: 1; min-width: 0; height: 12px; border-radius: 999px; background: #3b3b3b; border: 1px solid var(--line); overflow: hidden; }
 .evbar .evtrack i { display: block; height: 100%; width: 50%; background: #f4f4f0; transition: width .35s; }
-.evbar b { font-family: var(--f-mono); color: var(--ink); min-width: 2.6em; }
-.evbar .evw { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.evbar b { font-family: var(--f-mono); font-size: 16px; font-weight: 700; color: var(--ink); min-width: 3em; text-align: right; }
+.evbar .evw { flex: none; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .engline { border-top: 1px solid var(--line); padding-top: 6px; }
 .lvsel { display: flex; gap: 6px; }
 .lvsel button { flex: 1; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink-2); font-size: 13.5px; font-weight: 600; cursor: pointer; }
@@ -639,6 +640,91 @@ h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.3; letter-spacing: -.01
 .rvsay { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.5; }
 .rvitem { display: flex; gap: 10px; align-items: baseline; text-align: left; padding: 10px 12px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--ink); font-size: 14px; cursor: pointer; }
 .rvitem[aria-pressed="true"] { border-color: var(--pen); background: var(--pen-soft); }
+
+/* ---------- 대국 시계 ---------- */
+.clk { flex: none; margin-left: 8px; padding: 3px 9px; min-width: 4.2em; text-align: center; border-radius: 7px; background: #2c2f33; color: #a7adb4; font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 700; line-height: 1.35; }
+.clk.on { background: #f4f2ea; color: #15181c; }
+.clk.low { color: #ff8a7a; } .clk.low.on { background: #c8402f; color: #fff; }
+.oline .clk { margin-left: 10px; }
+.seg.tcs { flex-wrap: wrap; } .seg.tcs button { flex: 1 0 auto; padding-inline: 8px; }
+
+/* ---------- 엔진 복기 ---------- */
+.badge.g-best { background: #2f9e5b; } .badge.g-good { background: #6c9d3b; } .badge.g-book { background: #a47b4f; } .badge.g-forced { background: #7a8590; }
+.badge.g-inacc { background: #d9a400; font-size: clamp(8px, 2.6vw, 12px); } .badge.g-mist { background: #e2771b; } .badge.g-blun { background: #d0392b; font-size: clamp(8px, 2.6vw, 12px); }
+.badge svg { width: 64%; height: 64%; }
+.gbadge { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-size: 13px; font-weight: 800; line-height: 1; background: #888; }
+.gbadge svg { width: 62%; height: 62%; } .gbadge.sm { width: 20px; height: 20px; font-size: 10.5px; margin-right: 6px; vertical-align: middle; }
+.gbadge.wait { background: var(--line); color: var(--ink-2); }
+.g-best { --gc: #2f9e5b; } .g-good { --gc: #6c9d3b; } .g-book { --gc: #a47b4f; } .g-forced { --gc: #7a8590; } .g-inacc { --gc: #c79600; } .g-mist { --gc: #e2771b; } .g-blun { --gc: #d0392b; }
+.gbadge[class*="g-"] { background: var(--gc); }
+.grtop .grc { display: grid; gap: 6px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px 12px; }
+.grh { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.grh .mono { font-size: 17px; font-weight: 700; white-space: nowrap; }
+.gcl { font-weight: 800; font-size: 15px; color: var(--gc); white-space: nowrap; }
+.gwho { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gev { margin-left: auto; flex: none; font-family: var(--f-mono); font-weight: 700; font-size: 15px; padding: 2px 8px; border-radius: 6px; background: var(--line-2); }
+.grsay { margin: 0; font-size: 14.5px; line-height: 1.6; }
+.grsub { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; line-height: 1.55; color: var(--ink-2); }
+.grsub b { color: var(--pen); font-family: var(--f-mono); font-size: 14px; }
+.grsub span { font-family: var(--f-mono); }
+.grprog { display: grid; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.grprog .track { height: 6px; border-radius: 999px; background: var(--line-2); overflow: hidden; }
+.grprog .track i { display: block; height: 100%; background: var(--pen); transition: width .3s; }
+.gracc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gracc div { display: grid; justify-items: center; padding: 6px; border-radius: 10px; background: var(--line-2); }
+.gracc b { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.gracc div:first-child b { color: var(--pen); }
+.gracc span { font-size: 12.5px; color: var(--ink-2); }
+.grgraph { position: relative; height: 44px; margin: 6px 0; border-radius: 8px; overflow: hidden; background: #2f3236; cursor: pointer; }
+.grgraph.b { background: #ecebe4; }
+.grgraph svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.grgraph path { fill: #ecebe4; } .grgraph.b path { fill: #2f3236; }
+.grgraph line { stroke: rgba(128, 128, 128, .7); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-dasharray: 3 3; }
+.gdot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--gc); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .35); pointer-events: none; }
+.gdot.me { width: 10px; height: 10px; margin: -5px 0 0 -5px; box-shadow: 0 0 0 2px #fff; }
+.gcur { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--pen); pointer-events: none; transition: left .15s; }
+.strip .mv.gc-inacc { color: #b58700; } .strip .mv.gc-mist { color: #d4660f; } .strip .mv.gc-blun { color: #c8302a; }
+.strip .mv .gs { font-style: normal; font-weight: 800; margin-left: 1px; }
+.grsum, .grkeys { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; }
+.grt { width: 100%; border-collapse: collapse; font-size: 14px; }
+.grt th { font-size: 12.5px; color: var(--ink-2); font-weight: 600; text-align: right; padding: 2px 4px 6px; }
+.grt td { padding: 5px 4px; border-top: 1px solid var(--line-2); }
+.grt td + td { text-align: right; font-variant-numeric: tabular-nums; width: 22%; }
+.grkeys { display: grid; gap: 6px; } .grkeys > b { font-size: 14px; }
+.grk { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--ink); font-size: 13.5px; cursor: pointer; }
+.grk .gbadge.sm { margin-right: 0; } .grk .mono { font-size: 14.5px; white-space: nowrap; } .grk span:last-child { color: var(--ink-2); }
+.grk[aria-pressed="true"] { border-color: var(--pen); background: var(--pen-soft); }
+.grnote { margin: 0; font-size: 13px; line-height: 1.55; color: var(--ink-2); }
+.grbar .btn.ib { display: inline-flex; align-items: center; gap: 6px; }
+.grbar .btn.ib svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.grbar .btn.ib.big { background: var(--pen); color: var(--pen-ink); border-color: var(--pen); }
+.grcard b { font-size: 15px; }
+.glist .gli { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.glist .gli > span:not(.chev) { display: grid; min-width: 0; flex: 1; }
+.glist .gli .chev { color: var(--ink-2); font-size: 20px; }
+@media (max-width: 600px) {
+  .wrap[data-view="play"] .grw .grtop { padding: 2px 12px 0; height: 128px; overflow-y: auto; overscroll-behavior: contain; }
+  .wrap[data-view="play"] .grw .grtop .grc { min-height: 100%; }
+  .wrap[data-view="play"] .grw .grgraph { margin: 6px 12px; height: 38px; }
+  .wrap[data-view="play"] .grw .play .diagram { width: min(100vw, calc(100dvh - 330px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))); }
+  .wrap[data-view="play"] .grw .sheetcol .grsum, .wrap[data-view="play"] .grw .sheetcol .grkeys { width: 100%; }
+  .wrap[data-view="play"] .grw .sheetcol .grnote { color: var(--on-2); }
+  .wrap[data-view="play"] .grw .controls.bar .btn.ib.big { flex: 1.5; background: rgba(255, 255, 255, .16); border-radius: 14px; }
+  .wrap[data-view="play"] .strip .mv.gc-inacc { color: #f2c94c; } .wrap[data-view="play"] .strip .mv.gc-mist { color: #ffa45c; } .wrap[data-view="play"] .strip .mv.gc-blun { color: #ff7d6e; }
+  .wrap[data-view="play"] .grcard { color: var(--ink); }
+}
+/* 판이 끝난 뒤 새 판: 색·시간 고르기 */
+.nscrim { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, .45); }
+.nsheet { position: fixed; z-index: 31; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(440px, calc(100vw - 20px)); display: grid; gap: 10px;
+  padding: 16px; background: var(--card); color: var(--ink); border-radius: 18px; box-shadow: 0 14px 40px rgba(0, 0, 0, .45); animation: pop .16s ease-out; }
+.nsh { display: grid; gap: 2px; } .nsh b { font-size: 17px; } .nsh span { font-size: 13px; color: var(--ink-2); }
+.nsl { font-size: 13px; font-weight: 600; color: var(--ink-2); margin-top: 2px; }
+.nsrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.nsbtn { display: grid; justify-items: center; gap: 6px; padding: 12px 6px 10px; min-height: 92px; border: 1px solid var(--line); border-radius: 14px; background: var(--line-2); color: var(--ink); cursor: pointer; font: inherit; }
+.nsbtn[aria-pressed="true"] { border-color: var(--pen); box-shadow: inset 0 0 0 1px var(--pen); }
+.nsbtn b { font-size: 15px; }
+.nspc { display: flex; justify-content: center; width: 44px; height: 44px; } .nspc .pc { width: 44px; height: 44px; }
+.nspc.r { width: 60px; } .nspc.r .pc { width: 34px; height: 34px; margin: 5px -4px 0; }
 </style>
 </head>
 <body>
@@ -959,7 +1045,7 @@ var SF = (function () {
 })();
 </script>
 <script>
-const APP_VER = {"n":9,"date":"2026-12-11","dev":false,"history":[{"n":9,"date":"2026-12-11","notes":["폰에서 두는 화면을 다시 배치했어요: 화면 한 장에 판이 가운데 오고, 봇은 위쪽에 얼굴과 말풍선으로, 조작은 맨 아래에 아이콘으로 나와요","공격·수비 표시, 엔진 평가, 효과음 같은 스위치는 「옵션」 버튼 안으로 옮겼어요","오프닝 연습의 설명은 판 아래 칸에서만 스크롤돼서 판이 움직이지 않아요","지난 수 보기: 기보 줄 양쪽의 ◀ ▶ 로 앞에 둔 수를 한 수씩 다시 볼 수 있어요. 기보의 수를 누르면 그 자리로 가고, 판을 누르거나 「지금」을 누르면 돌아와요(무르기가 아니라 보기만 해요)"]},{"n":8,"date":"2026-12-10","notes":["시작 화면: 배운 오프닝의 첫 수순이 판에서 저절로 두어지고, 오늘 할 일과 바로가기가 나와요","버전 표시: 시작 화면 아래와 설정에서 지금 버전과 바뀐 내용을 볼 수 있어요","새 버전 알림: 새 버전으로 바뀌면 한 번 알려 주고, 사이트에 더 새 버전이 있으면 바로 받을 수 있어요","아래 탭에 '홈'을 추가했어요"]},{"n":7,"date":"2026-12-10","notes":["봇 세기를 레이팅 400~2200과 최강으로 바꾸고, 봇끼리 5천여 판을 둬서 간격을 맞췄어요","성향 봇(돌격대장, 철벽, 꾀돌이)과 오프닝을 정해 두는 봇","내 추정 레이팅과 봇 대국 기록","수를 둘 때의 움직임, 잡기·체크·메이트 효과, 수마다 다른 소리, 진동"]},{"n":6,"date":"2026-11-27","notes":["수순 이탈 대응, 오프닝 뒤 중반 계획","약점 집중 복습, 포지션 퀴즈","설정 탭과 아래 탭"]},{"n":5,"date":"2026-11-16","notes":["봇 대국이 끝나면 내 실수를 찾아 그 자리를 보여 줘요"]},{"n":4,"date":"2026-11-16","notes":["봇 대국에서 공격·수비 표시, 두던 판 이어 두기"]},{"n":3,"date":"2026-11-16","notes":["봇과 두기","해설 전체 검토 후 틀린 설명 수정"]},{"n":2,"date":"2026-11-16","notes":["이탈리안 게임 설명 보강(나이트를 f1로 보내기 전에 룩을 e1으로)"]},{"n":1,"date":"2026-11-16","notes":["처음 사이트에 올림: 49개 오프닝, 간격 반복 복습, 갈림길 연습, Stockfish 엔진 평가"]}]};const LINES = [
+const APP_VER = {"n":10,"date":"2026-12-11","dev":false,"history":[{"n":10,"date":"2026-12-11","notes":["엔진 복기: 봇 대국이 끝나면 「복기」로 수마다 평가(최선·좋은 수·책·부정확·실수·큰 실수)와 정확도, 추천 수, 평가 그래프를 볼 수 있어요. 지난 봇 대국과 실전 기보에서도 열 수 있어요","내 실수 다시 풀기: 복기에서 찾은 내 실수 자리를 문제로 담아 다음 날부터 오늘의 복습에 섞어요","대국 시계: 봇 대국에 시간 제한(3분+2초, 5분, 10분, 15분+10초)을 고를 수 있어요","판이 끝난 뒤 「새 판」에서 색(백·흑·아무 색)과 시간 제한을 다시 고를 수 있어요","오프닝 9개 추가: 스베시니코프, 타이마노프, 가속 드래곤, 프렌치 교환·타라시 받기, 카로칸 어드밴스 받기, 런던·카탈란 상대하기, 트롬포프스키","엔진 평가 막대를 크게 바꿔 읽기 쉽게 했어요","오프닝 소개의 「수 순서가 달라도」 글이 한 단어씩 세로로 나오던 문제를 고쳤어요"]},{"n":9,"date":"2026-12-11","notes":["폰에서 두는 화면을 다시 배치했어요: 화면 한 장에 판이 가운데 오고, 봇은 위쪽에 얼굴과 말풍선으로, 조작은 맨 아래에 아이콘으로 나와요","공격·수비 표시, 엔진 평가, 효과음 같은 스위치는 「옵션」 버튼 안으로 옮겼어요","오프닝 연습의 설명은 판 아래 칸에서만 스크롤돼서 판이 움직이지 않아요","지난 수 보기: 기보 줄 양쪽의 ◀ ▶ 로 앞에 둔 수를 한 수씩 다시 볼 수 있어요. 기보의 수를 누르면 그 자리로 가고, 판을 누르거나 「지금」을 누르면 돌아와요(무르기가 아니라 보기만 해요)"]},{"n":8,"date":"2026-12-10","notes":["시작 화면: 배운 오프닝의 첫 수순이 판에서 저절로 두어지고, 오늘 할 일과 바로가기가 나와요","버전 표시: 시작 화면 아래와 설정에서 지금 버전과 바뀐 내용을 볼 수 있어요","새 버전 알림: 새 버전으로 바뀌면 한 번 알려 주고, 사이트에 더 새 버전이 있으면 바로 받을 수 있어요","아래 탭에 '홈'을 추가했어요"]},{"n":7,"date":"2026-12-10","notes":["봇 세기를 레이팅 400~2200과 최강으로 바꾸고, 봇끼리 5천여 판을 둬서 간격을 맞췄어요","성향 봇(돌격대장, 철벽, 꾀돌이)과 오프닝을 정해 두는 봇","내 추정 레이팅과 봇 대국 기록","수를 둘 때의 움직임, 잡기·체크·메이트 효과, 수마다 다른 소리, 진동"]},{"n":6,"date":"2026-11-27","notes":["수순 이탈 대응, 오프닝 뒤 중반 계획","약점 집중 복습, 포지션 퀴즈","설정 탭과 아래 탭"]},{"n":5,"date":"2026-11-16","notes":["봇 대국이 끝나면 내 실수를 찾아 그 자리를 보여 줘요"]},{"n":4,"date":"2026-11-16","notes":["봇 대국에서 공격·수비 표시, 두던 판 이어 두기"]},{"n":3,"date":"2026-11-16","notes":["봇과 두기","해설 전체 검토 후 틀린 설명 수정"]},{"n":2,"date":"2026-11-16","notes":["이탈리안 게임 설명 보강(나이트를 f1로 보내기 전에 룩을 e1으로)"]},{"n":1,"date":"2026-11-16","notes":["처음 사이트에 올림: 49개 오프닝, 간격 반복 복습, 갈림길 연습, Stockfish 엔진 평가"]}]};const LINES = [
 {
   id: 'italian-w', group: 'white', side: 'w',
   title: '이탈리안 게임', sub: '1.e4 e5 2.Nf3 Nc6 3.Bc4',
@@ -2813,7 +2899,385 @@ const APP_VER = {"n":9,"date":"2026-12-11","dev":false,"history":[{"n":9,"date":
     { san: 'Qxc3', note: '백이 퀸으로 되잡아요. 퀸즈 인디언의 기본 자리예요.' }
   ],
   outro: '완성! b6–Bb7로 e4를 지키고, Ne4로 먼저 차지하고, 기물을 바꿔 편하게. 다음은 ...f5나 ...c5예요.'
+},
+{
+  id: 'sveshnikov-b', group: 'open', side: 'b',
+  title: '시실리안: 스베시니코프', sub: '1.e4 c5 2.Nf3 Nc6 … 5...e5',
+  summary: '시실리안에서 5...e5로 d4 나이트를 바로 쫓아내는 활발한 변화예요. d5 칸이 약해지는 대신 시간을 벌고 기물이 빨리 살아나요.',
+  ideas: ['...e5로 나이트를 쫓으며 중앙 차지', '...a6–b5로 백 나이트를 a3에 가두기', '비숍 둘과 ...f5로 중앙 반격'],
+  pros: ['흑이 처음부터 주도권을 잡고 싸워요', '수순이 한 줄기에 가까워 외우기 쉬워요', '비숍 둘과 ...f5 반격으로 이기는 판이 많아요'],
+  cons: ['d5 칸과 d6 폰이 오래도록 약점으로 남아요', '백 나이트가 d5에 자리 잡으면 답답해질 수 있어요', '백이 6.Ndb5를 두지 않는 변화도 알아 둬야 해요'],
+  after: '흑은 ...a5, ...Rb8로 퀸 쪽을 정리하고 ...f5로 백의 e4를 쳐요. d5 나이트는 ...Ne7로 바꾸거나 ...Be6로 견제해요. 백이 a4로 퀸 쪽을 흔들면 ...bxa4로 받아 a 파일을 함께 써요.',
+  moves: [
+    { san: 'e4', note: '백이 중앙 폰을 올려요.' },
+    { san: 'c5', note: '시실리안으로 받아요.', tags: ['중앙'] },
+    { san: 'Nf3', note: '백이 d4를 준비해요.' },
+    { san: 'Nc6', note: '나이트를 꺼내 d4 칸을 지켜봐요. 스베시니코프는 이 수로 시작해요.', tags: ['전개'],
+      alt: { d6: '좋은 수예요(나이도르프 쪽). 이 라인은 Nc6예요.', e6: '좋은 수예요(타이마노프 쪽). 이 라인은 Nc6예요.' } },
+    { san: 'd4', note: '백이 중앙을 열어요.' },
+    { san: 'cxd4', note: '옆 폰을 중앙 폰과 바꿔요.', tags: ['중앙'], hint: 'c5 폰으로 d4를 잡아요.' },
+    { san: 'Nxd4', note: '백이 나이트로 되잡아요.' },
+    { san: 'Nf6', note: '나이트를 꺼내 e4를 공격해요. 백은 Nc3로 지켜야 해요.', tags: ['전개', '위협'],
+      alt: { g6: '가속 드래곤이에요. 좋은 수지만 이 라인은 Nf6예요.', e6: '좋은 수예요. 이 라인은 Nf6예요.' } },
+    { san: 'Nc3', note: '백이 e4를 지켜요.' },
+    { san: 'e5', note: '스베시니코프의 수예요. d4 나이트를 쫓아내며 중앙을 차지해요. d5 칸이 약해지지만 그만큼 기물이 빨리 살아나요.', tags: ['중앙', '위협'],
+      alt: { d6: '클래시컬 변화예요. 좋은 수지만 이 라인은 e5예요.', e6: '좋은 수예요. 이 라인은 e5예요.' },
+      why: { q: '5...e5를 두면 생기는 흑의 약점은?', opts: ['d5 칸이 약해지고 d 폰이 뒤처지기 쉽다', '킹 앞에 구멍이 생긴다', 'a8 룩이 갇힌다'], a: 0 } },
+    { san: 'Ndb5', note: '백 나이트가 b5로 뛰어 d6 칸을 노려요. Nd6+가 되면 흑이 불편해져요.' },
+    { san: 'd6', note: '폰으로 d6 칸을 막아 Nd6+를 없애요.', tags: ['수비'],
+      wrong: { a6: 'Nd6+로 체크하며 들어와요. ...Bxd6 Qxd6로 검은 칸 비숍을 잃고 자리가 허물어져요. 먼저 ...d6로 막아요.' },
+      why: { q: '6...d6의 목적은?', opts: ['백 나이트의 Nd6+를 막는다', '퀸 길을 연다', 'c8 비숍을 가둔다'], a: 0 } },
+    { san: 'Bg5', note: '백이 f6 나이트를 핀해요. d5 칸을 지키는 나이트를 없애려는 거예요.' },
+    { san: 'a6', note: '이제 b5 나이트를 쫓아요.', tags: ['위협'] },
+    { san: 'Na3', note: '나이트가 a3로 물러나요. 가장자리라 좋은 자리는 아니에요.' },
+    { san: 'b5', note: '폰으로 c4 칸을 막아 a3 나이트가 다시 나오지 못하게 가둬요.', tags: ['위협', '수비'],
+      alt: { Rb8: '둘 수 있어요. 이 라인은 b5예요.' },
+      why: { q: '8...b5의 가장 큰 목적은?', opts: ['a3 나이트가 c4로 나오지 못하게 막는다', '백 킹을 공격한다', 'd5 칸을 지킨다'], a: 0 } },
+    { san: 'Nd5', note: '백이 약해진 d5 칸에 나이트를 놓아요.' },
+    { san: 'Be7', note: '비숍으로 f6 나이트를 받쳐요. Bxf6면 비숍으로 되잡아요.', tags: ['전개', '수비'],
+      alt: { 'Qa5+': '날카로운 변화예요. 좋은 수지만 이 라인은 Be7예요.' } },
+    { san: 'Bxf6', note: '백이 나이트를 잡아요. d5를 지키는 기물을 없애요.' },
+    { san: 'Bxf6', note: '비숍으로 되잡아요. 흑은 비숍 둘을 가졌어요.', tags: ['전개'],
+      wrong: { gxf6: '폰 구조가 망가지고 킹 쪽이 휑해져요. 비숍으로 되잡아요.' } },
+    { san: 'c3', note: '백이 b4 칸을 막고 a3 나이트가 c2로 돌아올 길을 만들어요.' },
+    { san: 'O-O', note: '캐슬링으로 킹을 안전하게 해요.', tags: ['킹 안전'],
+      alt: { Bg5: '좋은 수예요. 순서만 달라요.', Rb8: '좋은 수예요. 이 라인은 O-O예요.' } },
+    { san: 'Nc2', note: '나이트가 c2–e3로 돌아와 d5를 받치려 해요.' },
+    { san: 'Bg5', note: '비숍을 g5로 옮겨 e3 칸을 견제해요. 이제 ...f5로 백의 e4를 칠 준비가 됐어요.', tags: ['전개'],
+      alt: { Rb8: '좋은 수예요. 이 라인은 Bg5예요.', Be6: '좋은 수예요. 이 라인은 Bg5예요.' },
+      why: { q: '12...Bg5의 목적은?', opts: ['비숍을 살리고 ...f5 반격을 준비한다', 'h2 폰을 잡으러 간다', '퀸을 교환한다'], a: 0 } }
+  ],
+  outro: '완성! ...e5로 나이트를 쫓고, ...a6–b5로 가두고, 비숍 둘로 ...f5를 준비했어요.'
+},
+{
+  id: 'taimanov-b', group: 'open', side: 'b',
+  title: '시실리안: 타이마노프', sub: '1.e4 c5 2.Nf3 e6 … 4...Nc6 5...Qc7',
+  summary: '시실리안에서 ...e6, ...Nc6, ...Qc7, ...a6로 유연하게 두는 변화예요. 폰 모양을 늦게 정하고 기물부터 꺼내서, 백의 계획에 맞춰 형태를 고를 수 있어요.',
+  ideas: ['...Qc7로 e5 칸 지키기', '...a6로 b5 칸 막기', '...Bb4로 c3 나이트를 묶어 e4 압박'],
+  pros: ['외울 수순이 적고 형태가 유연해요', '구멍이 잘 생기지 않아 탄탄해요', '...b5, ...Bb7로 퀸 쪽에서 반격하기 좋아요'],
+  cons: ['d6 칸이 비어 백 나이트가 b5–d6로 오는 수를 늘 살펴야 해요', '킹 쪽 전개가 조금 늦어요', '백이 공간을 넓게 쓰기 쉬워요'],
+  after: '흑은 ...d6나 ...b5–Bb7로 형태를 정하고 ...O-O로 킹을 숨겨요. c 파일에 룩을 놓고 e4 폰을 계속 압박해요. 백이 e5로 밀면 ...Nd5로 좋은 자리를 얻어요.',
+  moves: [
+    { san: 'e4', note: '백이 중앙 폰을 올려요.' },
+    { san: 'c5', note: '시실리안으로 받아요.', tags: ['중앙'] },
+    { san: 'Nf3', note: '백이 d4를 준비해요.' },
+    { san: 'e6', note: 'd5 칸을 지키고 f8 비숍 길을 열어요. 타이마노프·칸·스헤베닝언 모두 이 수로 시작해요.', tags: ['중앙'],
+      alt: { d6: '좋은 수예요(나이도르프 쪽). 이 라인은 e6예요.', Nc6: '좋은 수예요. 이 라인은 e6예요.' } },
+    { san: 'd4', note: '백이 중앙을 열어요.' },
+    { san: 'cxd4', note: '옆 폰을 중앙 폰과 바꿔요.', tags: ['중앙'], hint: 'c5 폰으로 d4를 잡아요.' },
+    { san: 'Nxd4', note: '백이 나이트로 되잡아요.' },
+    { san: 'Nc6', note: '타이마노프의 수예요. 나이트를 꺼내 d4 나이트와 마주 서요.', tags: ['전개'],
+      alt: { Nf6: '스헤베닝언 쪽이에요. 좋은 수지만 이 라인은 Nc6예요.', a6: '칸 변화예요. 좋은 수지만 이 라인은 Nc6예요.' } },
+    { san: 'Nc3', note: '백이 나이트를 꺼내 d5와 b5를 봐요.' },
+    { san: 'Qc7', note: '퀸이 c7에 앉아 e5 칸을 지키고 c 파일을 봐요. ...a6, ...Nf6로 이어 가요.', tags: ['수비'],
+      alt: { a6: '좋은 수예요. 순서만 달라요.', Nf6: '좋은 수예요. 이 라인은 Qc7예요.' },
+      why: { q: '5...Qc7가 하는 일은?', opts: ['e5 칸을 지키고 c 파일을 본다', '백 킹을 바로 공격한다', '킹 쪽 캐슬링을 막는다'], a: 0 } },
+    { san: 'Be2', note: '백이 비숍을 꺼내 캐슬링을 준비해요.' },
+    { san: 'a6', note: 'b5 칸을 막아요. 백 나이트가 b5로 와서 퀸을 쫓는 수가 사라져요.', tags: ['수비'],
+      alt: { Nf6: '좋은 수예요. 이 라인은 a6예요.' },
+      why: { q: '6...a6가 막는 것은?', opts: ['백 나이트가 b5로 와서 퀸을 쫓는 것', '백의 캐슬링', 'e4 폰의 전진'], a: 0 } },
+    { san: 'O-O', note: '백이 캐슬링해요.' },
+    { san: 'Nf6', note: '나이트를 꺼내 e4를 공격해요.', tags: ['전개', '위협'],
+      alt: { Be7: '좋은 수예요. 순서만 달라요.' } },
+    { san: 'Be3', note: '백이 비숍을 꺼내 d4 나이트를 받쳐요.' },
+    { san: 'Bb4', note: '비숍으로 c3 나이트를 묶어 e4 폰을 더 압박해요.', tags: ['위협'],
+      alt: { Be7: '좋은 수예요. 차분한 길이에요. 이 라인은 Bb4예요.', d6: '스헤베닝언 모양이에요. 좋은 수지만 이 라인은 Bb4예요.' },
+      why: { q: '8...Bb4의 목적은?', opts: ['c3 나이트를 묶어 e4 폰을 노린다', '비숍을 a3까지 보내 폰을 잡는다', '캐슬링을 막는다'], a: 0 } },
+    { san: 'Na4', note: '나이트가 핀에서 빠져나오며 b6 칸을 노려요.' },
+    { san: 'Be7', note: '비숍이 물러나 캐슬링을 준비해요. 백이 Nb6로 오면 ...Rb8로 받아요.', tags: ['전개'],
+      alt: { b5: '좋은 수예요. 나이트를 더 쫓아요. 이 라인은 Be7예요.', Bd6: '좋은 수예요. 이 라인은 Be7예요.' } }
+  ],
+  outro: '완성! ...e6, ...Nc6, ...Qc7, ...a6. 폰은 늦게 정하고 기물부터 꺼냈어요.'
+},
+{
+  id: 'acceldragon-b', group: 'open', side: 'b',
+  title: '시실리안: 가속 드래곤', sub: '1.e4 c5 2.Nf3 Nc6 … 4...g6',
+  summary: '시실리안에서 ...d6를 미루고 바로 ...g6–Bg7로 비숍을 긴 대각선에 놓는 변화예요. 드래곤보다 한 수 빨라서 기회가 오면 ...d5를 한 번에 둘 수 있어요.',
+  ideas: ['...g6–Bg7로 긴 대각선 장악', '...d6를 미뤄 ...d5 기회 노리기', '...Nxd4 뒤 ...b5로 퀸 쪽 반격'],
+  pros: ['백의 날카로운 유고슬라브 공격이 잘 통하지 않아요', 'g7 비숍이 판 전체에 힘을 써요', '수순이 자연스러워 익히기 쉬워요'],
+  cons: ['백이 5.c4(마로치 바인드)로 오면 자리가 좁아져요', '...d5를 못 두면 수동적으로 버텨야 해요', 'd5 칸이 약해지기 쉬워요'],
+  after: '흑은 ...a5–a4로 b3 비숍을 쫓고 ...Rc8로 c 파일을 노려요. 백이 퀸 쪽으로 캐슬링하면 ...b4로 폰을 밀며 공격해요. 백의 d4 비숍은 ...e5나 ...Bxd4 교환으로 힘을 빼요.',
+  moves: [
+    { san: 'e4', note: '백이 중앙 폰을 올려요.' },
+    { san: 'c5', note: '시실리안으로 받아요.', tags: ['중앙'] },
+    { san: 'Nf3', note: '백이 d4를 준비해요.' },
+    { san: 'Nc6', note: '나이트를 꺼내 d4 칸을 지켜봐요.', tags: ['전개'],
+      alt: { d6: '좋은 수예요. 이 라인은 Nc6예요.', g6: '좋은 수예요. 순서만 달라요.' } },
+    { san: 'd4', note: '백이 중앙을 열어요.' },
+    { san: 'cxd4', note: '옆 폰을 중앙 폰과 바꿔요.', tags: ['중앙'], hint: 'c5 폰으로 d4를 잡아요.' },
+    { san: 'Nxd4', note: '백이 나이트로 되잡아요.' },
+    { san: 'g6', note: '가속 드래곤의 수예요. ...d6 없이 바로 비숍 자리를 만들어요.', tags: ['전개'],
+      alt: { Nf6: '좋은 수예요. 이 라인은 g6예요.', e6: '좋은 수예요. 이 라인은 g6예요.' },
+      why: { q: '4...g6를 ...d6보다 먼저 두는 이유는?', opts: ['한 수를 아껴 나중에 ...d5를 한 번에 두려고', '킹을 g7로 옮기려고', 'h 폰을 밀려고'], a: 0 } },
+    { san: 'Nc3', note: '백이 나이트를 꺼내요. 5.c4(마로치 바인드)도 자주 나와요.' },
+    { san: 'Bg7', note: '비숍이 긴 대각선에 앉아요. d4 나이트와 그 뒤의 b2까지 겨눠요.', tags: ['전개'] },
+    { san: 'Be3', note: '백이 비숍을 꺼내 d4 나이트를 받쳐요.' },
+    { san: 'Nf6', note: '나이트를 꺼내 캐슬링을 준비해요.', tags: ['전개'],
+      wrong: { d5: '아직 일러요. Nxd5로 받으면 흑은 폰을 잃은 채 기물도 늦어요. 먼저 Nf6와 캐슬링이에요.' } },
+    { san: 'Bc4', note: '백이 비숍을 c4에 놓아 f7을 겨눠요.' },
+    { san: 'O-O', note: '캐슬링으로 킹을 숨겨요.', tags: ['킹 안전'],
+      alt: { d6: '좋은 수예요. 이 라인은 O-O예요.' } },
+    { san: 'Bb3', note: '비숍이 미리 b3로 물러나요. ...Nxe4 같은 기물 계산 수를 막아요.' },
+    { san: 'd6', note: '이제 ...d6로 c8 비숍 길을 열어요.', tags: ['전개'],
+      alt: { Qa5: '좋은 수예요. 이 라인은 d6예요.' } },
+    { san: 'f3', note: '백이 e4를 받치고 g4–h4로 밀 준비를 해요(유고슬라브 공격 모양).' },
+    { san: 'Bd7', note: '비숍을 꺼내 룩끼리 이어요. ...Rc8와 ...b5를 준비해요.', tags: ['전개'],
+      alt: { Qa5: '좋은 수예요. 이 라인은 Bd7예요.', Nxd4: '좋은 수예요. 순서만 달라요.' } },
+    { san: 'Qd2', note: '백이 퀸을 꺼내 퀸 쪽 캐슬링을 준비해요.' },
+    { san: 'Nxd4', note: 'd4 나이트를 바꿔요. 백 비숍이 d4로 오면 ...b5로 퀸 쪽을 밀 수 있어요.', tags: ['전개'],
+      alt: { Rc8: '좋은 수예요. 이 라인은 Nxd4예요.' } },
+    { san: 'Bxd4', note: '백이 비숍으로 되잡아요.' },
+    { san: 'b5', note: '퀸 쪽 폰을 밀어 반격을 시작해요. ...a5–a4로 b3 비숍을 쫓고, 백이 O-O-O면 킹을 노려요.', tags: ['위협'],
+      alt: { Rc8: '좋은 수예요. 이 라인은 b5예요.' },
+      why: { q: '11...b5의 목적은?', opts: ['...a5–a4로 b3 비숍을 쫓고 퀸 쪽에서 반격한다', 'g7 비숍을 지킨다', 'e4 폰을 잡는다'], a: 0 } }
+  ],
+  outro: '완성! ...g6–Bg7로 대각선을 잡고, 캐슬링 뒤 ...Nxd4와 ...b5로 퀸 쪽을 밀어요.'
+},
+{
+  id: 'french-exch-b', group: 'open', side: 'b',
+  title: '프렌치: 교환 변화 받기', sub: '1.e4 e6 2.d4 d5 3.exd5 exd5',
+  summary: '백이 3.exd5로 폰을 바로 바꾸는 프렌치 변화예요. 폰 구조가 좌우 대칭이 되고 e 파일이 열려요. 프렌치에서 늘 갇히던 c8 비숍이 살아나서 흑이 편하게 둘 수 있어요.',
+  ideas: ['c8 비숍을 g4나 f5로 활발하게', '대칭 자리라 기물을 더 좋은 칸에 놓는 쪽이 유리', '열린 e 파일을 룩으로 먼저 차지하기'],
+  pros: ['프렌치의 고민거리인 c8 비숍 문제가 사라져요', '자리가 단순해서 실수가 적어요', '흑이 먼저 계획을 세우기 쉬워요'],
+  cons: ['대칭이라 이기려면 스스로 계획을 만들어야 해요', '먼저 두는 백이 한 수 앞서요', '기물 교환이 많아 끝내기로 가기 쉬워요'],
+  after: '흑은 ...Rfe8로 e 파일을 차지하고 ...Bh5–g6로 비숍을 살려요. 나이트는 ...Nf8–g6나 ...Ne4로 옮겨요. 백이 c4로 중앙을 열면 ...dxc4로 받아 백의 고립 폰을 노려요.',
+  moves: [
+    { san: 'e4', note: '백이 중앙 폰을 올려요.' },
+    { san: 'e6', note: '프렌치 디펜스로 받아요. ...d5를 준비해요.', tags: ['중앙'] },
+    { san: 'd4', note: '백이 중앙을 넓혀요.' },
+    { san: 'd5', note: 'e4를 공격해요.', tags: ['중앙', '위협'] },
+    { san: 'exd5', note: '교환 변화예요. 백이 폰을 바로 바꿔요.' },
+    { san: 'exd5', note: 'e 폰으로 되잡아요. 이제 c8 비숍 길이 열렸어요.', tags: ['중앙', '전개'],
+      wrong: { Qxd5: '퀸이 일찍 나오면 Nc3로 쫓기며 시간을 잃어요. 폰으로 되잡아요.' },
+      why: { q: '3...exd5로 되잡아서 좋아진 점은?', opts: ['c8 비숍이 나올 길이 열렸다', '킹이 안전해졌다', 'd4 폰을 잡을 수 있게 됐다'], a: 0 } },
+    { san: 'Nf3', note: '백이 나이트를 꺼내요.' },
+    { san: 'Nf6', note: '흑도 나이트를 꺼내 캐슬링을 준비해요.', tags: ['전개'],
+      alt: { Bd6: '좋은 수예요. 순서만 달라요.', Bg4: '좋은 수예요. 이 라인은 Nf6예요.' } },
+    { san: 'Bd3', note: '백이 비숍을 꺼내요.' },
+    { san: 'Bd6', note: '비숍을 d6에 마주 세워 h2와 e5 칸을 봐요.', tags: ['전개'],
+      alt: { Be7: '좋은 수예요. 조금 소극적이에요. 이 라인은 Bd6예요.', c5: '날카로운 수예요. 이 라인은 Bd6예요.' } },
+    { san: 'O-O', note: '백이 캐슬링해요.' },
+    { san: 'O-O', note: '캐슬링으로 킹을 숨겨요.', tags: ['킹 안전'],
+      alt: { Bg4: '좋은 수예요. 순서만 달라요.', Nc6: '좋은 수예요. 이 라인은 O-O예요.' } },
+    { san: 'Bg5', note: '백이 f6 나이트를 핀해요.' },
+    { san: 'Bg4', note: '흑도 f3 나이트를 핀해요. 갇힐 걱정 없는 c8 비숍이 이렇게 활발해져요.', tags: ['전개'],
+      alt: { Nbd7: '좋은 수예요. 이 라인은 Bg4예요.', Nc6: '좋은 수예요. 이 라인은 Bg4예요.' },
+      why: { q: '7...Bg4가 프렌치에서 특히 반가운 이유는?', opts: ['보통은 갇히던 c8 비숍이 활발하게 나와서', '백 퀸을 잡을 수 있어서', 'h 폰을 지켜서'], a: 0 } },
+    { san: 'Nbd2', note: '백이 나이트를 꺼내 f3 나이트를 받쳐요.' },
+    { san: 'Nbd7', note: '흑도 나이트를 꺼내 f6 나이트를 받쳐요.', tags: ['전개'],
+      alt: { Re8: '좋은 수예요. 이 라인은 Nbd7예요.', c6: '좋은 수예요. 순서만 달라요.' } },
+    { san: 'c3', note: '백이 d4를 받치고 퀸이 c2로 갈 길을 만들어요.' },
+    { san: 'c6', note: '흑도 d5를 받쳐요. 퀸이 c7로 갈 길도 생겨요.', tags: ['수비'],
+      alt: { Re8: '좋은 수예요. 이 라인은 c6예요.', c5: '좋은 수예요. 이 라인은 c6예요.' } },
+    { san: 'Qc2', note: '백 퀸이 d3 비숍 뒤에서 h7을 겨눠요.' },
+    { san: 'Qc7', note: '흑도 퀸을 d6 비숍 뒤에 놓아 h2를 겨눠요. 대칭이지만 흑 기물도 모두 좋은 자리예요.', tags: ['전개'],
+      alt: { h6: '좋은 수예요. Bg5에게 물어봐요. 이 라인은 Qc7예요.' },
+      why: { q: '10...Qc7와 d6 비숍이 함께 겨누는 칸은?', opts: ['h2', 'a2', 'e4'], a: 0 } }
+  ],
+  outro: '완성! 대칭 자리에서 c8 비숍을 g4로 살리고, 기물을 백만큼 좋은 자리에 놓았어요.'
+},
+{
+  id: 'french-tarr-b', group: 'open', side: 'b',
+  title: '프렌치: 타라시 받기', sub: '1.e4 e6 2.d4 d5 3.Nd2 c5',
+  summary: '백이 3.Nd2로 두는 타라시 변화에 3...c5로 바로 중앙을 치는 방법이에요. 흑은 d5에 고립 폰을 갖는 대신 기물이 활발하게 움직여요.',
+  ideas: ['...c5로 d4 폰을 바로 공격', '고립된 d5 폰 대신 활발한 기물', '...Ne7·...O-O 뒤 ...Bf5나 ...Bg4로 압박'],
+  pros: ['흑 기물이 빨리 나와 활발해요', '프렌치에서 갇히던 c8 비숍이 잘 나와요', '수순이 자연스러워 이해하기 쉬워요'],
+  cons: ['d5 폰이 고립돼 끝내기에서 약점이 돼요', '백이 d4 칸을 차지하면 답답해질 수 있어요', '기물이 많이 바뀌면 흑이 불리해져요'],
+  after: '흑은 기물을 함부로 바꾸지 말고 활발하게 둬요. ...Bf5나 ...Bg4로 비숍을 살리고, ...Qd7, ...Rfe8, ...Rad8로 룩을 중앙에 모아요. 기회가 되면 ...d4로 고립 폰을 밀어 바꿔요.',
+  moves: [
+    { san: 'e4', note: '백이 중앙 폰을 올려요.' },
+    { san: 'e6', note: '프렌치 디펜스로 받아요. ...d5를 준비해요.', tags: ['중앙'] },
+    { san: 'd4', note: '백이 중앙을 넓혀요.' },
+    { san: 'd5', note: 'e4를 공격해요.', tags: ['중앙', '위협'] },
+    { san: 'Nd2', note: '타라시 변화예요. 나이트를 d2에 둬서 ...Bb4 핀을 피하고 c 폰 길을 열어 둬요.' },
+    { san: 'c5', note: '바로 d4를 쳐요. d2 나이트는 d5를 압박하지 않아서 흑이 먼저 중앙을 다툴 수 있어요.', tags: ['중앙', '위협'],
+      alt: { Nf6: '좋은 수예요. 다른 변화로 가요. 이 라인은 c5예요.', Be7: '좋은 수예요. 이 라인은 c5예요.' },
+      why: { q: '3...c5로 흑이 노리는 것은?', opts: ['d4 폰을 공격해 중앙을 다툰다', '백 킹을 공격한다', 'b2 폰을 잡는다'], a: 0 } },
+    { san: 'exd5', note: '백이 중앙에서 폰을 바꿔요.' },
+    { san: 'exd5', note: 'e 폰으로 되잡아요. c8 비숍 길이 열려요.', tags: ['중앙'],
+      alt: { Qxd5: '좋은 수예요(다른 변화예요). 이 라인은 exd5예요.' } },
+    { san: 'Ngf3', note: '백이 나이트를 꺼내요.' },
+    { san: 'Nc6', note: '나이트를 꺼내 d4를 한 번 더 공격해요.', tags: ['전개', '위협'],
+      alt: { Nf6: '좋은 수예요. 이 라인은 Nc6예요.', cxd4: '좋은 수예요. 순서만 달라요.' } },
+    { san: 'Bb5', note: '백 비숍이 c6 나이트를 핀해요. d4를 지키는 효과도 있어요.' },
+    { san: 'Bd6', note: '비숍을 꺼내 캐슬링을 준비해요. c5 폰이 잡히면 이 비숍으로 되잡아요.', tags: ['전개'],
+      alt: { 'Qe7+': '좋은 수예요. 이 라인은 Bd6예요.', cxd4: '좋은 수예요. 이 라인은 Bd6예요.' } },
+    { san: 'dxc5', note: '백이 c5 폰을 잡아 d5를 고립 폰으로 만들어요.' },
+    { san: 'Bxc5', note: '비숍으로 되잡아요. 기물이 활발해요.', tags: ['전개'] },
+    { san: 'O-O', note: '백이 캐슬링해요.' },
+    { san: 'Ne7', note: '나이트를 e7로 꺼내요. e 파일을 막고 c6 나이트를 받쳐 줘요.', tags: ['전개', '수비'],
+      hint: 'g8 나이트를 e7로 옮겨요.',
+      alt: { Nf6: '둘 수 있지만 e 파일이 비어 Qe2+나 Re1+ 체크가 귀찮아요. 이 라인은 Ne7예요.' },
+      why: { q: '8...Ne7가 f6보다 좋은 이유는?', opts: ['e 파일 체크를 막고 c6 나이트를 받친다', '퀸을 지킨다', 'h 폰을 지킨다'], a: 0 } },
+    { san: 'Nb3', note: '백 나이트가 c5 비숍을 공격해요.' },
+    { san: 'Bd6', note: '비숍이 d6로 물러나 h2를 겨눠요.', tags: ['전개'],
+      alt: { Bb6: '좋은 수예요. 이 라인은 Bd6예요.' } },
+    { san: 'Re1', note: '백이 룩을 열린 e 파일에 놓아요.' },
+    { san: 'O-O', note: '캐슬링. e7 나이트가 e 파일을 막아 줘서 안전하게 캐슬링해요.', tags: ['킹 안전'],
+      alt: { Bg4: '좋은 수예요. 순서만 달라요.', a6: '좋은 수예요. 비숍에게 물어봐요. 이 라인은 O-O예요.' } }
+  ],
+  outro: '완성! ...c5로 중앙을 치고, 고립 폰 대신 활발한 기물과 안전한 킹을 얻었어요.'
+},
+{
+  id: 'caro-adv-b', group: 'open', side: 'b',
+  title: '카로칸: 어드밴스 받기', sub: '1.e4 c6 2.d4 d5 3.e5 Bf5',
+  summary: '백이 3.e5로 폰을 밀어 공간을 차지하는 카로칸 변화예요. 흑은 비숍을 f5로 먼저 꺼낸 뒤 ...e6와 ...c5로 백 폰 사슬의 뿌리를 쳐요.',
+  ideas: ['...Bf5로 비숍을 폰 사슬 밖에 먼저', '...e6–c5로 d4 뿌리 치기', '...Nd7·...Ne7로 나이트를 d5나 c6로 돌려 쓰기'],
+  pros: ['프렌치와 달리 c8 비숍이 갇히지 않아요', '흑 자리가 단단해 큰 위험이 적어요', '...c5 반격 계획이 분명해요'],
+  cons: ['백이 공간을 더 넓게 써요', 'f5 비숍이 g4·h4 폰에 쫓길 수 있어요', '흑 킹 쪽 나이트가 자리 잡기 어려워요'],
+  after: '흑은 ...O-O 뒤 ...b5나 ...Nb6로 퀸 쪽에서 공간을 넓혀요. d5 나이트는 e6 폰이 받쳐 주는 튼튼한 자리예요. 백의 f4–f5 공격에는 ...g6나 ...Bg6로 대비해요.',
+  moves: [
+    { san: 'e4', note: '백이 중앙 폰을 올려요.' },
+    { san: 'c6', note: '카로칸 디펜스로 받아요. ...d5를 받칠 준비예요.', tags: ['중앙'] },
+    { san: 'd4', note: '백이 중앙을 넓혀요.' },
+    { san: 'd5', note: 'e4를 공격해요.', tags: ['중앙', '위협'] },
+    { san: 'e5', note: '어드밴스 변화예요. 백이 폰을 밀어 공간을 차지해요.' },
+    { san: 'Bf5', note: '비숍을 폰 사슬 밖으로 먼저 꺼내요. ...e6를 두기 전에 꺼내야 갇히지 않아요.', tags: ['전개'],
+      alt: { c5: '좋은 수예요. 바로 뿌리를 쳐요. 이 라인은 Bf5예요.' },
+      wrong: { e6: '프렌치처럼 c8 비숍이 갇혀요. 비숍을 먼저 꺼내고 ...e6예요.' },
+      why: { q: '3...Bf5를 ...e6보다 먼저 두는 이유는?', opts: ['e6가 막기 전에 c8 비숍을 밖으로 꺼내려고', '킹을 지키려고', 'e5 폰을 잡으려고'], a: 0 } },
+    { san: 'Nf3', note: '백이 나이트를 꺼내 e5 폰을 받쳐요.' },
+    { san: 'e6', note: '이제 ...e6로 d5를 받치고 f8 비숍 길을 열어요.', tags: ['중앙', '전개'] },
+    { san: 'Be2', note: '백이 비숍을 꺼내 캐슬링을 준비해요. 쇼트 변화라고 불러요.' },
+    { san: 'c5', note: '폰 사슬의 뿌리인 d4를 쳐요. c 폰을 두 번 움직였지만 이 자리에서는 괜찮아요.', tags: ['중앙', '위협'],
+      alt: { Ne7: '좋은 수예요. 이 라인은 c5예요.', Nd7: '좋은 수예요. 이 라인은 c5예요.' },
+      why: { q: '5...c5로 공격하는 것은?', opts: ['백 폰 사슬의 뿌리 d4', 'e5 폰', '백 킹'], a: 0 } },
+    { san: 'Be3', note: '백이 비숍으로 d4를 받쳐요.' },
+    { san: 'Nd7', note: '나이트를 꺼내 e5를 노리고 ...Ne7을 준비해요.', tags: ['전개'],
+      alt: { cxd4: '좋은 수예요. 이 라인은 Nd7예요.', Qb6: '좋은 수예요. b2를 노려요. 이 라인은 Nd7예요.' } },
+    { san: 'O-O', note: '백이 캐슬링해요.' },
+    { san: 'Ne7', note: '킹 쪽 나이트를 e7로 꺼내요. d5나 c6로 옮겨 쓸 수 있어요.', tags: ['전개'] },
+    { san: 'c4', note: '백이 c4로 d5를 쳐 중앙을 열어요.' },
+    { san: 'dxc4', note: 'd5 폰으로 c4를 잡아요. 백이 되잡느라 시간을 써요.', tags: ['중앙'],
+      alt: { Rc8: '둘 수 있어요. 이 라인은 dxc4예요.' } },
+    { san: 'Na3', note: '백 나이트가 a3로 나와 c4 폰을 되잡으려 해요.' },
+    { san: 'Nd5', note: '나이트가 d5에 자리 잡아 e3 비숍을 노려요. e6 폰이 받쳐 주는 튼튼한 칸이에요.', tags: ['전개'] },
+    { san: 'Nxc4', note: '백이 나이트로 폰을 되잡아요.' },
+    { san: 'Be7', note: '비숍을 꺼내 캐슬링을 준비해요. 흑 기물이 모두 제자리를 찾았어요.', tags: ['전개'],
+      wrong: { b5: '퀸 쪽이 비고 Nd6+ 같은 수가 생겨요. 먼저 Be7와 캐슬링이에요.' } }
+  ],
+  outro: '완성! ...Bf5로 비숍을 먼저 꺼내고, ...c5로 뿌리를 치고, 나이트를 d5에 앉혔어요.'
+},
+{
+  id: 'london-b', group: 'open', side: 'b',
+  title: '런던 시스템 상대하기', sub: '1.d4 d5 2.Bf4 Nf6 3.e3 c5',
+  summary: '백이 Bf4, e3, c3로 늘 같은 모양을 만드는 런던 시스템을 흑으로 받는 방법이에요. ...c5로 중앙을 다투고 ...Bd6로 런던의 자랑인 f4 비숍에 맞서요.',
+  ideas: ['...c5로 d4를 압박', '...Bd6로 f4 비숍과 교환', '...Qb6로 비숍이 비운 b2 노리기'],
+  pros: ['런던을 자주 만나니 한 번 익히면 쓸 데가 많아요', '흑 자리가 단단하고 기물이 자연스럽게 나와요', '...Qb6 같은 쉬운 노림수가 있어요'],
+  cons: ['자리가 조용해서 이기려면 인내가 필요해요', '백의 Ne5와 f4로 오는 킹 쪽 공격을 알아 둬야 해요', '백이 Bxd6로 바꾸지 않고 Bg3로 버티기도 해요'],
+  after: '흑은 ...Bb7, ...Qe7(또는 ...Qc7), ...Rac8로 퀸 쪽을 정리해요. 백 나이트가 e5로 오면 ...Ne7–g6나 ...Nd7로 맞바꿔요. 때가 오면 ...cxd4와 ...e5로 중앙을 열어요.',
+  moves: [
+    { san: 'd4', note: '백이 퀸 앞 폰으로 시작해요.' },
+    { san: 'd5', note: '중앙에서 맞서요.', tags: ['중앙'] },
+    { san: 'Bf4', note: '런던 시스템이에요. 비숍을 폰 사슬 밖으로 먼저 꺼내요.' },
+    { san: 'Nf6', note: '나이트를 꺼내 e4 칸을 지켜요.', tags: ['전개'],
+      alt: { c5: '좋은 수예요. 바로 쳐요. 이 라인은 Nf6예요.', e6: '좋은 수예요. 이 라인은 Nf6예요.' } },
+    { san: 'e3', note: '백이 d4를 받치고 f1 비숍 길을 열어요.' },
+    { san: 'c5', note: 'c 폰으로 d4를 쳐요. 런던을 상대하는 대표적인 방법이에요.', tags: ['중앙', '위협'],
+      alt: { e6: '좋은 수예요. 이 라인은 c5예요.', Bf5: '좋은 수예요. 이 라인은 c5예요.' },
+      why: { q: '3...c5의 목적은?', opts: ['d4 폰을 공격해 중앙을 다툰다', 'f4 비숍을 잡는다', '킹을 숨긴다'], a: 0 } },
+    { san: 'c3', note: '백이 c3로 d4를 받쳐요. 런던의 기본 모양이에요.' },
+    { san: 'Nc6', note: '나이트를 꺼내 d4를 한 번 더 노려요.', tags: ['전개'],
+      alt: { Qb6: '좋은 수예요. b2를 노려요. 이 라인은 Nc6예요.', e6: '좋은 수예요. 순서만 달라요.' } },
+    { san: 'Nd2', note: '백이 나이트를 d2로 꺼내 e4 칸을 지켜요.' },
+    { san: 'e6', note: 'd5를 받치고 f8 비숍 길을 열어요.', tags: ['중앙', '전개'],
+      alt: { Bf5: '좋은 수예요. 이 라인은 e6예요.', Bg4: '좋은 수예요. 이 라인은 e6예요.' } },
+    { san: 'Ngf3', note: '백이 나머지 나이트도 꺼내요.' },
+    { san: 'Bd6', note: '비숍을 d6에 놓아 f4 비숍과 맞세워요. 바꾸면 백의 가장 좋은 비숍이 사라져요.', tags: ['전개'],
+      why: { q: '6...Bd6의 목적은?', opts: ['런던의 f4 비숍과 바꾼다', 'h2 폰을 바로 잡는다', '퀸 길을 막는다'], a: 0 } },
+    { san: 'Bg3', note: '백이 교환을 피해 비숍을 g3로 물려요.' },
+    { san: 'O-O', note: '캐슬링으로 킹을 숨겨요.', tags: ['킹 안전'],
+      alt: { Bxg3: '좋은 수예요. 바로 바꿔요. 이 라인은 O-O예요.' },
+      wrong: { Qb6: '지금은 안 돼요. Bxd6로 d6 비숍을 잡혀도 되잡을 기물이 없어요.' } },
+    { san: 'Bd3', note: '백이 비숍을 d3로 꺼내 h7을 겨눠요.' },
+    { san: 'b6', note: '...Bb7로 c8 비숍을 긴 대각선에 놓을 준비를 해요.', tags: ['전개'],
+      alt: { Qe7: '좋은 수예요. 이 라인은 b6예요.', Bxg3: '좋은 수예요. 이 라인은 b6예요.' } }
+  ],
+  outro: '완성! ...c5로 중앙을 치고, ...Bd6로 런던 비숍에 맞서고, ...b6–Bb7로 마지막 기물까지 꺼낼 준비를 했어요.'
+},
+{
+  id: 'catalan-b', group: 'open', side: 'b',
+  title: '카탈란 상대하기', sub: '1.d4 Nf6 2.c4 e6 3.g3 d5',
+  summary: '백이 g3–Bg2로 비숍을 긴 대각선에 두고 퀸 쪽을 오래 누르는 카탈란을 받는 방법이에요. 흑은 c4 폰을 잡은 뒤 ...a6–b5와 ...Bb7로 그 대각선에 정면으로 맞서요.',
+  ideas: ['...dxc4로 폰을 잡고 백이 되찾는 동안 전개', '...a6–b5로 퀸을 쫓으며 공간 얻기', '...Bb7–e4로 g2 비숍의 대각선 막기'],
+  pros: ['흑의 계획이 분명해요', '...Be4로 백의 가장 좋은 비숍을 무디게 만들어요', '자리가 탄탄해 크게 질 일이 적어요'],
+  cons: ['백의 g2 비숍 압박이 오래 남아요', 'c7 폰과 c 파일이 약해지기 쉬워요', 'b8 나이트의 자리가 늦게 정해져요'],
+  after: '흑은 ...Nbd7, ...Ra7로 퀸 쪽을 정리하고 c7 폰을 지켜요. e4 비숍은 백 퀸을 쫓고 g2 비숍의 대각선을 막아요. 기회가 되면 ...c5로 백의 d4를 쳐서 자리를 풀어요.',
+  moves: [
+    { san: 'd4', note: '백이 퀸 앞 폰으로 시작해요.' },
+    { san: 'Nf6', note: '나이트를 꺼내 e4 칸을 지켜요.', tags: ['전개'] },
+    { san: 'c4', note: '백이 퀸 쪽에서 공간을 넓혀요.' },
+    { san: 'e6', note: '...d5를 준비하고 f8 비숍 길을 열어요.', tags: ['중앙'] },
+    { san: 'g3', note: '카탈란이에요. 비숍을 g2에 두어 긴 대각선을 차지하려 해요.' },
+    { san: 'd5', note: '중앙을 차지해요. 퀸즈 갬빗 거절과 비슷한 모양이에요.', tags: ['중앙'],
+      alt: { 'Bb4+': '좋은 수예요. 다른 길이에요. 이 라인은 d5예요.' } },
+    { san: 'Bg2', note: '비숍이 긴 대각선에 앉아 b7과 a8을 멀리서 겨눠요.' },
+    { san: 'Be7', note: '비숍을 꺼내 캐슬링을 준비해요.', tags: ['전개'],
+      alt: { dxc4: '좋은 수예요(바로 잡는 열린 카탈란). 이 라인은 Be7예요.', c5: '좋은 수예요. 이 라인은 Be7예요.' } },
+    { san: 'Nf3', note: '백이 나이트를 꺼내요.' },
+    { san: 'O-O', note: '캐슬링으로 킹을 숨겨요.', tags: ['킹 안전'] },
+    { san: 'O-O', note: '백도 캐슬링해요.' },
+    { san: 'dxc4', note: 'c4 폰을 잡아요. 백이 되찾는 데 시간을 쓰는 동안 흑은 퀸 쪽에서 자리를 잡아요.', tags: ['중앙'],
+      alt: { c6: '좋은 수예요(닫힌 카탈란). 이 라인은 dxc4예요.', Nbd7: '좋은 수예요. 이 라인은 dxc4예요.' },
+      why: { q: '6...dxc4 뒤 흑의 생각은?', opts: ['백이 폰을 되찾는 동안 ...a6–b5로 퀸 쪽 공간을 얻는다', '폰을 끝까지 지켜 이득을 본다', 'g2 비숍을 바로 잡는다'], a: 0 } },
+    { san: 'Qc2', note: '백 퀸이 c4 폰을 되찾으러 가요.' },
+    { san: 'a6', note: '...b5를 준비해요. 퀸이 c4로 오면 폰으로 쫓아요.', tags: ['위협'],
+      alt: { c6: '좋은 수예요. 이 라인은 a6예요.', b5: '좋은 수예요. 순서만 달라요.' } },
+    { san: 'Qxc4', note: '백이 퀸으로 폰을 되찾아요.' },
+    { san: 'b5', note: '폰으로 퀸을 쫓으며 퀸 쪽 공간을 얻어요. 비숍이 b7로 나올 자리도 생겨요.', tags: ['위협', '전개'] },
+    { san: 'Qc2', note: '백 퀸이 물러나요.' },
+    { san: 'Bb7', note: '비숍이 긴 대각선에 앉아 g2 비숍과 정면으로 마주해요.', tags: ['전개'],
+      why: { q: '9...Bb7가 하는 일은?', opts: ['g2 비숍의 긴 대각선에 맞선다', 'f7을 지킨다', 'd5 칸을 비운다'], a: 0 } },
+    { san: 'Bd2', note: '백 비숍이 a5로 가서 c7을 노리려 해요.' },
+    { san: 'Be4', note: '비숍이 e4로 나와 백 퀸을 쫓고 g2 비숍의 대각선을 막아요.', tags: ['위협', '수비'],
+      alt: { Nbd7: '좋은 수예요. 이 라인은 Be4예요.' },
+      why: { q: '10...Be4의 두 가지 효과는?', opts: ['백 퀸을 쫓고 g2 비숍의 대각선을 막는다', 'h2를 공격하고 캐슬링을 막는다', 'd4를 잡고 퀸을 교환한다'], a: 0 } }
+  ],
+  outro: '완성! 폰을 잡고, ...a6–b5로 공간을 얻고, ...Bb7–e4로 카탈란 비숍에 맞섰어요.'
+},
+{
+  id: 'tromp-w', group: 'white', side: 'w',
+  title: '트롬포프스키 어택', sub: '1.d4 Nf6 2.Bg5',
+  summary: '1...Nf6에 바로 2.Bg5로 나이트를 겨누는 오프닝이에요. 흑이 익숙한 인디언 디펜스 수순으로 가지 못하게 막고, 처음부터 백이 정한 판으로 끌고 가요.',
+  ideas: ['2.Bg5로 f6 나이트를 바로 압박', '...Ne4에는 Bf4로 런던 비슷한 모양', 'c3·d4·e3 폰 삼각형과 Bd3'],
+  pros: ['흑의 킹스 인디언·님조 인디언 준비를 피해요', '수순이 짧고 계획이 단순해요', '런던 시스템과 모양이 비슷해 함께 익히기 좋아요'],
+  cons: ['비숍을 일찍 내서 흑이 ...Ne4나 ...c5로 쫓으며 시간을 벌어요', '흑이 비숍 둘을 가지는 변화가 많아요', '...Qb6로 b2를 노리는 수에 늘 대비해야 해요'],
+  after: '백은 Qe2, Rfe1 뒤 e4를 밀어 중앙을 열어요. 흑이 ...Bxf3로 바꾸면 나이트로 되잡고 Ne5를 노려요. 흑이 ...c4로 비숍을 쫓으면 Bc2로 물려 h7을 계속 겨눠요.',
+  moves: [
+    { san: 'd4', note: '퀸 앞 폰으로 시작해요.', tags: ['중앙'] },
+    { san: 'Nf6', note: '흑이 나이트로 받아요.' },
+    { san: 'Bg5', note: '트롬포프스키의 수예요. 비숍으로 바로 f6 나이트를 겨눠요.', tags: ['전개', '위협'],
+      alt: { c4: '좋은 수예요. 보통의 퀸 폰 오프닝이에요. 이 라인은 Bg5예요.', Nf3: '좋은 수예요. 이 라인은 Bg5예요.', Bf4: '런던 시스템이에요. 이 라인은 Bg5예요.' },
+      why: { q: '2.Bg5의 가장 큰 목적은?', opts: ['흑이 익숙한 인디언 디펜스로 가지 못하게 한다', 'f7을 바로 공격한다', 'h 폰을 지킨다'], a: 0 } },
+    { san: 'Ne4', note: '흑 나이트가 비숍을 피하며 e4로 나와 비숍을 쫓아요.' },
+    { san: 'Bf4', note: '비숍을 f4로 물려요. 런던 시스템과 같은 자리예요.', tags: ['전개'],
+      alt: { h4: '날카로운 수예요. 이 라인은 Bf4예요.', Bh4: '둘 수 있지만 ...g5로 쫓기기 쉬워요. 이 라인은 Bf4예요.' } },
+    { san: 'd5', note: '흑이 중앙을 차지하고 e4 나이트를 받쳐요.' },
+    { san: 'e3', note: 'd4를 받치고 f1 비숍 길을 열어요.', tags: ['중앙', '전개'],
+      alt: { Nd2: '좋은 수예요. e4 나이트에게 물어봐요. 이 라인은 e3예요.', f3: '날카로운 수예요. 이 라인은 e3예요.' } },
+    { san: 'c5', note: '흑이 d4를 쳐요.' },
+    { san: 'Bd3', note: '비숍을 꺼내 e4 나이트를 노려요.', tags: ['전개', '위협'],
+      alt: { Nd2: '좋은 수예요. 이 라인은 Bd3예요.', c3: '좋은 수예요. 이 라인은 Bd3예요.' } },
+    { san: 'Nf6', note: '흑 나이트가 f6로 물러나요.' },
+    { san: 'c3', note: 'c3로 d4를 받쳐요. c3·d4·e3 폰 삼각형이 단단해요.', tags: ['중앙', '수비'],
+      alt: { Nf3: '좋은 수예요. 이 라인은 c3예요.', dxc5: '좋은 수예요. 이 라인은 c3예요.' },
+      why: { q: '6.c3의 목적은?', opts: ['d4를 받쳐 폰 삼각형을 만든다', 'b 폰을 지킨다', '킹 쪽 캐슬링을 준비한다'], a: 0 } },
+    { san: 'Nc6', note: '흑이 나이트를 꺼내 d4를 노려요.' },
+    { san: 'Nd2', note: '나이트를 d2로 꺼내 e4 칸을 지켜요. f3 칸은 다른 나이트 몫이에요.', tags: ['전개'],
+      alt: { Nf3: '좋은 수예요. 이 라인은 Nd2예요.', h3: '좋은 수예요. ...Bg4를 막아요. 이 라인은 Nd2예요.' } },
+    { san: 'Bg4', note: '흑 비숍이 나와 d1의 백 퀸을 겨눠요.' },
+    { san: 'Ngf3', note: '나이트로 퀸 앞을 막아요. 핀이 걸리지만 크게 위험하지 않아요.', tags: ['전개', '수비'],
+      alt: { Ne2: '좋은 수예요. 이 라인은 Ngf3예요.', Qa4: '좋은 수예요. 핀을 피해요. 이 라인은 Ngf3예요.' } },
+    { san: 'e6', note: '흑이 f8 비숍 길을 열어요.' },
+    { san: 'h3', note: '비숍에게 물어봐요. 물러나든 바꾸든 백이 손해 볼 게 없어요.', tags: ['위협'],
+      alt: { 'O-O': '좋은 수예요. 순서만 달라요.', Qb3: '좋은 수예요. b7을 노려요. 이 라인은 h3예요.' } },
+    { san: 'Bh5', note: '흑 비숍이 물러나 핀을 유지해요.' },
+    { san: 'O-O', note: '캐슬링으로 킹을 숨겨요. 다음은 Qe2, Rfe1, e4로 중앙을 여는 계획이에요.', tags: ['킹 안전'],
+      alt: { Qb3: '좋은 수예요. 이 라인은 O-O예요.' } }
+  ],
+  outro: '완성! Bg5로 시작해 Bf4로 물리고, c3·d4·e3 삼각형과 Bd3, 캐슬링까지. 다음은 e4예요.'
 }
+
 ];
 
 const SOON = [];
@@ -2869,7 +3333,16 @@ const PLAN = {
   'reti-w': { q: '레티에서 백의 다음 계획은?', opts: ['Nc3, Qe2, Rd1으로 전개하고 cxd5 뒤 c 파일을 쓴다', 'h 폰을 민다', '비숍을 나이트와 바꾼다'] },
   'kia-w': { q: '킹스 인디언 어택에서 e5 뒤 백의 공격은?', opts: ['Nf1, h4, N1h2–g4로 킹 쪽에 기물을 모은다', 'b4–b5로 퀸 쪽을 민다', '퀸을 교환한다'] },
   'bird-w': { q: '버드에서 Qh4 뒤 백의 계획은?', opts: ['Nc3, e4, f5로 킹 쪽 공격', 'c4로 퀸 쪽 확장', '퀸을 a4로 옮긴다'] },
-  'larsen-w': { q: '라르센에서 백 기물들이 함께 노리는 곳은?', opts: ['e5', 'a7', 'h7'] }
+  'larsen-w': { q: '라르센에서 백 기물들이 함께 노리는 곳은?', opts: ['e5', 'a7', 'h7'] },
+  'sveshnikov-b': { q: '흑의 다음 계획은?', opts: ['...a5·...Rb8로 퀸 쪽을 정리하고 ...f5로 e4를 친다', '나이트를 b8로 되돌려 다시 전개한다', '퀸을 h4로 보내 바로 메이트를 노린다'] },
+  'taimanov-b': { q: '흑의 다음 계획은?', opts: ['캐슬링 뒤 ...d6나 ...b5–Bb7로 모양을 정하고 c 파일과 e4를 압박한다', 'h 폰을 h3까지 밀어 백 킹을 공격한다', '퀸을 a5로 보내 a2를 잡는다'] },
+  'acceldragon-b': { q: '흑의 다음 계획은?', opts: ['...a5–a4로 b3 비숍을 쫓고 ...b4로 퀸 쪽에서 반격한다', 'g7 비숍을 h8로 옮겨 킹을 지킨다', '...f5로 킹 앞 폰을 모두 민다'] },
+  'french-exch-b': { q: '대칭 자리에서 흑의 계획은?', opts: ['...Rfe8로 e 파일을 차지하고 비숍을 ...Bh5–g6로 살린다', '킹을 다시 가운데로 옮긴다', 'a 폰과 b 폰을 끝까지 민다'] },
+  'french-tarr-b': { q: 'd5에 고립 폰이 있어요. 흑은 어떻게 둬야 할까요?', opts: ['기물 교환을 피하고 활발하게 두며 ...Bf5·...Qd7로 압박한다', '기물을 최대한 바꿔 끝내기로 간다', 'd5 폰을 지키는 데만 집중한다'] },
+  'caro-adv-b': { q: '흑의 다음 계획은?', opts: ['캐슬링 뒤 ...b5나 ...Nb6로 퀸 쪽 공간을 넓힌다', '...h5–h4로 킹 쪽 폰을 민다', '킹을 퀸 쪽으로 옮긴다'] },
+  'london-b': { q: '흑의 다음 계획은?', opts: ['...Bb7·...Qe7·...Rac8로 정리하고 때가 되면 ...cxd4와 ...e5로 중앙을 연다', '...g5로 킹 앞 폰을 밀어 g3 비숍을 잡는다', '퀸을 a5로 보내 a2를 잡는다'] },
+  'catalan-b': { q: '흑의 다음 계획은?', opts: ['...Nbd7·...Ra7로 정리하고 ...c5로 d4를 친다', '...e5로 바로 중앙을 연다', 'e4 비숍으로 g2 비숍을 바로 잡는다'] },
+  'tromp-w': { q: '백의 다음 계획은?', opts: ['Qe2·Rfe1로 준비하고 e4를 밀어 중앙을 연다', 'g4–g5로 킹 쪽 폰을 모두 민다', '비숍을 g5로 다시 보내 나이트를 잡는다'] },
 };
 LINES.forEach(L => { if (PLAN[L.id]) L.plan = { q: PLAN[L.id].q, opts: PLAN[L.id].opts, a: 0 }; });
 
@@ -3506,6 +3979,145 @@ const EXTRA = {
       { at: 6, san: 'Nc3', note: '님조 인디언과 섞인 자리가 돼요.', reply: 'Bb4', ok: ['Bb7'], rnote: '…Bb4로 핀을 걸고 …Bb7, …Ne4로 e4 칸을 지배해요.' }
     ],
     trans: ['백이 3.Nc3를 두면 님조 인디언 디펜스(3...Bb4)로 가요.']
+  },
+  'sveshnikov-b': {
+    cont: [
+      { san: 'a4', note: 'b5 폰을 흔들어 퀸 쪽 줄을 열어요.' },
+      { san: 'bxa4', note: '폰을 잡아요. 백 룩이 되잡느라 한 수를 써요.' },
+      { san: 'Rxa4', note: '룩이 a 파일로 나와요.' },
+      { san: 'a5', note: 'a 폰을 a5에 세워 b4 칸을 지켜요. 백 나이트가 b4로 오지 못해요.' },
+      { san: 'Bc4', note: '비숍이 d5 나이트를 받쳐요.' },
+      { san: 'Rb8', note: '룩을 b 파일에 놓아 b2 폰을 노려요. 다음은 ...Kh8과 ...f5예요.' }
+    ],
+    dev: [
+      { at: 10, san: 'Nf3', note: '나이트가 조용히 물러나요. 날카로운 싸움을 피하려는 수예요.', reply: 'Bb4', ok: ['Bc5'], rnote: '...Bb4로 c3 나이트를 묶어 e4 폰을 노려요. 그다음 캐슬링과 ...d5로 중앙을 열어요.' },
+      { at: 10, san: 'Nf5', note: '나이트가 앞으로 나와 g7과 d6을 노리지만 받쳐 주는 기물이 없어요.', reply: 'd5', rnote: '...d5로 중앙을 쳐요. exd5 Bxf5 dxc6 bxc6로 기물을 하나씩 바꾸면 흑의 비숍과 중앙 폰이 활발해요.' },
+      { at: 12, san: 'Nd5', note: '백 나이트가 Bg5 없이 바로 d5로 들어와요.', reply: 'Nxd5', rnote: '...Nxd5로 바꿔요. exd5 뒤 c6 나이트는 ...Nb8–d7이나 ...Ne7로 다시 자리를 잡아요.' },
+      { at: 16, san: 'Bxf6', note: '백이 9.Nd5 대신 먼저 나이트를 잡아요.', reply: 'gxf6', wrong: { Qxf6: '퀸으로 잡으면 Nd5로 퀸이 쫓긴 뒤 Bxb5! 같은 희생이 통해 흑 킹이 위험해져요.' }, rnote: '...gxf6로 되잡아요. 폰은 망가져 보여도 비숍 둘과 ...f5 반격이 생겨요.' }
+    ],
+    trans: ['1.e4 c5 2.Nc3 Nc6 3.Nf3 Nf6 4.d4 cxd4 5.Nxd4 e5로 순서를 바꿔 와도 같은 자리예요.']
+  },
+  'taimanov-b': {
+    cont: [
+      { san: 'Nxc6', note: '백이 나이트를 바꿔요.' },
+      { san: 'bxc6', note: '중앙 쪽으로 되잡아 d5 칸을 지켜요.' },
+      { san: 'Nb6', note: '나이트가 b6로 들어와 a8 룩과 c8 비숍을 노려요.' },
+      { san: 'Rb8', note: '룩이 피해요.' },
+      { san: 'Nxc8', note: '백이 비숍을 잡아요.' },
+      { san: 'Qxc8', note: '퀸으로 되잡아요. 백이 비숍 둘을 가졌지만 흑은 중앙 폰과 b 파일 룩으로 맞서요.' }
+    ],
+    dev: [
+      { at: 10, san: 'Be3', note: '백이 비숍을 먼저 꺼내요. Qd2와 O-O-O로 공격하려는 모양이에요.', reply: 'a6', ok: ['Nf6'], rnote: '...a6로 b5 칸을 먼저 막아요. Qd2·O-O-O로 오면 ...Nf6, ...Bb4로 e4를 노려요.' },
+      { at: 10, san: 'Ndb5', note: '나이트가 b5로 뛰어 퀸을 쫓아요.', reply: 'Qb8', wrong: { Qd8: '퀸이 d8로 돌아가면 Bf4로 c7·d6 칸을 노리는 수가 생겨 흑이 크게 불리해요. b8로 피해요.' }, rnote: '퀸이 b8로 피해 e5 칸을 계속 지켜요. 그다음 ...a6로 나이트를 쫓아요.' },
+      { at: 14, san: 'Kh1', note: '백이 킹을 구석으로 옮겨 f4를 준비해요.', reply: 'Nxd4', ok: ['Be7'], rnote: '...Nxd4 Qxd4 뒤 ...Bc5로 퀸을 쫓으며 비숍을 활발하게 꺼내요.' },
+      { at: 16, san: 'Nxc6', note: '백이 핀을 풀기 전에 나이트를 먼저 바꿔요.', reply: 'bxc6', ok: ['dxc6'], rnote: '...bxc6로 되잡아 d5 칸을 지켜요. ...dxc6도 좋은 수예요.' }
+    ],
+    trans: ['1.e4 c5 2.Nf3 Nc6 3.d4 cxd4 4.Nxd4 e6 5.Nc3 Qc7로 와도 같은 자리예요.']
+  },
+  'acceldragon-b': {
+    cont: [
+      { san: 'h4', note: '백이 h 폰을 밀어 킹 쪽 공격을 시작해요.' },
+      { san: 'a5', note: 'a 폰을 밀어 b3 비숍을 쫓을 준비를 해요.' },
+      { san: 'h5', note: '백이 h 파일을 열려고 해요.' },
+      { san: 'e5', note: '...e5로 d4 비숍을 쫓아 백 공격 기물을 물러나게 해요.' },
+      { san: 'Be3', note: '비숍이 물러나요.' },
+      { san: 'a4', note: 'b3 비숍을 쫓아요. 퀸 쪽에서 먼저 공격하는 쪽이 유리해요.' }
+    ],
+    dev: [
+      { at: 6, san: 'Qxd4', note: '백이 퀸으로 되잡아요. 그런데 c6 나이트가 d4를 보고 있어요!', reply: 'Nxd4', rnote: '나이트로 퀸을 공짜로 잡아요. 상대가 지키는 기물을 잘못 셌어요.' },
+      { at: 8, san: 'c4', note: '마로치 바인드예요. c4·e4 폰으로 d5를 막아 흑의 ...d5를 원천 봉쇄해요.', reply: 'Bg7', ok: ['Nf6', 'd6'], rnote: '...Bg7, ...Nf6, ...d6, ...O-O로 차분히 전개해요. ...Nxd4와 ...Be6, ...a5로 버티다가 ...b5나 ...f5로 깨뜨려요.' },
+      { at: 12, san: 'f3', note: '백이 Bc4 대신 바로 f3를 둬요. Qd2와 O-O-O로 공격하려는 모양이에요.', reply: 'O-O', rnote: '캐슬링. 백이 Qd2로 오면 ...d5 한 수로 중앙을 열 수 있어요. ...d6를 두지 않은 덕분이에요.' }
+    ],
+    trans: ['1.e4 c5 2.Nf3 g6 3.d4 cxd4 4.Nxd4 Nc6로 순서를 바꿔 와도 같은 자리예요.']
+  },
+  'french-exch-b': {
+    cont: [
+      { san: 'h3', note: 'g4 비숍에게 물어봐요.' },
+      { san: 'Bh5', note: '비숍이 물러나 핀을 유지해요.' },
+      { san: 'Rfe1', note: '룩을 열린 e 파일에 놓아요.' },
+      { san: 'Rfe8', note: '흑도 룩을 e 파일에 놓아요. e 파일을 두고 팽팽하게 맞서요.' }
+    ],
+    dev: [
+      { at: 6, san: 'c4', note: '백이 c4로 d5를 쳐요. 폰이 바뀌면 고립 폰이 생길 수 있는 자리예요.', reply: 'Nf6', ok: ['Bb4+'], rnote: '...Nf6, ...Bb4+, ...O-O로 빠르게 기물을 꺼내요. 나중에 ...dxc4로 바꾸면 백의 d4 폰이 고립돼요.' },
+      { at: 10, san: 'Qe2+', note: '백이 퀸으로 체크해요.', reply: 'Qe7', ok: ['Be7', 'Be6'], rnote: '...Qe7로 막아요. 퀸을 바꿔도 대칭 자리라 흑이 불리하지 않아요.' },
+      { at: 12, san: 'Re1', note: '백이 Bg5 대신 룩부터 e 파일에 놓아요.', reply: 'Bg4', ok: ['Nc6', 'h6'], rnote: '...Bg4로 비숍을 꺼내 f3 나이트를 핀해요. e 파일의 룩끼리는 바꿔도 괜찮아요.' }
+    ],
+    trans: ['1.e4 e6 2.Nf3 d5 3.exd5 exd5 4.d4 Nf6로 와도 같은 자리예요.']
+  },
+  'french-tarr-b': {
+    cont: [
+      { san: 'h3', note: '...Bg4를 막아요.' },
+      { san: 'Bf5', note: '비숍을 f5에 두어 d3와 c2 칸을 겨눠요.' },
+      { san: 'Bd3', note: '백이 비숍을 맞세워요.' },
+      { san: 'Qd7', note: '퀸이 f5 비숍을 받쳐요. 비숍을 바꾸면 퀸으로 되잡을 수 있어요.' }
+    ],
+    dev: [
+      { at: 6, san: 'Ngf3', note: '백이 4.exd5 대신 나이트부터 꺼내요.', reply: 'Nc6', ok: ['cxd4', 'Nf6'], rnote: '...Nc6로 d4를 계속 압박해요. exd5 exd5로 오면 본선과 같은 모양이 돼요.' },
+      { at: 8, san: 'Bb5+', note: '백이 비숍으로 체크해요.', reply: 'Bd7', ok: ['Nc6'], rnote: '...Bd7로 막아 비숍을 바꿔요. 흑은 기물을 편하게 꺼내요.' },
+      { at: 10, san: 'Be2', note: '백이 비숍을 b5 대신 e2에 차분하게 놓아요.', reply: 'Be7', ok: ['Nf6', 'Bd6'], rnote: '...Be7, ...Nf6로 차분히 꺼내요. 백이 dxc5면 비숍으로 되잡아요.' },
+      { at: 12, san: 'O-O', note: '백이 c5 폰을 잡지 않고 캐슬링부터 해요.', reply: 'cxd4', ok: ['Ne7'], rnote: '...cxd4로 바꿔요. Re1+면 ...Ne7로 막고 캐슬링하면 돼요.' }
+    ],
+    trans: ['1.e4 e6 2.d4 d5 3.Nd2 c5 4.Ngf3 Nc6 5.exd5 exd5 6.Bb5로 순서를 바꿔 와도 같은 자리예요.']
+  },
+  'caro-adv-b': {
+    cont: [
+      { san: 'Qd2', note: '백이 퀸을 꺼내 룩을 이어요.' },
+      { san: 'O-O', note: '캐슬링으로 킹을 숨겨요.' },
+      { san: 'b3', note: '백이 c4 나이트를 받쳐요.' },
+      { san: 'b5', note: '폰으로 c4 나이트를 쫓아 퀸 쪽에서 공간을 넓혀요.' }
+    ],
+    dev: [
+      { at: 6, san: 'Nc3', note: '백이 나이트를 c3로 꺼내요. g4로 비숍을 쫓으려는 준비예요.', reply: 'e6', rnote: '...e6로 받아요. 백이 g4로 비숍을 쫓으면 ...Bg6, 그다음 ...c5로 뿌리를 쳐요.' },
+      { at: 6, san: 'h4', note: 'h 폰을 밀어 h5로 비숍을 쫓으려 해요.', reply: 'h5', ok: ['h6'], rnote: '...h5로 h 폰을 막아요. 이제 백이 g4로 비숍을 쫓기도 어려워져요.' },
+      { at: 6, san: 'g4', note: '폰으로 바로 비숍을 쫓아요.', reply: 'Be4', ok: ['Bg6', 'Bd7'], rnote: '...Be4로 피해요. f3로 쫓으면 ...Bg6로 물러나고, 백 킹 쪽 폰만 헐거워져요.' },
+      { at: 14, san: 'c3', note: '백이 c4 대신 c3로 d4를 받쳐요.', reply: 'Nc6', ok: ['Qb6'], rnote: '...Nc6로 d4를 한 번 더 노려요. 그다음 ...Be7과 캐슬링이에요.' }
+    ],
+    trans: ['5...Nd7 6.O-O Ne7 7.Be3 c5 순서로 와도 7수째에 같은 자리예요.']
+  },
+  'london-b': {
+    cont: [
+      { san: 'O-O', note: '백이 캐슬링해요.' },
+      { san: 'Bb7', note: '비숍을 긴 대각선에 두어 e4 칸을 지켜요.' },
+      { san: 'Ne5', note: '백 나이트가 e5에 자리 잡아요.' },
+      { san: 'Ne7', note: '나이트를 e7로 돌려 ...Ng6나 ...Nf5로 옮길 준비를 해요. e5 나이트와 맞바꿀 수 있어요.' }
+    ],
+    dev: [
+      { at: 6, san: 'Nf3', note: '백이 c3 대신 나이트를 먼저 꺼내요.', reply: 'Nc6', ok: ['e6'], rnote: '...Nc6로 d4를 더 압박해요. 백이 c3를 늦추면 ...Qb6로 b2를 노리기 좋아요.' },
+      { at: 6, san: 'dxc5', note: '백이 c5 폰을 잡아요.', reply: 'e6', ok: ['Nc6'], rnote: '...e6로 비숍 길을 열어 ...Bxc5로 되찾아요. 백이 b4로 폰을 지키려 하면 ...a5로 흔들어요.' },
+      { at: 8, san: 'Nf3', note: '백이 Nd2 대신 나이트를 f3로 꺼내요. b2를 지키는 기물이 없어요.', reply: 'Qb6', ok: ['e6'], rnote: '...Qb6로 비숍이 비운 b2를 노려요. Qb3로 막으면 ...c4로 퀸을 쫓아요.' },
+      { at: 12, san: 'Bxd6', note: '백이 비숍을 바꿔요.', reply: 'Qxd6', wrong: { cxd4: '먼저 되잡아요. ...cxd4면 d6의 백 비숍이 살아남아 기물 하나를 잃어요.' }, rnote: '퀸으로 되잡아요. 런던의 좋은 비숍이 사라져 흑이 편해요.' }
+    ],
+    trans: ['1.d4 Nf6 2.Bf4 d5 3.e3 c5로 순서를 바꿔 와도 같은 자리예요.']
+  },
+  'catalan-b': {
+    cont: [
+      { san: 'Qc1', note: '백 퀸이 c1로 피해 c 파일을 지켜요.' },
+      { san: 'Nbd7', note: '나이트를 꺼내요. ...c5를 준비해요.' },
+      { san: 'Ba5', note: '백 비숍이 c7 폰을 노려요.' },
+      { san: 'Ra7', note: '룩으로 c7을 지켜요. 이 룩은 나중에 d7이나 c7로 옮겨 쓸 수 있어요.' }
+    ],
+    dev: [
+      { at: 12, san: 'Ne5', note: '나이트가 e5로 뛰어 c6 칸과 긴 대각선을 노려요.', reply: 'Nc6', ok: ['c5'], rnote: '...Nc6로 바로 맞서요. Bxc6 bxc6 Nxc6면 ...Qe8로 나이트를 잡으러 가요.' },
+      { at: 12, san: 'Qa4', note: '백 퀸이 a4로 나와 c4 폰을 되찾으려 해요.', reply: 'a6', rnote: '...a6, ...b5로 퀸을 쫓아요. Qxc4 b5 Qc2 Bb7로 본선과 비슷해져요.' },
+      { at: 14, san: 'a4', note: '백이 퀸으로 되잡기 전에 a4로 ...b5를 막아요.', reply: 'Bd7', ok: ['Nc6'], rnote: '...Bd7로 ...Bc6를 준비해 g2 비숍과 맞서요. 백이 Qxc4로 되찾으면 ...Bc6예요.' },
+      { at: 18, san: 'Bf4', note: '백 비숍이 f4로 나와 c7을 노려요.', reply: 'Bd6', ok: ['Nd5', 'Nc6'], rnote: '...Bd6로 f4 비숍과 맞세워요. 바꾸면 c7 폰을 노리는 기물이 사라져요.' }
+    ],
+    trans: ['1.d4 d5 2.c4 e6 3.Nf3 Nf6 4.g3 Be7 5.Bg2 O-O 6.O-O dxc4로 와도 같은 자리예요.']
+  },
+  'tromp-w': {
+    cont: [
+      { san: 'Be7', note: '흑이 비숍을 꺼내 캐슬링을 준비해요.' },
+      { san: 'Qe2', note: '퀸을 e2에 두어 e4를 받칠 준비를 해요.' },
+      { san: 'O-O', note: '흑도 캐슬링해요.' },
+      { san: 'Rfe1', note: '룩을 e 파일로 보내요. 다음은 e4로 중앙을 열어요.' }
+    ],
+    dev: [
+      { at: 3, san: 'e6', note: '흑이 나이트를 옮기지 않고 ...e6로 받아요.', reply: 'e4', ok: ['Nd2', 'Nf3'], rnote: '중앙에 e4를 놓아요. ...h6면 Bxf6로 바꾸고 Nc3·Nf3로 빠르게 전개해요.' },
+      { at: 3, san: 'c5', note: '흑이 바로 d4를 쳐요.', reply: 'd5', ok: ['Bxf6'], rnote: 'd5로 공간을 잡아요. ...Ne4로 비숍을 쫓으면 h4로 받치거나 Bf4로 물려요.' },
+      { at: 5, san: 'c5', note: '흑이 ...d5 대신 ...c5로 d4를 쳐요.', reply: 'f3', ok: ['d5'], rnote: 'f3로 나이트를 쫓아요. ...Qa5+면 c3로 막고, ...Nf6면 d5나 dxc5로 중앙을 잡아요.' },
+      { at: 9, san: 'Qb6', note: '흑 퀸이 비숍이 비운 b2를 노려요.', reply: 'Bxe4', ok: ['Ne2'], rnote: 'Bxe4 dxe4로 나이트를 먼저 없애요. 그다음 Nc3로 약해진 e4 폰을 노리면 백이 편해요.' }
+    ],
+    trans: ['1.d4 Nf6 2.Bg5 d5 3.e3 Ne4 4.Bf4로 와도 비슷한 런던 모양이 돼요.']
   }
 };
 /*EXTRA_END*/
@@ -3543,10 +4155,10 @@ var BOT = (function () {
      (함정 수순은 함정을 놓는 쪽이 원래 색과 다를 때가 있어요. 예: 스콜라 메이트는 흑이 막는 수순이지만 꾀돌이는 백으로 걸어요). */
   var PERSONAS = {
     atk: { n: '돌격대장', d: '갬빗과 킹 공격을 좋아해요. 기물을 던져서라도 판을 흔들어요.',
-      lines: ['kg-w', 'danish-w', 'evans-w', 'vienna-w', 'scotch-w', 'italian-w-main', 'bird-w', 'sicilian-b', 'najdorf-b', 'kid-b', 'dutch-b', 'benko-b', 'benoni-b', 'grunfeld-b', 'alekhine-b', 'english-b'],
+      lines: ['kg-w', 'danish-w', 'evans-w', 'vienna-w', 'scotch-w', 'italian-w-main', 'bird-w', 'sicilian-b', 'najdorf-b', 'kid-b', 'dutch-b', 'benko-b', 'benoni-b', 'grunfeld-b', 'alekhine-b', 'english-b', 'sveshnikov-b', 'acceldragon-b', 'tromp-w'],
       style: { check: 1.1, capture: .5, nearK: .9, storm: .7, retreat: -.7, trade: -.4 }, win: 40 },
     solid: { n: '철벽', d: '단단한 오프닝을 고르고, 서두르지 않아요. 교환과 킹 안전을 먼저 챙겨요.',
-      lines: ['london-w', 'colle-w', 'qg-w', 'catalan-w', 'italian-w', 'italian-w-2n', 'ruy-w', 'reti-w', 'english-w', 'kia-w', 'caro-b', 'french-b', 'slav-b', 'qgd-b', 'petrov-b', 'philidor-b', 'nimzo-b', 'qid-b', 'ruy-b', 'italian-b', 'schev-b'],
+      lines: ['london-w', 'colle-w', 'qg-w', 'catalan-w', 'italian-w', 'italian-w-2n', 'ruy-w', 'reti-w', 'english-w', 'kia-w', 'caro-b', 'french-b', 'slav-b', 'qgd-b', 'petrov-b', 'philidor-b', 'nimzo-b', 'qid-b', 'ruy-b', 'italian-b', 'schev-b', 'taimanov-b', 'french-exch-b', 'french-tarr-b', 'caro-adv-b', 'london-b', 'catalan-b'],
       style: { castle: 1.6, trade: .8, develop: .6, kingPawn: -1, earlyQ: -1.2, retreat: .2 }, win: 35 },
     trick: { n: '꾀돌이', d: '함정 수순을 즐겨 두고, 기물을 노리는 수를 자주 둬요.',
       lines: ['trap-scholar:w', 'trap-legal:w', 'trap-friedliver:w', 'trap-shilling:b', 'trap-elephant:b', 'trap-englund:b', 'italian-w', 'evans-w', 'danish-w', 'italian-b', 'qgd-b'],
@@ -3773,7 +4385,7 @@ if (typeof Chess === 'undefined') {
 
 /* ---------- progress store ---------- */
 const LS_KEY = 'opening-drill-v1';
-const blankP = () => ({ lv: {}, miss: {}, learned: {}, done: {}, due: {}, iv: {}, days: {}, dv: {}, bg: {} });
+const blankP = () => ({ lv: {}, miss: {}, learned: {}, done: {}, due: {}, iv: {}, days: {}, dv: {}, bg: {}, mx: {} });
 let P = blankP();
 try { const raw = localStorage.getItem(LS_KEY); if (raw) P = Object.assign(P, JSON.parse(raw)); } catch (e) {}
 let cloudRef = null, saveTimer = null;
@@ -3798,6 +4410,7 @@ function mergeIn(o) {
   }
   for (const id in (o.learned || {})) if (o.learned[id]) P.learned[id] = true;
   P.bg = P.bg || {}; for (const k in (o.bg || {})) if (!P.bg[k]) P.bg[k] = o.bg[k]; // 봇 대국 기록은 판마다 하나라 합치기만 해요
+  P.mx = P.mx || {}; for (const k in (o.mx || {})) if (!P.mx[k] || (o.mx[k].t || 0) > (P.mx[k].t || 0)) P.mx[k] = o.mx[k]; // 내 실수 문제: 더 최근 것
 }
 async function initCloud() {
   try {
@@ -3815,7 +4428,7 @@ async function initCloud() {
     if (view === 'home' || view === 'rec') { homeQueue = null; render(); }
   } catch (e) {}
 }
-let PREF = { infl: true, snd: true, board: 'green', pieces: 'classic', p3d: true, auto: false, weak: true, posq: true, dev: true, mid: true, vib: true,
+let PREF = { infl: true, snd: true, board: 'green', pieces: 'classic', p3d: true, auto: false, weak: true, posq: true, dev: true, mid: true, vib: true, mx: true, botTC: '0',
   botMode: 'free', botP: 'atk', botLine: '*', botLineSide: 'mine', botSide: 'r' };
 // 설정 '중반 계획 이어 두기': 켜면 오프닝 수순 뒤에 cont 를 붙여요
 function applyMid() { for (const L of LINES) L.moves = PREF.mid && L.cont.length ? L.base.concat(L.cont) : L.base; }
@@ -3966,7 +4579,7 @@ function learnedItems() {
   }
   return out;
 }
-function dueCount() { return learnedItems().filter(x => x.wait <= 0).length; }
+function dueCount() { return learnedItems().filter(x => x.wait <= 0).length + mxDue().length; }
 function moveLabel(L, ply) {
   const n = Math.floor(ply / 2) + 1;
   return (ply % 2 === 0 ? n + '.' : n + '...') + L.moves[ply].san;
@@ -3996,6 +4609,7 @@ function buildQueue(early) {
     const type = m.why && lvOf(it.id, it.ply) >= 2 && Math.random() < .45 ? 'why' : 'move';
     return { id: it.id, ply: it.ply, type };
   });
+  shuffle(mxDue()).slice(0, 4).forEach(id => q.splice(Math.floor(Math.random() * (q.length + 1)), 0, { id, type: 'mx' })); // 내 실수 문제도 섞어요
   q.totalDue = totalDue; q.early = !!early && !totalDue;
   return q;
 }
@@ -4080,7 +4694,7 @@ function drawBoard(el, game, o) {
       if (y === 7) inner += '<span class="co f">' + FILES[fi] + '</span>';
     }
     if (p) inner += pieceSvg(p.color, p.type, null, o.flat);
-    if (o.badge && o.badge.sq === sq) inner += '<span class="badge ' + o.badge.kind + '">' + { ok: '✓', bad: '✕', alt: '!?' }[o.badge.kind] + '</span>';
+    if (o.badge && o.badge.sq === sq) inner += '<span class="badge ' + o.badge.kind + '">' + (o.badge.kind.slice(0, 2) === 'g-' ? grIcon(o.badge.kind.slice(2)) : { ok: '✓', bad: '✕', alt: '!?' }[o.badge.kind]) + '</span>';
     if (o.targets && o.targets.includes(sq)) inner += p ? '<span class="ring"></span>' : '<span class="dot"></span>';
     html += '<div class="' + cls.join(' ') + '" data-sq="' + sq + '">' + inner + '</div>';
   }
@@ -4182,6 +4796,8 @@ function renderHome() {
   if (PREF.weak && wl.length) drills.push(drow('weak', 'weak', '약점 집중 복습', '자주 틀린 수 ' + Math.min(10, wl.length) + '개만 모아서'));
   if (PREF.posq && posqPool().length >= 4) drills.push(drow('posq', 'posq', '포지션 퀴즈', '중간 장면을 바로 띄워요 · 6문제'));
   if (PREF.dev && dp) drills.push(drow('dev', 'dev', '수순 이탈 대응', '상대가 책에 없는 수를 두면 · ' + Math.min(8, dp) + '문제'));
+  const mxn = mxIds().length;
+  if (PREF.mx !== false && mxn) drills.unshift(drow('mx', 'mx', '내 실수 다시 풀기', '복기에서 찾은 내 실수 자리 · ' + Math.min(8, mxn) + '문제' + (mxDue().length ? ' · 오늘 ' + mxDue().length + '개' : '')));
   if (fw >= 2) drills.push(drow('fork-w', 'fork', '갈림길 연습 · 백으로', '배운 ' + fw + '개를 섞어 상대가 길을 골라요'));
   if (fb >= 2) drills.push(drow('fork-b', 'fork', '갈림길 연습 · 흑으로', '배운 ' + fb + '개를 섞어 상대가 길을 골라요'));
   if (drills.length) h += '<section class="chapter"><div class="chead"><h2>골라서 연습</h2><span class="muted">배운 오프닝으로 만들어요</span></div><ul class="drills">' + drills.join('') + '</ul></section>';
@@ -4318,7 +4934,8 @@ function renderSet() {
     '<div class="setrow"><span>약점 집중 복습<small>자주 틀린 수만 모아 풀어요</small></span>' + tg('setWeak', PREF.weak, '') + '</div>' +
     '<div class="setrow"><span>포지션 퀴즈<small>중간 장면에서 다음 수 맞히기. 연습·갈림길 중에는 나오지 않아요</small></span>' + tg('setPosq', PREF.posq, '') + '</div>' +
     '<div class="setrow"><span>수순 이탈 대응<small>상대가 책에 없는 수를 두는 문제. 연습 중에도 가끔 나와요</small></span>' + tg('setDev', PREF.dev, '') + '</div>' +
-    '<div class="setrow"><span>중반 계획 이어 두기<small>수순이 끝난 뒤 2~3수를 더 둬요</small></span>' + tg('setMid', PREF.mid, '') + '</div></div></section>' +
+    '<div class="setrow"><span>중반 계획 이어 두기<small>수순이 끝난 뒤 2~3수를 더 둬요</small></span>' + tg('setMid', PREF.mid, '') + '</div>' +
+    '<div class="setrow"><span>내 실수 다시 풀기<small>엔진 복기에서 찾은 내 실수·큰 실수 자리를 문제로 담아 복습에 섞어요</small></span>' + tg('setMx', PREF.mx, '') + '</div></div></section>' +
     '<section><div class="section-h"><h2>진행</h2></div><div class="setbox">' +
     '<div class="setrow"><span>상대 수 자동 진행<small>배우기에서 상대 수 설명을 건너뛰어요</small></span>' + tg('setAuto', PREF.auto, '') + '</div>' +
     '<div class="setrow"><span>효과음<small>기물 소리, 잡기·체크·캐슬링 소리, 대국 결과 소리</small></span>' + tg('setSnd', PREF.snd, '') + '</div>' +
@@ -4339,7 +4956,7 @@ function renderSet() {
   $app.innerHTML = h;
   { const g = new Chess(); ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'].forEach(m => g.move(m)); const pv = document.getElementById('setPrev'); drawBoard(pv, g, { orient: 'w', mini: true }); }
   const flip = (id, k, after) => { document.getElementById(id).onclick = () => { PREF[k] = !PREF[k]; savePref(); if (after) after(); renderSet(); }; };
-  flip('setWeak', 'weak'); flip('setPosq', 'posq'); flip('setDev', 'dev');
+  flip('setWeak', 'weak'); flip('setPosq', 'posq'); flip('setDev', 'dev'); flip('setMx', 'mx', () => { homeQueue = null; });
   document.getElementById('setVChk').onclick = () => { const m = document.getElementById('setVMsg'); m.textContent = '확인하는 중…'; verCheck(v => { if (!v) m.textContent = '인터넷 주소로 연 앱에서만 확인할 수 있어요.'; else if (v.n > APP_VER.n) { m.innerHTML = '새 버전 ' + numGa(v.n) + ' 있어요. <button class="btn sm" id="setVGet" type="button">받기</button>'; document.getElementById('setVGet').onclick = verUpdate; } else m.textContent = '최신 버전이에요.'; }); };
   flip('setMid', 'mid', () => { applyMid(); initSched(); homeQueue = null; });
   $app.querySelectorAll('[data-board]').forEach(b => b.onclick = () => { PREF.board = b.dataset.board; savePref(); applyBoard(); renderSet(); });
@@ -4384,53 +5001,7 @@ function renderSet() {
 }
 
 /* ---------- 실전 기보: 내가 둔 판이 배운 수순에서 어디서 벗어났는지 ---------- */
-let PG = { text: '', res: null, msg: '', games: [], scan: {} };
-// 엔진으로 한 판을 훑어, 내 수 가운데 평가가 크게 떨어진 곳(실수)을 찾아요
-// 한 판(verbose 수 배열)을 엔진으로 훑어, side 쪽 수 가운데 평가가 1.0 이상 떨어진 곳을 돌려줘요. alive()가 거짓이 되면 그만둬요.
-async function engScan(ms, side, tick, alive) {
-  const uci = ms.map(m => m.from + m.to + (m.promotion || '')), ev = [];
-  for (let k = 0; k <= ms.length; k++) {
-    const o = await SF.go(uci.slice(0, k), { depth: 10 });
-    if (!alive()) return null;
-    ev.push({ v: evNum(o, k % 2 === 0 ? 'w' : 'b'), best: o.best });
-    tick(k, ms.length);
-  }
-  const s = side === 'w' ? 1 : -1, cl = v => Math.max(-800, Math.min(800, v)), h = new Chess(), list = [];
-  for (let k = 0; k < ms.length; k++) {
-    const b = ev[k].best;
-    if ((k % 2 === 0 ? 'w' : 'b') === side && b && b !== uci[k]) {
-      const loss = (cl(ev[k].v) - cl(ev[k + 1].v)) * s;
-      if (loss >= 100) {
-        const bm = h.move({ from: b.slice(0, 2), to: b.slice(2, 4), promotion: b[4] || 'q' }); if (bm) h.undo();
-        list.push({ ply: k, san: ms[k].san, loss, big: loss >= 250, best: bm ? bm.san : b, bestUci: b, a: ev[k].v * s, z: ev[k + 1].v * s });
-      }
-    }
-    h.move(ms[k].san);
-  }
-  return list;
-}
-async function scanGame(i) {
-  const gm = PG.games[i], x = PG.res[i]; if (!gm || !x || (PG.scan[i] && PG.scan[i].run)) return;
-  const sc = PG.scan[i] = { run: true, txt: '엔진을 준비하는 중…' };
-  const paint = () => { const e = document.getElementById('scan' + i); if (e && PG.scan[i] === sc) e.innerHTML = scanHtml(sc, i); };
-  paint();
-  const g = new Chess(), ms = [];
-  for (const tok of gm.moves) { const r = g.move(tok); if (!r) break; ms.push(r); if (ms.length >= 120) break; }
-  try {
-    const list = await engScan(ms, x.side, (k, n) => { sc.txt = '엔진이 보는 중… ' + k + ' / ' + n; paint(); }, () => PG.scan[i] === sc);
-    if (!list) return;
-    sc.list = list; sc.n = ms.length;
-  } catch (e) { sc.txt = engErr(e); sc.err = true; }
-  sc.run = false; paint();
-}
-function scanHtml(sc, i) {
-  if (!sc) return '<button class="btn" type="button" data-scan="' + i + '">엔진으로 실수 찾기</button>';
-  if (sc.run || sc.err) return '<div class="gd muted">' + esc(sc.txt) + '</div>';
-  if (!sc.list.length) return '<div class="gd">엔진이 ' + sc.n + '수까지 봤는데, 내 수에 큰 실수는 없었어요.</div>';
-  const top = sc.list.slice().sort((a, b) => b.loss - a.loss).slice(0, 8).sort((a, b) => a.ply - b.ply);
-  return '<div class="gd"><b>엔진이 찾은 내 실수 ' + sc.list.length + '곳</b>' + (sc.list.length > top.length ? ' (큰 것 ' + top.length + '곳만)' : '') + ' <span class="muted">· 숫자는 내 기준 평가, +면 내가 유리</span></div><ul class="scanl">' +
-    top.map(m => '<li><b class="mono">' + esc(numLabel(m.ply, m.san)) + (m.big ? '??' : '?') + '</b> ' + evText(m.a) + ' → ' + evText(m.z) + ' · 엔진 추천 <b class="mono">' + esc(m.best) + '</b></li>').join('') + '</ul>';
-}
+let PG = { text: '', res: null, msg: '', games: [] };
 function parsePgn(text) {
   const games = []; let cur = null, body = '';
   const flush = () => { if (cur && body.trim()) { cur.moves = pgnMoves(body); if (cur.moves.length) games.push(cur); } cur = null; body = ''; };
@@ -4484,8 +5055,15 @@ function analyzeGame(gm, me) {
 function runPgn(text) {
   const games = parsePgn(text);
   if (!games.length) { PG.res = null; PG.msg = '기보를 찾지 못했어요. PGN 형식인지 확인하세요.'; return; }
-  PG.games = games.slice(0, 200); PG.scan = {};
+  PG.games = games.slice(0, 200);
   PG.res = PG.games.map(gm => analyzeGame(gm, PREF.me)); PG.msg = '';
+}
+function pgnReview(i) { // 실전 기보 한 판을 엔진 복기 화면으로
+  const gm = PG.games[i], x = PG.res[i]; if (!gm || !x) return;
+  const g = new Chess(), sans = [];
+  for (const tok of gm.moves) { const r = g.move(tok); if (!r) break; sans.push(r.san); if (sans.length >= 240) break; }
+  const on = x.side === 'w' ? gm.tags.Black : gm.tags.White, name = on && on !== '?' ? on : '상대';
+  grOpen({ sans, side: x.side, opp: name, oppShort: name, src: 'pgn', back: () => go('pgn'), backLabel: '실전 기보' });
 }
 async function fetchGames(site) {
   const u = (site === 'li' ? PREF.liUser : PREF.ccUser || '').trim();
@@ -4539,7 +5117,7 @@ function renderPgn() {
         else body += '<div class="gd">상대가 벗어남 · <b>' + esc(numLabel(x.dev.ply, x.dev.played)) + '</b> (배운 수순은 <b>' + esc(x.dev.book.join(' / ')) + '</b>)</div>';
         body += '<button class="btn" type="button" data-goline="' + x.line.id + '">' + (P.learned[x.line.id] ? '이 오프닝 연습' : '이 오프닝 배우기') + '</button>';
       }
-      h += '<li class="gcard ' + x.kind + '"><div class="gh">' + (i + 1) + '. ' + head + '</div>' + body + '<div class="scan" id="scan' + i + '">' + scanHtml(PG.scan[i], i) + '</div></li>';
+      h += '<li class="gcard ' + x.kind + '"><div class="gh">' + (i + 1) + '. ' + head + '</div>' + body + '<div class="scan"><button class="btn" type="button" data-grp="' + i + '">엔진 복기 · 한 수씩 평가</button></div></li>';
     });
     h += '</ul></section>';
   }
@@ -4551,7 +5129,7 @@ function renderPgn() {
   document.getElementById('pgLiGo').onclick = () => { keep(); fetchGames('li'); };
   document.getElementById('pgCcGo').onclick = () => { keep(); fetchGames('cc'); };
   $app.querySelectorAll('[data-goline]').forEach(b => b.onclick = () => go('intro', b.dataset.goline));
-  $app.querySelectorAll('[data-scan]').forEach(b => b.onclick = () => scanGame(+b.dataset.scan));
+  $app.querySelectorAll('[data-grp]').forEach(b => b.onclick = () => pgnReview(+b.dataset.grp));
 }
 
 function tagsHtml(t) { return t && t.length ? '<div class="tags">' + t.map(x => '<span class="tag">' + esc(x) + '</span>').join('') + '</div>' : ''; }
@@ -4586,7 +5164,8 @@ const PIC = { // 조작 아이콘(직접 그린 선 그림)
   toHome: '<path d="M4 11 12 4.5 20 11"/><path d="M6.5 9.5V19.5h11V9.5"/>',
   optBtn: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
 };
-PIC.spHint = PIC.hint; PIC.spUndo = PIC.backOne;
+PIC.spHint = PIC.hint; PIC.spUndo = PIC.backOne; PIC.again = PIC.restart;
+PIC.grGo = '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 20 20"/><path d="M7.4 12.2l2-2.4 2 1.5 2.2-3"/>';
 /* ---------- 지난 수 보기: 판의 수순은 그대로 두고, 지난 자리만 보여 줘요(무르기가 아님) ----------
    기보 줄 양쪽 ◀ ▶, 기보의 수를 누르면 그 자리로, 「지금」이나 판을 누르면 지금 자리로. 새 수가 두어지면 저절로 지금 자리로. */
 const NAVIC = { prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>', next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>' };
@@ -4596,7 +5175,7 @@ function navWrap(strip) {
 }
 function viewGame(k) { const g = new Chess(), h = S.game.history(); for (let i = 0; i < k; i++) g.move(h[i]); return g; }
 function viewStep(to) { // to: 보여 줄 자리까지 둔 수의 개수(0 = 처음 자리, 끝까지면 지금 자리)
-  if (!S || !S.game || (S.rv && S.rv.view)) return;
+  if (!S || !S.game) return;
   const hv = S.game.history({ verbose: true }), n = hv.length, cur = S.viewPly == null ? n : S.viewPly;
   to = Math.max(0, Math.min(n, to));
   if (to === cur) return;
@@ -4618,9 +5197,10 @@ function navSync() { // 기보 줄 표시와 화살표 상태를 맞춰요
     else if (S.viewPly != null && k === 0) st.scrollLeft = 0;
   }
   const p = document.getElementById('navPrev'), x = document.getElementById('navNext'), lv = document.getElementById('navLive');
-  if (p) p.disabled = k <= 0 || !!(S.rv && S.rv.view);
+  if (p) p.disabled = k <= 0;
   if (x) x.disabled = S.viewPly == null;
-  if (lv) lv.hidden = S.viewPly == null;
+  if (lv) lv.hidden = S.viewPly == null || !!(S.gr && S.gr.on);
+  if (S.gr && S.gr.on) grSync();
 }
 document.addEventListener('keydown', e => { // PC: ← → 로 지난 수 보기
   if (view !== 'play' || !S || !S.game || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
@@ -4652,11 +5232,12 @@ function playChrome() {
   ms.forEach((m, i) => { m.content = on && c ? c : THEME0[i]; });
 }
 function renderPlay() {
+  if (S.gr && S.gr.on) return renderGR();
   if (S.mode === 'spar') return renderSpar();
   const L = S.line, ups = userPlies(L);
   const doneUser = S.mode === 'review' ? S.qi : ups.filter(p => p < S.ply).length;
   const total = S.mode === 'review' ? S.queue.length : ups.length;
-  const modeName = S.mode === 'review' && S.kind ? { weak: '약점', posq: '퀴즈', dev: '이탈' }[S.kind] : { learn: '배우기', practice: '연습', review: '복습', fork: '갈림길' }[S.mode];
+  const modeName = S.mode === 'review' && S.kind ? { weak: '약점', posq: '퀴즈', dev: '이탈', mx: '실수' }[S.kind] : { learn: '배우기', practice: '연습', review: '복습', fork: '갈림길' }[S.mode];
   const reviewDone = S.mode === 'review' && S.qi >= S.queue.length;
   let p = '<div class="phead"><span class="label">' + (S.mode === 'review' ? (S.kind ? KIND[S.kind] : '오늘의 복습') : S.mode === 'fork' ? '배운 오프닝 ' + S.pool.length + '개를 섞어서' : lineLabel(L)) + '</span>' +
     '<div class="row"><h1>' + playTitle() + '</h1><span class="stamp">' + modeName + '</span></div>' +
@@ -4675,7 +5256,7 @@ function renderPlay() {
   } else if (reviewDone) {
     const kn = S.kind;
     p += '<div class="done"><span class="label">끝</span><h2>' + (kn ? KIND[kn] + ' 끝' : '복습 끝') + '</h2><div class="stat"><div><b>' + S.rstats.right + '/' + S.rstats.total + '</b><span>한 번에 맞힌 문제</span></div></div>' +
-      '<p class="muted" style="margin:0">' + (kn === 'weak' ? '한 번에 맞힌 수는 틀린 횟수가 하나씩 줄어요. 0이 되면 목록에서 빠져요.' : kn === 'dev' ? '책에 없는 수는 외우기보다 「왜 나쁜지」를 기억해 두면 실전에서 응용돼요.' : kn === 'posq' ? '틀린 수는 오늘의 복습에 다시 나와요.' :
+      '<p class="muted" style="margin:0">' + (kn === 'weak' ? '한 번에 맞힌 수는 틀린 횟수가 하나씩 줄어요. 0이 되면 목록에서 빠져요.' : kn === 'dev' ? '책에 없는 수는 외우기보다 「왜 나쁜지」를 기억해 두면 실전에서 응용돼요.' : kn === 'posq' ? '틀린 수는 오늘의 복습에 다시 나와요.' : kn === 'mx' ? '맞힌 자리는 간격을 늘려 며칠 뒤에, 틀린 자리는 오늘 다시 나와요.' :
         '틀린 수는 오늘 다시 나오고, 맞힌 수는 간격을 늘려 며칠 뒤에 나와요.' + (dueCount() ? ' 오늘 복습할 수가 ' + dueCount() + '개 남았어요.' : '')) + '</p></div>';
     bar = kn ? '<button class="btn primary" id="againK" type="button">한 번 더</button><button class="btn text" id="toHome" type="button">' + (S.karg ? '소개로' : '첫 화면') + '</button>'
       : (dueCount() ? '<button class="btn primary" id="more" type="button">이어서 복습</button><button class="btn text" id="toHome" type="button">첫 화면</button>' : '<button class="btn primary" id="toHome" type="button">첫 화면으로</button>');
@@ -4756,6 +5337,7 @@ function renderPlay() {
   on('quizOk', () => { S.quiz = null; S.fb = null; step(); });
   on('next', () => { S.qi++; if (S.qi >= S.queue.length) { homeQueue = null; render(); } else loadReviewItem(); });
   on('skip', () => {
+    if (S.mx) return mxSkip();
     const it = S.item, m = cur();
     if (S.dev) { P.dv = P.dv || {}; P.dv[L.id] = P.dv[L.id] || {}; P.dv[L.id][S.devK] = 0; save(); }
     else { addMiss(it.id, it.ply); setLv(it.id, it.ply, 1); sched(it.id, it.ply, false); }
@@ -4794,17 +5376,18 @@ function engTick() { // 지금 판의 엔진 평가를 막대에 그려요
     paint(evText(mv), evWord(mv), Math.round(100 / (1 + Math.exp(-r.v / 220))));
   }, e => { if (el.isConnected) paint('', engErr(e), null); });
 }
-function engCompare(r, bookSan) { // 틀린 수(또는 다른 좋은 수)를 둔 직후: 배운 수와 엔진 평가를 비교해요
-  if (!PREF.eng) return;
+function engCompare(r, bookSan, force) { // 틀린 수(또는 다른 좋은 수)를 둔 직후: 배운 수(force: 내 실수 문제면 추천 수)와 엔진 평가를 비교해요
+  if (!PREF.eng && !force) return;
+  const lb = force ? '추천 수' : '배운 수';
   const fb = S.fb, me = S, s = S.line.side === 'w' ? 1 : -1, mine = uciOf(S.game), turn = S.game.turn();
   S.game.undo();
   const bk = S.game.moves({ verbose: true }).find(x => strip(x.san) === strip(bookSan));
   S.game.move({ from: r.from, to: r.to, promotion: 'q' });
   if (!bk) return;
-  fb.eng = '엔진이 배운 수와 비교하는 중…';
+  fb.eng = '엔진이 ' + lb + '와 비교하는 중…';
   Promise.all([evalPos(mine, turn), evalPos(mine.slice(0, -1).concat(bk.from + bk.to + (bk.promotion || '')), turn)]).then(a => {
     const ma = a[0].v * s, mb = a[1].v * s, d = mb - ma;
-    fb.eng = '엔진 평가 · 내 수 ' + evText(ma) + ' / 배운 수 ' + evText(mb) + ' → ' +
+    fb.eng = '엔진 평가 · 내 수 ' + evText(ma) + ' / ' + lb + ' ' + evText(mb) + ' → ' +
       (d >= 150 ? '실제로도 많이 손해예요.' : d >= 50 ? '조금 손해예요.' : d > -50 ? '엔진이 보기엔 비슷한 수예요.' : '엔진은 이 수를 더 좋게 봐요.');
   }, e => { fb.eng = engErr(e); }).then(() => {
     const el = document.getElementById('engFb');
@@ -4835,6 +5418,61 @@ const botFace = (b, cls) => '<span class="bface ' + botKind(b) + (cls ? ' ' + cl
 function botGames() { const B = P.bg || {}; return Object.keys(B).sort((a, b) => a - b).map(k => Object.assign({ at: +k }, B[k])); }
 function myEst() { return BOT.estimate(botGames()); }
 const sparInit = () => ({ over: '', err: '', resigned: '' });
+/* ---------- 대국 시계: 봇 대국의 시간 제한(PREF.botTC) ----------
+   양쪽 첫 수는 시간을 재지 않고(리체스와 같아요), 그 뒤로 둘 차례인 쪽 시계가 줄어요. 수를 두면 추가 시간(inc)이 붙어요.
+   앱을 벗어나면(화면이 숨겨지면) 시계가 멈춰요. 혼자 연습하는 앱이라서예요. 시간이 다 되면 지고, 상대가 체크메이트할 기물이 없으면 비겨요. */
+const TCS = [['0', '없음'], ['3+2', '3분+2초'], ['5+0', '5분'], ['10+0', '10분'], ['15+10', '15분+10초']];
+const tcName = tc => (TCS.find(x => x[0] === tc) || ['', ''])[1];
+function clkNew(tc) { if (!tc || tc === '0') return null; const [m, i] = tc.split('+').map(Number); return { tc, base: m * 60000, inc: (i || 0) * 1000, w: m * 60000, b: m * 60000, t0: 0 }; }
+function clkLeft(sd) { const c = S.clk; return c[sd] - (c.t0 && !S.sp.over && S.game.turn() === sd ? Date.now() - c.t0 : 0); }
+const clkLow = () => Math.min(20000, S.clk.base * .1);
+const clkFmt = ms => { ms = Math.max(0, ms); if (ms < 20000) return (Math.floor(ms / 100) / 10).toFixed(1); const t = Math.ceil(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+function clkMoved(color) { // 수를 둔 직후: 둔 쪽 시간을 빼고 추가 시간을 더한 뒤, 상대 시계를 켜요
+  const c = S.clk; if (!c) return;
+  const n = S.game.history().length, now = Date.now();
+  if (n > 2 && c.t0) c[color] = Math.max(0, c[color] - (now - c.t0)) + c.inc;
+  c.t0 = n >= 2 ? now : 0; c.paused = false;
+}
+function clkSettle() { const c = S.clk; if (c && c.t0) { const t = S.game.turn(); c[t] = clkLeft(t); c.t0 = Date.now(); } }
+function canMate(color) { // 체크메이트를 만들 수 있는 기물이 남았나(킹만, 킹+가벼운 기물 하나면 못 해요)
+  let minor = 0;
+  for (const f of FILES) for (let r = 1; r <= 8; r++) { const p = S.game.get(f + r); if (!p || p.color !== color || p.type === 'k') continue; if ('nb'.includes(p.type)) minor++; else return true; }
+  return minor >= 2;
+}
+function clkFlagged() { // 둘 차례인 쪽 시간이 다 됐으면 판을 끝내요
+  const c = S.clk; if (!c || S.sp.over || !c.t0) return false;
+  const t = S.game.turn(); if (clkLeft(t) > 0) return false;
+  const other = t === 'w' ? 'b' : 'w', meOut = t === S.line.side, mate = canMate(other);
+  c[t] = 0; c.t0 = 0;
+  S.sp.toRes = mate ? (meOut ? 0 : 1) : .5;
+  S.sp.toMsg = meOut ? (mate ? '시간이 다 됐어요. 이번에는 봇이 이겼어요.' : '시간이 다 됐지만 봇에게 체크메이트할 기물이 없어서 비겼어요.')
+    : (mate ? '봇의 시간이 다 됐어요. 내가 이겼어요!' : '봇의 시간이 다 됐지만 나에게 체크메이트할 기물이 없어서 비겼어요.');
+  S.busy = false; S.sel = null; S.targets = null;
+  sparStep();
+  return true;
+}
+function clkHtml(sd) {
+  if (!S.clk) return '';
+  const ms = clkLeft(sd);
+  return '<span class="clk' + (S.clk.t0 && !S.sp.over && S.game.turn() === sd ? ' on' : '') + (ms < clkLow() ? ' low' : '') + '" id="clk' + sd + '">' + clkFmt(ms) + '</span>';
+}
+setInterval(() => {
+  if (!S || !S.clk || S.mode !== 'spar' || S.sp.over || view !== 'play' || document.hidden || (S.gr && S.gr.on)) return;
+  if (clkFlagged()) return;
+  for (const sd of ['w', 'b']) {
+    const e = document.getElementById('clk' + sd); if (!e) continue;
+    const ms = clkLeft(sd); e.textContent = clkFmt(ms);
+    e.classList.toggle('on', !!S.clk.t0 && S.game.turn() === sd); e.classList.toggle('low', ms < clkLow());
+  }
+  const me = S.line.side;
+  if (!S.clk.warned && S.clk.t0 && S.game.turn() === me && clkLeft(me) < clkLow()) { S.clk.warned = true; snd('alt'); if (PREF.vib && navigator.vibrate) try { navigator.vibrate([60, 60, 60]); } catch (e) {} }
+}, 100);
+document.addEventListener('visibilitychange', () => {
+  if (!S || !S.clk || S.mode !== 'spar' || S.sp.over) return;
+  const c = S.clk, t = S.game.turn();
+  if (document.hidden) { if (c.t0) { c[t] = clkLeft(t); c.t0 = 0; c.paused = true; } botSave(); }
+  else if (c.paused) { c.paused = false; c.t0 = Date.now(); }
+});
 function startSpar() { // 오프닝이 끝난 자리에서 엔진을 상대로 계속 둬요. 기록(숙련도·복습)에는 영향이 없어요.
   clearTimeout(S.autoAdvance);
   Object.assign(S, { mode: 'spar', free: false, finished: false, fb: null, quiz: null, coach: null, arrow: null, bad: null, sel: null, targets: null, hintStep: 0,
@@ -4848,7 +5486,7 @@ function botSave() {
   if (!S || !S.free) return;
   try {
     if (S.sp.over || !S.game.history().length) localStorage.removeItem(BOT_KEY);
-    else localStorage.setItem(BOT_KEY, JSON.stringify({ side: S.line.side, moves: S.game.history(), at: Date.now(), bot: S.bot, assist: !!S.sp.assist }));
+    else localStorage.setItem(BOT_KEY, JSON.stringify({ side: S.line.side, moves: S.game.history(), at: Date.now(), bot: S.bot, assist: !!S.sp.assist, clk: S.clk ? { tc: S.clk.tc, base: S.clk.base, inc: S.clk.inc, w: clkLeft('w'), b: clkLeft('b'), warned: !!S.clk.warned } : null }));
   } catch (e) {}
 }
 function botLoad() {
@@ -4866,6 +5504,7 @@ function resumeBot() {
   S.sp.assist = !!o.assist;
   for (const m of o.moves) S.last = S.game.move(m);
   S.focus = S.last ? S.last.to : null;
+  if (o.clk && o.clk.base) S.clk = Object.assign({}, o.clk, { t0: S.game.history().length >= 2 ? Date.now() : 0 }); // 쉬던 동안의 시간은 빼지 않아요
   view = 'play'; window.scrollTo(0, 0);
   sparStep();
 }
@@ -4875,7 +5514,7 @@ function startBot(side, bot) { // 처음 자리에서 봇과 한 판. side: 'w' 
   if (bot.line && bot.sideMode) side = bot.sideMode === 'opp' ? (byId(bot.line).side === 'w' ? 'b' : 'w') : byId(bot.line).side;
   if (side !== 'w' && side !== 'b') side = Math.random() < .5 ? 'w' : 'b';
   try { localStorage.removeItem(BOT_KEY); } catch (e) {}
-  S = newSession({ mode: 'spar', free: true, bot, line: { id: null, title: botNameOf(bot), side, after: '', moves: [] }, bookLen: 0, sp: sparInit() });
+  S = newSession({ mode: 'spar', free: true, bot, line: { id: null, title: botNameOf(bot), side, after: '', moves: [] }, bookLen: 0, sp: sparInit(), clk: clkNew(PREF.botTC) });
   S.sp.say = (BOT_SAY[botKind(bot)] || BOT_SAY.free).start + (bot.line ? ' (' + byId(bot.line).title + ')' : '');
   view = 'play'; window.scrollTo(0, 0); snd('start');
   sparStep();
@@ -4894,37 +5533,43 @@ function sparOver() {
   return same >= 3 ? '같은 자리가 세 번 나와서 비겼어요.' : '';
 }
 async function sparStep() {
-  const me = S; S.sp.err = ''; S.sp.over = S.sp.resigned || sparOver(); botSave();
-  if (S.sp.over) { S.waiting = false; S.busy = false; if (!S.sp.ended) { S.sp.ended = true; botRecord(); } return render(); }
+  const me = S; S.sp.err = ''; S.sp.over = S.sp.resigned || S.sp.toMsg || sparOver(); botSave();
+  if (S.sp.over) { S.waiting = false; S.busy = false; if (!S.sp.ended) { S.sp.ended = true; botRecord(); grPrep(); } return render(); }
   if (isUserTurn()) { S.waiting = true; S.busy = false; return render(); }
   S.waiting = false; S.busy = true; render();
+  const gone = () => S !== me || S.mode !== 'spar' || S.sp.over;
   try {
     const t0 = Date.now(), c = await BOT.choose(SF.go, S.game, S.bot || { rating: PREF.botR });
-    if (S !== me || S.mode !== 'spar') return;
+    if (gone()) return;
     if (!c) throw new Error('move');
     await delay(Math.max(0, (c.src === 'book' ? 380 : 520) + Math.random() * 380 - (Date.now() - t0))); // 사람처럼 잠깐 생각해요
-    if (S !== me || S.mode !== 'spar') return;
+    if (gone()) return;
+    if (clkFlagged()) return;
     const mv = S.game.move(c.mv.san);
     if (!mv) throw new Error('move');
+    clkMoved(mv.color);
     S.last = mv; movedInfo(mv); S.arrow = null; mvSnd(mv);
   } catch (e) { if (S !== me) return; S.busy = false; S.sp.err = engErr(e); return render(); }
   sparStep();
 }
 // 판이 끝나면 결과를 기록해요(자유 대국만). 추천 수·무르기·엔진 평가를 쓴 판은 레이팅 계산에서 빼요.
 function botRecord() {
-  const g = S.game, res = S.sp.resigned ? 0 : g.in_checkmate() ? (isUserTurn() ? 0 : 1) : .5;
+  const g = S.game, res = S.sp.resigned ? 0 : S.sp.toMsg ? S.sp.toRes : g.in_checkmate() ? (isUserTurn() ? 0 : 1) : .5;
   S.sp.res = res;
   snd(res === 1 ? 'win' : res === 0 ? 'lose' : 'draw'); S.fxEnd = res === 1 ? 'win' : res === 0 ? 'lose' : 'draw';
   if (!S.free || !S.bot || S.sp.rec || g.history().length < 2) return;
-  const before = myEst();
-  P.bg = P.bg || {}; P.bg[Date.now()] = { r: S.bot.rating, p: S.bot.persona || '', l: S.bot.line || '', side: S.line.side, res, n: g.history().length, assist: !!S.sp.assist };
-  S.sp.rec = true; save();
+  const before = myEst(), key = Date.now();
+  P.bg = P.bg || {}; P.bg[key] = { r: S.bot.rating, p: S.bot.persona || '', l: S.bot.line || '', side: S.line.side, res, n: g.history().length, assist: !!S.sp.assist, tc: S.clk ? S.clk.tc : '', m: g.history().join(' ') };
+  Object.keys(P.bg).sort((a, b) => b - a).slice(60).forEach(k => { delete P.bg[k].m; delete P.bg[k].acc; }); // 기보(복기용)는 최근 60판만 남겨요
+  S.sp.rec = true; S.sp.recKey = key; save();
   S.sp.est = { before, after: myEst() };
 }
 function sparMove(from, to) {
+  if (clkFlagged()) return;
   const before = uciOf(S.game), turn = S.game.turn();
   const r = S.game.move({ from, to, promotion: 'q' }); S.sel = null; S.targets = null;
   if (!r) { renderBoardOnly(); return; }
+  clkMoved(r.color);
   if (S.vary && S.vary.state === 'ask') { S.last = r; movedInfo(r); S.arrow = null; mvSnd(r); return varyJudge(r, before, turn); }
   S.last = r; movedInfo(r); S.arrow = null; S.waiting = false; mvSnd(r);
   sparStep();
@@ -4932,8 +5577,10 @@ function sparMove(from, to) {
 function sparUndo() {
   if (S.busy) return;
   if (S.free && !S.sp.over) S.sp.assist = true;
-  S.sp.resigned = ''; S.rv = null;
+  S.sp.resigned = ''; S.sp.toMsg = ''; S.gr = null;
+  clkSettle();
   do { if (S.game.history().length <= S.bookLen) break; S.game.undo(); } while (!isUserTurn());
+  if (S.clk) S.clk.t0 = S.game.history().length >= 2 ? Date.now() : 0;
   const h = S.game.history({ verbose: true }); S.last = h.length ? h[h.length - 1] : null;
   S.focus = S.last ? S.last.to : null; S.arrow = null; S.sel = null; S.targets = null;
   sparStep();
@@ -4946,44 +5593,6 @@ function sparHint() {
     if (S !== me || !r.best || uciOf(S.game).join(' ') !== k) return;
     S.arrow = { from: r.best.slice(0, 2), to: r.best.slice(2, 4) }; renderBoardOnly();
   }, e => { if (S === me) { S.sp.err = engErr(e); render(); } });
-}
-/* 끝난 판 복기: 엔진이 내 실수를 찾아 주고, 항목을 누르면 그 자리와 추천 수를 판에 보여줘요 */
-async function sparReview() {
-  if (S.rv && S.rv.run) return;
-  const me = S, rv = S.rv = { run: true, txt: '엔진을 준비하는 중…' }, ms = S.game.history({ verbose: true });
-  render();
-  try {
-    const list = await engScan(ms, S.line.side, (k, n) => {
-      rv.txt = '엔진이 판을 다시 보는 중… ' + k + ' / ' + n;
-      const e = document.getElementById('rvTxt'); if (e && S === me && S.rv === rv) e.textContent = rv.txt;
-    }, () => S === me && S.rv === rv);
-    if (!list) return;
-    rv.list = list; rv.n = ms.length;
-  } catch (e) { rv.err = engErr(e); }
-  rv.run = false;
-  if (S === me && S.rv === rv) render();
-}
-function sparView(k) {
-  const rv = S.rv, it = rv && rv.list && rv.list.find(x => x.ply === k);
-  if (!it || (rv.view && rv.view.ply === k)) { if (rv) rv.view = null; }
-  else {
-    const g = new Chess(), ms = S.game.history({ verbose: true });
-    for (let i = 0; i < k; i++) g.move(ms[i].san);
-    rv.view = { ply: k, g, it, mine: { from: ms[k].from, to: ms[k].to }, best: { from: it.bestUci.slice(0, 2), to: it.bestUci.slice(2, 4) } };
-  }
-  render(); window.scrollTo(0, 0);
-}
-function rvHtml() {
-  const rv = S.rv;
-  if (!rv) return '<div class="rvbox"><button class="btn" id="rvGo" type="button">이 판에서 내 실수 보기</button></div>';
-  if (rv.run) return '<div class="rvbox"><p class="rvsay" id="rvTxt">' + esc(rv.txt) + '</p></div>';
-  if (rv.err) return '<div class="rvbox"><p class="rvsay">' + esc(rv.err) + '</p></div>';
-  if (!rv.list.length) return '<div class="rvbox"><p style="margin:0">엔진이 ' + rv.n + '수를 다시 봤는데, 내 수에 큰 실수는 없었어요.</p></div>';
-  const top = rv.list.slice().sort((x, y) => y.loss - x.loss).slice(0, 8).sort((x, y) => x.ply - y.ply);
-  return '<div class="rvbox"><div><b>엔진이 찾은 내 실수 ' + rv.list.length + '곳</b>' + (rv.list.length > top.length ? ' (큰 것 ' + top.length + '곳)' : '') + '</div>' +
-    '<p class="rvsay">누르면 그 자리를 판에 보여줘요. 숫자는 내 기준 평가예요(+면 내가 유리).</p>' +
-    top.map(m => '<button class="rvitem" type="button" data-rv="' + m.ply + '" aria-pressed="' + !!(rv.view && rv.view.ply === m.ply) + '"><b class="mono">' + esc(numLabel(m.ply, m.san)) + (m.big ? '??' : '?') + '</b><span>' + evText(m.a) + ' → ' + evText(m.z) + ' · 추천 <b class="mono">' + esc(m.best) + '</b></span></button>').join('') +
-    (rv.view ? '<p class="rvsay">판에서 빨간 표시가 내가 둔 ' + esc(rv.view.it.san) + ', 화살표가 엔진이 추천한 ' + esc(rv.view.it.best) + '예요.</p><button class="btn text" id="rvBack" type="button">마지막 자리로 돌아가기</button>' : '') + '</div>';
 }
 /* ---------- 변수 연습: 배운 수순을 따라가다 상대가 책과 다른 수를 두면, 내가 받은 수를 엔진이 평가해요 ---------- */
 function startVary(id) {
@@ -5060,11 +5669,18 @@ function seatHtml(me) {
   if (!me) { // 상대(봇): 얼굴 옆 말풍선, 그 아래 이름·레이팅·잡은 기물
     const bub = botBubble();
     return '<div class="oppzone' + (turn ? ' onmove' : '') + '">' + botFace(bot, 'big') + '<div class="ob">' + (bub ? '<div class="bubble">' + bub + '</div>' : '') +
-      '<div class="oline"><b>' + esc(botNameOf(bot)) + '</b><span class="rt">' + botTag(bot) + '</span><span class="caps">' + caps + (diff > 0 ? '<em>+' + diff + '</em>' : '') + '</span></div></div></div>';
+      '<div class="oline"><b>' + esc(botNameOf(bot)) + '</b><span class="rt">' + botTag(bot) + '</span><span class="caps">' + caps + (diff > 0 ? '<em>+' + diff + '</em>' : '') + '</span>' + clkHtml(side) + '</div></div></div>';
   }
   return '<div class="seat' + (me ? ' me' : '') + (turn ? ' onmove' : '') + '">' + (me ? '<span class="bface me" aria-hidden="true">' + pieceSvg(side, 'p', null, true) + '</span>' : botFace(bot)) +
     '<b>' + (me ? '나' : esc(botNameOf(bot))) + '</b><span class="rt">' + (me ? (myEst() ? '추정 ' + myEst().r : '') : botTag(bot)) + '</span>' +
-    '<span class="caps">' + caps + (diff > 0 ? '<em>+' + diff + '</em>' : '') + '</span>' + (turn && !me && S.busy ? '<span class="think"><i></i><i></i><i></i></span>' : '') + '</div>';
+    '<span class="caps">' + caps + (diff > 0 ? '<em>+' + diff + '</em>' : '') + '</span>' + (turn && !me && S.busy ? '<span class="think"><i></i><i></i><i></i></span>' : '') + clkHtml(side) + '</div>';
+}
+// 판이 끝난 뒤 「새 판」: 같은 봇과 둘 색(백·흑·아무 색)과 시간 제한을 골라요
+function newSheetHtml(bot) {
+  const sb = (sd, t) => '<button type="button" class="nsbtn" data-nside="' + sd + '" aria-pressed="' + (PREF.botSide === sd) + '">' + (sd === 'r' ? '<span class="nspc r">' + pieceSvg('w', 'k', null, true) + pieceSvg('b', 'k', null, true) + '</span>' : '<span class="nspc">' + pieceSvg(sd, 'k', null, true) + '</span>') + '<b>' + t + '</b></button>';
+  return '<div class="nscrim" id="nsScrim"></div><div class="nsheet" role="dialog" aria-label="같은 봇과 새 판"><div class="nsh"><b>같은 봇과 새 판</b><span>' + esc(botNameOf(bot)) + ' · ' + botTag(bot) + '</span></div>' +
+    '<div class="nsl">시간 제한</div><div class="seg sm tcs">' + TCS.map(m => '<button type="button" data-ntc="' + m[0] + '" aria-selected="' + (PREF.botTC === m[0]) + '">' + m[1] + '</button>').join('') + '</div>' +
+    '<div class="nsl">내 색을 누르면 바로 시작해요</div><div class="nsrow">' + sb('w', '백') + sb('b', '흑') + sb('r', '아무 색') + '</div></div>';
 }
 function botBubble() { // 말풍선: 오류, 생각 중, 시작 인사, 끝난 뒤 한마디
   const bot = S.bot || {}, say = BOT_SAY[botKind(bot)] || BOT_SAY.free;
@@ -5097,24 +5713,30 @@ function renderSpar() {
     (free ? botTalk() : '') +
     (vOn && V.say ? '<div class="say">' + esc(V.say) + '</div>' : '') + (vOn && V.state === 'ask' && V.dev.loss >= 100 ? '<div class="say">엔진이 보기에 상대의 이 수는 실수예요. 어떻게 이용할지 찾아보세요.</div>' : '') +
     (L.after && !over && !vOn ? '<div class="say">' + esc(L.after) + '</div>' : '') + (free ? '' : '<div class="sched">여기서 두는 수는 복습 기록에 들어가지 않아요.</div>') + '</div>') +
-    (over ? rvHtml() : '') + (free ? '' : '<label class="lvpick">봇 세기 <select id="lvSel">' + BOT.RATINGS.concat([BOT.MAX]).map(r => '<option value="' + r + '"' + (r === PREF.botR ? ' selected' : '') + '>' + BOT.label(r) + '</option>').join('') + '</select></label>') +
+    (over ? grCardHtml() : '') + (free ? '' : '<label class="lvpick">봇 세기 <select id="lvSel">' + BOT.RATINGS.concat([BOT.MAX]).map(r => '<option value="' + r + '"' + (r === PREF.botR ? ' selected' : '') + '>' + BOT.label(r) + '</option>').join('') + '</select></label>') +
     '<div class="tgls"><button class="tgl" id="tglInfl" type="button" aria-pressed="' + PREF.infl + '">공격·수비 표시</button><button class="tgl" id="tglEng" type="button" aria-pressed="' + !!PREF.eng + '">엔진 평가</button><button class="tgl" id="tglSnd" type="button" aria-pressed="' + PREF.snd + '">효과음</button></div>' +
     '<div class="controls bar">' +
-    (over ? (free ? '<button class="btn primary" id="again" type="button">새 판</button><button class="btn" id="swap" type="button">색 바꿔서</button><button class="btn text" id="toBots" type="button">다른 봇</button>'
-                  : '<button class="btn primary" id="again" type="button">오프닝 다시 연습</button><button class="btn text" id="spUndo" type="button">한 수 무르기</button><button class="btn text" id="back2" type="button">그만하기</button>')
+    (over ? (free ? (S.gr ? '<button class="btn primary" id="grGo" type="button">복기</button><button class="btn" id="again" type="button">새 판</button>' : '<button class="btn primary" id="again" type="button">새 판</button>') + '<button class="btn text" id="toBots" type="button">다른 봇</button>'
+                  : '<button class="btn primary" id="again" type="button">오프닝 다시 연습</button>' + (S.gr ? '<button class="btn" id="grGo" type="button">복기</button>' : '') + '<button class="btn text" id="spUndo" type="button">한 수 무르기</button><button class="btn text" id="back2" type="button">그만하기</button>')
           : vOn ? varyBar() : '<button class="btn" id="spHint" type="button"' + (S.waiting ? '' : ' disabled') + '>추천 수</button>' +
             '<button class="btn text" id="spUndo" type="button"' + (S.busy || S.game.history().length <= S.bookLen ? ' disabled' : '') + '>한 수 무르기</button>' +
             (free ? '<button class="btn text" id="resign" type="button"' + (S.busy ? ' disabled' : '') + '>기권</button>' : '<button class="btn text" id="back2" type="button">그만하기</button>')) + OPT_BTN + '</div>';
   $app.innerHTML = '<div class="play-wrap' + (free ? ' botgame' : '') + '"><div class="mhead"><button class="mback" id="mback" type="button" aria-label="뒤로">←</button><b>' + name + '</b><span class="stamp">실전</span></div>' +
     '<button class="back" id="back" type="button">← ' + (free ? '봇 고르기' : esc(L.title) + ' 소개') + '</button>' +
     '<div class="play"><div class="boardcol"><div class="turn"><span><b>' + (S.game.turn() === 'w' ? '○ 백' : '● 흑') + ' 차례</b>' + (S.waiting ? ' · 내 차례' : '') + '</span><span>' + (L.side === 'w' ? '나: 백' : '나: 흑') + '</span></div>' +
-    evbarHtml() + (free ? seatHtml(false) : '') + diagramHtml('board', L.side, false) + (free ? seatHtml(true) : '') + navWrap('<div class="strip" id="strip" aria-label="기보">' + strip_ + '</div>') + '</div><div class="sheetcol" aria-live="polite">' + p + '</div></div></div>';
+    evbarHtml() + (free ? seatHtml(false) : '') + diagramHtml('board', L.side, false) + (free ? seatHtml(true) : '') + navWrap('<div class="strip" id="strip" aria-label="기보">' + strip_ + '</div>') + '</div><div class="sheetcol" aria-live="polite">' + p + '</div></div>' + (free && over && S.newOpen ? newSheetHtml(bot) : '') + '</div>';
   const st = document.getElementById('strip'); st.scrollLeft = st.scrollWidth;
   renderBoardOnly(); bindBoard(); engTick();
   const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
   const leave = () => free ? go('bots') : go('intro', L.id);
   on('back', leave); on('mback', leave); on('back2', leave);
-  on('again', () => free ? startBot(bot.line ? null : L.side, bot.pick ? Object.assign({}, bot, { line: null }) : bot) : startLine(L.id, 'practice'));
+  on('again', () => { if (!free) return startLine(L.id, 'practice'); S.newOpen = true; S.optsOpen = false; render(); });
+  on('nsScrim', () => { S.newOpen = false; render(); });
+  $app.querySelectorAll('[data-ntc]').forEach(b => b.onclick = () => { PREF.botTC = b.dataset.ntc; savePref(); render(); });
+  $app.querySelectorAll('[data-nside]').forEach(b => b.onclick = () => { // 같은 봇과 새 판: 고른 색으로(아무 색이면 무작위)
+    const sd = b.dataset.nside; PREF.botSide = sd; savePref();
+    startBot(sd, Object.assign({}, bot, { sideMode: null, line: bot.pick ? null : bot.line }));
+  });
   on('swap', () => startBot(L.side === 'w' ? 'b' : 'w', Object.assign({}, bot, { sideMode: null, pick: null })));
   on('toBots', () => go('bots'));
   on('resign', () => { if (S.busy) return; S.sp.resigned = '기권했어요. 다음 판에 다시 도전해요.'; sparStep(); });
@@ -5122,8 +5744,7 @@ function renderSpar() {
   on('vrCont', () => { S.vary.state = 'play'; sparStep(); });
   on('vrRetry', () => { S.game.undo(); const h = S.game.history({ verbose: true }); S.last = h[h.length - 1]; S.focus = S.last.to; S.vary.state = 'ask'; S.vary.say = ''; S.sp.err = ''; S.waiting = true; render(); });
   on('vrNew', () => startVary(L.id));
-  on('rvGo', sparReview); on('rvBack', () => { S.rv.view = null; render(); });
-  $app.querySelectorAll('[data-rv]').forEach(b => b.onclick = () => sparView(+b.dataset.rv));
+  on('grGo', grShow);
   on('tglInfl', () => { PREF.infl = !PREF.infl; savePref(); render(); });
   on('tglEng', () => { PREF.eng = !PREF.eng; savePref(); render(); });
   on('tglSnd', () => { PREF.snd = !PREF.snd; savePref(); if (PREF.snd) snd('ok'); render(); });
@@ -5230,13 +5851,15 @@ function renderBots() {
   }
   h += '<h3 class="sheet-h">레이팅</h3><div class="rgrid">' + rs.map(r => { const c = rec[r]; return '<button type="button" data-br="' + r + '" aria-pressed="' + (PREF.botR === r) + '"><b>' + BOT.label(r) + '</b>' + (r === near ? '<i>추천</i>' : '') + (c ? '<small>' + c[0] + '승 ' + c[1] + '무 ' + c[2] + '패</small>' : '') + '</button>'; }).join('') + '</div>' +
     '<p class="note-sm">단계마다 봇끼리 수천 판을 둬서 간격을 맞췄어요. 200 차이면 높은 쪽이 네 판 중 세 판쯤 이겨요. 기준은 Stockfish 레이팅 제한 1320·1500이고, 체스닷컴·리체스 레이팅과는 대략 비슷한 정도로 보세요.' + (PREF.botR === BOT.MAX ? ' 최강은 제한을 두지 않은 엔진이에요.' : '') + '</p>';
+  h += '<h3 class="sheet-h">시간 제한</h3><div class="seg sm tcs">' + TCS.map(m => '<button type="button" data-btc="' + m[0] + '" aria-selected="' + (PREF.botTC === m[0]) + '">' + m[1] + '</button>').join('') + '</div>';
   if (mode !== 'line') h += '<h3 class="sheet-h">내 색</h3><div class="seg sm">' + [['w', '백'], ['b', '흑'], ['r', '아무 색']].map(m => '<button type="button" data-bs="' + m[0] + '" aria-selected="' + (PREF.botSide === m[0]) + '">' + m[1] + '</button>').join('') + '</div>';
   h += '<button class="btn primary bstart" id="bGo" type="button">대국 시작</button>';
   if (gs.length) {
     h += '<h3 class="sheet-h">최근 대국</h3><ul class="glist">' + gs.slice(-8).reverse().map(x => {
       const b = { rating: x.r, persona: x.p || null, line: x.l || null }, d = new Date(x.at);
-      return '<li>' + botFace(b, 'sm') + '<span><b>' + esc(botNameOf(b)) + ' · ' + botTag(b) + '</b><small>' + (d.getMonth() + 1) + '/' + d.getDate() + ' · ' + (x.side === 'w' ? '백' : '흑') + ' · ' + Math.ceil(x.n / 2) + '수' + (x.l ? ' · ' + esc((byId(x.l) || {}).title || '') : '') + (x.assist ? ' · 도움 사용' : '') + '</small></span><em class="' + (x.res === 1 ? 'w' : x.res === 0 ? 'l' : 'd') + '">' + (x.res === 1 ? '승' : x.res === 0 ? '패' : '무') + '</em></li>';
-    }).join('') + '</ul>';
+      const inner = botFace(b, 'sm') + '<span><b>' + esc(botNameOf(b)) + ' · ' + botTag(b) + '</b><small>' + (d.getMonth() + 1) + '/' + d.getDate() + ' · ' + (x.side === 'w' ? '백' : '흑') + ' · ' + Math.ceil(x.n / 2) + '수' + (x.tc ? ' · ' + tcName(x.tc) : '') + (x.l ? ' · ' + esc((byId(x.l) || {}).title || '') : '') + (x.assist ? ' · 도움 사용' : '') + (x.acc != null ? ' · 정확도 ' + x.acc.toFixed(1) : '') + '</small></span><em class="' + (x.res === 1 ? 'w' : x.res === 0 ? 'l' : 'd') + '">' + (x.res === 1 ? '승' : x.res === 0 ? '패' : '무') + '</em>';
+      return x.m && x.n >= 6 ? '<li><button type="button" class="gli" data-gk="' + x.at + '" aria-label="이 판 복기하기">' + inner + '<span class="chev" aria-hidden="true">›</span></button></li>' : '<li>' + inner + '</li>';
+    }).join('') + '</ul><p class="note-sm">기보가 남은 판은 눌러서 엔진 복기를 볼 수 있어요.</p>';
   }
   $app.innerHTML = h + '</div>';
   const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
@@ -5247,6 +5870,12 @@ function renderBots() {
   $app.querySelectorAll('[data-br]').forEach(b => b.onclick = () => set('botR', +b.dataset.br));
   $app.querySelectorAll('[data-bs]').forEach(b => b.onclick = () => set('botSide', b.dataset.bs));
   $app.querySelectorAll('[data-bls]').forEach(b => b.onclick = () => set('botLineSide', b.dataset.bls));
+  $app.querySelectorAll('[data-btc]').forEach(b => b.onclick = () => set('botTC', b.dataset.btc));
+  $app.querySelectorAll('[data-gk]').forEach(b => b.onclick = () => {
+    const x = P.bg[b.dataset.gk]; if (!x || !x.m) return;
+    const bt = { rating: x.r, persona: x.p || null, line: x.l || null };
+    grOpen({ sans: x.m.split(' '), side: x.side, opp: botNameOf(bt) + ' · ' + botTag(bt), oppShort: botNameOf(bt), src: 'bot', key: b.dataset.gk, back: () => go('bots'), backLabel: '봇 고르기' });
+  });
   const sel = document.getElementById('bLine'); if (sel) sel.onchange = () => set('botLine', sel.value);
   on('bGo', () => {
     const bot = { rating: PREF.botR };
@@ -5302,11 +5931,12 @@ function playTitle() {
   return esc(S.line.title);
 }
 /* ---------- 골라서 연습: 약점 집중 · 포지션 퀴즈 · 수순 이탈 대응 (복습과 같은 문제 화면을 써요) ---------- */
-const KIND = { weak: '약점 집중 복습', posq: '포지션 퀴즈', dev: '수순 이탈 대응' };
+const KIND = { weak: '약점 집중 복습', posq: '포지션 퀴즈', dev: '수순 이탈 대응', mx: '내 실수 다시 풀기' };
 const DICON = {
   weak: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
   posq: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M12 4v16M4 12h16"/><rect x="12" y="4" width="8" height="8" fill="currentColor" stroke="none" opacity=".28"/><rect x="4" y="12" width="8" height="8" fill="currentColor" stroke="none" opacity=".28"/></svg>',
   dev: '<svg viewBox="0 0 24 24"><path d="M4 12h7M11 12c4 0 4-6 9-6M11 12c4 0 4 6 9 6"/><path d="M17 3.5l3 2.5-3 2.5M17 15.5l3 2.5-3 2.5"/></svg>',
+  mx: '<svg viewBox="0 0 24 24"><path d="M5 20V4.5"/><path d="M5 5h10.5l-2 3.8 2 3.7H5"/><path d="M15 17.5l2 2 3.5-4"/></svg>',
   fork: '<svg viewBox="0 0 24 24"><path d="M12 21v-7M12 14c0-5-6-4-6-10M12 14c0-5 6-4 6-10"/><path d="M3.5 6.5L6 4l2.5 2.5M15.5 6.5L18 4l2.5 2.5"/></svg>'
 };
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -5322,6 +5952,7 @@ function startDrill(kind, arg) {
   let q;
   if (kind === 'weak') q = weakList().slice(0, 10).map(x => ({ id: x.id, ply: x.ply, type: 'move' }));
   else if (kind === 'posq') q = shuffle(posqPool()).slice(0, 6).map(x => ({ id: x.id, ply: x.ply, type: 'move' }));
+  else if (kind === 'mx') q = mxPool().slice(0, 8).map(id => ({ id, type: 'mx' }));
   else if (kind === 'dev') { const pool = shuffle(devPool(arg)); pool.sort((a, b) => a.n - b.n); q = pool.slice(0, arg ? 20 : 8).map(x => ({ id: x.id, k: x.k, type: 'dev' })); }
   if (!q || !q.length) return;
   shuffle(q);
@@ -5355,6 +5986,7 @@ function startReview(early) {
 }
 function loadReviewItem() {
   const it = S.queue[S.qi];
+  if (it.type === 'mx') return mxLoad(it);
   const L = byId(it.id);
   Object.assign(S, newSession({ mode: 'review', kind: S.kind, karg: S.karg, queue: S.queue, qi: S.qi, rstats: S.rstats, line: L, item: it }));
   if (it.type === 'dev') {
@@ -5480,6 +6112,7 @@ function attempt(from, to) {
   const r = S.game.move({ from, to, promotion: 'q' });
   S.sel = null; S.targets = null;
   if (!r) { renderBoardOnly(); return; }
+  if (S.mx) return mxAttempt(r);
   const san = strip(r.san), key = strip(m.san);
   if (S.dev) { if (san === key || (S.dev.ok || []).some(k => strip(k) === san)) return onDevCorrect(r, san !== key); }
   else {
@@ -5604,16 +6237,23 @@ let DROP = false; // 끌어다 놓은 수는 제자리에서 날아오는 움직
 function kingOf(g, c) { for (const f of FILES) for (let r = 1; r <= 8; r++) { const p = g.get(f + r); if (p && p.type === 'k' && p.color === c) return f + r; } return null; }
 function renderBoardOnly() {
   const el = document.getElementById('board'); if (!el) return;
-  if (S.rv && S.rv.view) { const V = S.rv.view; drawBoard(el, V.g, { orient: S.line.side, last: V.mine, bad: [V.mine.to], arrow: V.best }); return; } // 복기: 내가 수를 두기 직전 자리
-  const viewing = S.viewPly != null && S.viewPly < S.game.history().length; if (!viewing) S.viewPly = null;
-  const G = viewing ? viewGame(S.viewPly) : S.game, vh = viewing ? G.history({ verbose: true }) : null;
-  const hp = viewing ? {} : hintParts(), orient = S.line.side, anim = S.anim, fx = S.fx, end = viewing ? null : S.fxEnd, dropped = DROP; S.anim = null; S.fx = null; if (!viewing) S.fxEnd = null;
+  const gr = !!(S.gr && S.gr.on), n = S.game.history().length; // gr: 엔진 복기 화면(늘 지난 자리를 보는 셈이에요)
+  const viewing = gr || (S.viewPly != null && S.viewPly < n); if (!viewing) S.viewPly = null;
+  const vk = gr ? (S.viewPly == null ? n : S.viewPly) : S.viewPly;
+  const G = viewing ? viewGame(vk) : S.game, vh = viewing ? G.history({ verbose: true }) : null;
+  const hp = viewing ? {} : hintParts(), orient = gr && S.gr.flip ? (S.line.side === 'w' ? 'b' : 'w') : S.line.side, anim = S.anim, fx = S.fx, end = viewing ? null : S.fxEnd, dropped = DROP; S.anim = null; S.fx = null; if (!viewing) S.fxEnd = null;
+  let grm = {};
+  if (gr && vk > 0 && S.gr.cls && S.gr.cls[vk - 1]) { // 복기: 둔 수에 등급 표시, 최선이 아니었으면 엔진 추천 수 화살표
+    const c = S.gr.cls[vk - 1], e = S.gr.ev[vk - 1], m = vh[vk - 1];
+    grm = { badge: { sq: m.to, kind: 'g-' + c } };
+    if (!/best|book|forced/.test(c) && e && e.best) grm.arrow = { from: e.best.slice(0, 2), to: e.best.slice(2, 4) };
+  }
   const showInfl = !viewing && PREF.infl && S.focus && !S.sel && !(S.fb && S.fb.kind === 'bad');
   const chk = G.in_check() ? kingOf(G, G.turn()) : null, mated = chk && G.in_checkmate() ? chk : null;
-  drawBoard(el, G, viewing ? { orient, last: vh[vh.length - 1] || null, check: chk, mated, fresh: !!anim, land: anim ? [anim[0].to] : null } : { orient, last: S.last, sel: S.sel, targets: S.targets, hint: hp.hint, near: hp.near, bad: S.bad, arrow: hp.arrow || S.arrow,
+  drawBoard(el, G, viewing ? Object.assign({ orient, last: vh[vh.length - 1] || null, check: chk, mated, fresh: !!anim, land: anim ? [anim[0].to] : null }, grm) : { orient, last: S.last, sel: S.sel, targets: S.targets, hint: hp.hint, near: hp.near, bad: S.bad, arrow: hp.arrow || S.arrow,
     infl: showInfl ? influence(S.game, S.focus) : null, fresh: !!anim, land: anim && !dropped ? [anim[0].to] : null, check: chk, mated,
     badge: S.fb && S.last && S.last.to && !S.quiz && (S.fb.kind === 'ok' || ((S.fb.kind === 'bad' || S.fb.kind === 'alt') && !S.fb.next)) ? { sq: S.last.to, kind: S.fb.kind } : null });
-  el.classList.toggle('viewing', viewing);
+  el.classList.toggle('viewing', viewing && !gr);
   const size = el.clientWidth / 8, at = sq => { const p = sqXY(sq, orient); return { x: p.x * size, y: p.y * size }; };
   let land = 0;
   if (anim) {
@@ -5659,6 +6299,7 @@ function bindBoard() {
   wrap.onpointerdown = e => {
     const sq = sqAt(e.clientX, e.clientY); if (!sq) return;
     endDrag();
+    if (S && S.gr && S.gr.on) return; // 복기 화면에서는 판을 눌러도 아무 일 없어요
     if (S && S.viewPly != null) { viewStep(S.game.history().length); return; } // 지난 수를 보던 중이면 지금 자리로
     if (S && S.pause) { contOpp(); return; }
     let from = null;
@@ -5691,6 +6332,388 @@ function bindBoard() {
     if (sq && sq !== from && S.sel === from && S.targets && S.targets.includes(sq)) { DROP = true; attempt(from, sq); DROP = false; }
   };
   wrap.onpointercancel = endDrag;
+}
+
+/* ---------- 엔진 복기(체스닷컴의 게임 리뷰처럼): 끝난 판의 수를 하나하나 엔진이 평가해요 ----------
+   build.js가 app.js 안의 표시 자리에 이 파일을 끼워 넣어요(app.js와 같은 함수 안에서 돌아가요).
+   S.gr = 복기 상태. 봇 대국이 끝나면 뒤에서 미리 분석을 시작하고(grPrep), 「복기」를 누르면 복기 화면으로 바뀌어요(grShow).
+   실전 기보·지난 봇 대국은 grOpen()이 복기만 하는 화면(mode 'gr')을 따로 열어요.
+   분석이 끝나면 내 실수·큰 실수 자리를 「내 실수 다시 풀기」 문제(P.mx)로 담아요. 문제는 복습 일정(STEPS)을 따라 다시 나와요. */
+const GR_DEPTH = 10, GR_KEY = 'opening-drill-gr';
+const GRC = { // 수 평가 등급: 이름, 표시 기호
+  book: { t: '책', s: '' }, best: { t: '최선', s: '★' }, good: { t: '좋은 수', s: '✓' }, forced: { t: '유일한 수', s: '□' },
+  inacc: { t: '부정확', s: '?!' }, mist: { t: '실수', s: '?' }, blun: { t: '큰 실수', s: '??' }
+};
+const GR_ORDER = ['best', 'good', 'book', 'inacc', 'mist', 'blun'];
+const GR_BOOK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h4.2c.8 0 1.5.6 1.8 1.3.3-.7 1-1.3 1.8-1.3H14v9H9.8c-.8 0-1.5.5-1.8 1.2-.3-.7-1-1.2-1.8-1.2H2z" fill="currentColor"/></svg>';
+const GRIC = {
+  prev: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>',
+  mist: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6"/><path d="M12 16.9v.1"/>',
+  flip: '<path d="M7 4v16M7 20l-3-3M7 20l3-3"/><path d="M17 20V4M17 4l-3 3M17 4l3 3"/>'
+};
+const grIcon = c => c === 'book' ? GR_BOOK : GRC[c].s;
+const oppC = c => c === 'w' ? 'b' : 'w';
+// 백 기준 센티폰 → 백이 이길 가능성(0~100). 리체스의 공식이에요. 메이트는 0 또는 100.
+const wpOf = v => v > 9000 ? 100 : v < -9000 ? 0 : 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000, v)))) - 1);
+const fmtAcc = a => a == null ? '–' : a.toFixed(1);
+
+// 오프닝 책: 모든 오프닝 수순(중반 계획 제외)에 나오는 자리, 그 자리에서 책이 두는 다음 수
+let BOOKPOS = null;
+function bookPos() {
+  if (BOOKPOS) return BOOKPOS;
+  const at = new Map(), next = new Map(), rank = L => (L.group === 'trap' ? 1000 : 0) + (L.variation ? 500 : 0) + L.base.length;
+  for (const L of LINES) {
+    const g = new Chess();
+    for (const m of L.base) {
+      const k0 = posKey(g);
+      if (!next.has(k0)) next.set(k0, new Map());
+      if (!next.get(k0).has(strip(m.san))) next.get(k0).set(strip(m.san), L.title);
+      if (!g.move(m.san)) break;
+      const k = posKey(g), o = at.get(k);
+      if (!o || rank(L) < o.r) at.set(k, { t: L.title, r: rank(L) });
+    }
+  }
+  return (BOOKPOS = { at, next });
+}
+// 첫 i수를 둔 자리에서 UCI 수들을 이어 둔 SAN 목록
+function grSans(G, i, ucis) {
+  const g = new Chess(), out = [];
+  for (let j = 0; j < i; j++) g.move(G.sans[j]);
+  for (const u of ucis) { const r = g.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || 'q' }); if (!r) break; out.push(r.san); }
+  return out;
+}
+function grPv(G, i, ucis) { // 번호 붙인 수순 글자: 5...Na5 6.Bb5+ c6
+  return grSans(G, i, ucis).map((s, j) => { const p = i + j; return p % 2 === 0 ? (p / 2 + 1) + '.' + s : (j === 0 ? Math.floor(p / 2) + 1 + '...' : '') + s; }).join(' ');
+}
+function grNew(o) {
+  const g = new Chess(), uci = [], sans = [];
+  for (const s of o.sans) { const r = g.move(s); if (!r) break; uci.push(r.from + r.to + (r.promotion || '')); sans.push(r.san); }
+  return { on: false, sans, uci, n: uci.length, side: o.side, opp: o.opp, oppShort: o.oppShort || o.opp, src: o.src, key: o.key || null, ev: [], run: false, done: false, err: '', flip: false };
+}
+// 봇 대국이 끝나면 미리 분석해 둬요(누르면 바로 볼 수 있게)
+function grPrep() {
+  if (!S || S.gr || S.game.history().length < 6) return;
+  const bot = S.bot || { rating: PREF.botR };
+  S.gr = grNew({ sans: S.game.history(), side: S.line.side, opp: S.free ? botNameOf(bot) + ' · ' + botTag(bot) : '엔진', oppShort: S.free ? botNameOf(bot) : '엔진', src: S.free ? 'bot' : 'spar', key: S.sp.recKey });
+  grRun(S.gr);
+}
+function grShow() {
+  if (!S.gr) { grPrep(); if (!S.gr) return; }
+  S.gr.on = true; S.viewPly = 0; S.optsOpen = false; S.sel = null; S.targets = null;
+  window.scrollTo(0, 0); render();
+  if (!S.gr.done && !S.gr.run) grRun(S.gr);
+}
+function grOpen(o) { // 실전 기보, 지난 봇 대국: 복기만 하는 화면
+  const G = grNew(o); if (G.n < 2) return;
+  S = newSession({ mode: 'gr', line: { id: null, title: o.opp, side: o.side, moves: [], base: [] }, gr: G, grBack: o.back, grBackLabel: o.backLabel });
+  for (const s of G.sans) S.last = S.game.move(s);
+  G.on = true; S.viewPly = 0; view = 'play'; window.scrollTo(0, 0); render();
+  grRun(G);
+}
+function grClose() {
+  if (S.mode === 'gr') return S.grBack ? S.grBack() : go('start');
+  S.gr.on = false; S.viewPly = null; render();
+}
+// 분석: 자리마다 엔진 평가(깊이 10). 앞에서 본 판은 저장해 둔 결과를 써요.
+function grCacheGet(G) {
+  try {
+    const o = JSON.parse(localStorage.getItem(GR_KEY) || '{}')[G.sans.join(' ')];
+    if (!o || o.d !== GR_DEPTH || o.ev.length !== G.n + 1) return false;
+    G.ev = o.ev.map(x => ({ v: x[0], best: x[1] || null, pv: x[2] ? x[2].split(' ') : [] })); G.deep = o.deep || null;
+    return true;
+  } catch (e) { return false; }
+}
+function grCachePut(G) {
+  try {
+    const all = JSON.parse(localStorage.getItem(GR_KEY) || '{}');
+    all[G.sans.join(' ')] = { d: GR_DEPTH, t: Date.now(), ev: G.ev.map(e => [e.v, e.best || '', (e.pv || []).join(' ')]), deep: G.deep || null };
+    Object.keys(all).sort((a, b) => all[b].t - all[a].t).slice(15).forEach(k => delete all[k]);
+    localStorage.setItem(GR_KEY, JSON.stringify(all));
+  } catch (e) {}
+}
+async function grRun(G) {
+  if (G.run || G.done) return;
+  G.run = true; G.err = '';
+  const alive = () => S && S.gr === G;
+  try {
+    if (!G.ev.length && grCacheGet(G)) {}
+    for (let k = G.ev.length; k <= G.n; k++) {
+      const o = await SF.go(G.uci.slice(0, k), { depth: GR_DEPTH });
+      if (!alive()) { G.run = false; return; }
+      G.ev.push({ v: evNum(o, k % 2 === 0 ? 'w' : 'b'), best: o.best, pv: (o.pv || []).slice(0, 5) });
+      if (k % 6 === 5) { grClassify(G); grPaint(G); } else grPaintProg(G);
+    }
+    grClassify(G);
+    if (!G.deep) { G.deep = {}; if (!(await grDeep(G, alive))) { G.run = false; return; } }
+    grCachePut(G);
+    G.done = true;
+    if (G.key && P.bg && P.bg[G.key]) { P.bg[G.key].acc = G.acc[G.side]; save(); }
+    G.mxN = mxAdd(G);
+  } catch (e) { G.err = engErr(e); }
+  G.run = false;
+  if (alive() && view === 'play') render();
+}
+// 내 실수·큰 실수 자리만 더 깊게(깊이 12, 후보 3개) 봐서, 문제로 낼 때 정답으로 칠 수를 정해요
+async function grDeep(G, alive) {
+  for (let i = 0; i < G.n; i++) {
+    const c = G.cls[i];
+    if ((i % 2 === 0 ? 'w' : 'b') !== G.side || (c !== 'mist' && c !== 'blun')) continue;
+    const mw = v => G.side === 'w' ? wpOf(v) : 100 - wpOf(v);
+    if (mw(G.ev[i].v) < 12) continue; // 이미 거의 진 자리의 실수는 문제로 내지 않아요
+    const o = await SF.go(G.uci.slice(0, i), { depth: 12, multipv: 3 });
+    if (!alive()) return false;
+    const M = o.multi.filter(x => x && x.move), w = x => mw(evNum(x, G.side));
+    if (!M.length || M[0].move === G.uci[i]) continue;
+    const top = w(M[0]), ok = M.filter(x => w(x) >= top - 3 && x.move !== G.uci[i]).map(x => x.move);
+    G.ev[i].best = M[0].move; G.ev[i].pv = (o.pv || []).slice(0, 5);
+    G.deep[i] = { ok };
+  }
+  return true;
+}
+// 등급 매기기: 둔 수 때문에 내가 이길 가능성이 얼마나 줄었는지(%p)로 정해요
+function grClassify(G) {
+  const B = bookPos(), h = new Chess(), cls = [], acc = { w: [], b: [] }, cnt = { w: {}, b: {} };
+  let book = true, bookN = 0, opening = '';
+  for (let i = 0; i < G.n && G.ev[i + 1]; i++) {
+    const mover = i % 2 === 0 ? 'w' : 'b', legal = h.moves().length;
+    h.move(G.sans[i]);
+    const a = wpOf(G.ev[i].v), z = wpOf(G.ev[i + 1].v), d = Math.max(0, mover === 'w' ? a - z : z - a), bk = book && B.at.get(posKey(h));
+    let c;
+    if (bk) { c = 'book'; bookN = i + 1; opening = bk.t; }
+    else {
+      book = false;
+      c = legal === 1 ? 'forced' : G.uci[i] === G.ev[i].best || d < 1 ? 'best' : d < 5 ? 'good' : d < 10 ? 'inacc' : d < 20 ? 'mist' : 'blun';
+    }
+    cls.push(c);
+    acc[mover].push(Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * d) - 3.1669)));
+    const cc = c === 'forced' ? 'best' : c; cnt[mover][cc] = (cnt[mover][cc] || 0) + 1;
+  }
+  const mean = a => { if (!a.length) return null; const m = a.reduce((x, y) => x + y, 0) / a.length, hm = a.length / a.reduce((x, y) => x + 1 / Math.max(y, 10), 0); return Math.round((m + hm) / 2 * 10) / 10; };
+  Object.assign(G, { cls, cnt, bookN, opening, acc: { w: mean(acc.w), b: mean(acc.b) } });
+}
+// 한 수에 대한 해설: 본문과, 추천 수·엔진 수순 한 줄
+function grSay(G, i) {
+  const c = G.cls[i], mine = (i % 2 === 0 ? 'w' : 'b') === G.side, e = G.ev[i], f = G.ev[i + 1];
+  const best = e && e.best ? grSans(G, i, [e.best])[0] : '', rf = f && f.best ? grSans(G, i + 1, [f.best])[0] : '';
+  const prevBad = i > 0 && /mist|blun/.test(G.cls[i - 1] || '');
+  let t;
+  if (c === 'book') t = '배운 오프닝 수순에 있는 수예요.' + (i === G.bookN - 1 && G.opening ? ' 여기까지 「' + G.opening + '」 수순이에요.' : '');
+  else if (c === 'forced') t = '둘 수 있는 수가 이것 하나뿐이었어요.';
+  else if (c === 'best') t = prevBad ? (mine ? '상대의 실수를 놓치지 않은 최선의 수예요!' : '실수를 정확하게 응징한 수예요.') : (mine ? '엔진이 고른 최선의 수예요.' : '최선의 수예요.');
+  else if (c === 'good') t = '좋은 수예요. 엔진이 고른 수와 거의 차이가 없어요.';
+  else if (c === 'inacc') t = '조금 아쉬운 수예요. 더 나은 수가 있었어요.';
+  else t = (c === 'blun' ? '큰 실수예요.' : '실수예요.') + (prevBad ? ' 상대의 실수를 이용할 기회였는데 놓쳤어요.' : '') + (rf ? ' 이 수 뒤에 상대의 좋은 대응은 ' + rf + '예요.' : '');
+  if (i === G.bookN && i > 0 && c !== 'book') {
+    const g = new Chess(); for (let j = 0; j < i; j++) g.move(G.sans[j]);
+    const nx = bookPos().next.get(posKey(g)), alt = nx ? [...nx].slice(0, 2).map(x => x[0] + '(' + x[1] + ')').join(', ') : '';
+    t = '여기서 배운 수순을 벗어났어요.' + (mine && alt ? ' 책의 수는 ' + alt + '예요.' : '') + ' ' + t;
+  }
+  let sub = '';
+  if (!/book|forced/.test(c) && !(c === 'best' && G.uci[i] === (e && e.best))) sub = (best ? '추천 <b>' + esc(best) + '</b>' : '') + (e && e.pv && e.pv.length > 1 ? '<span>' + esc(grPv(G, i, e.pv)) + '</span>' : '');
+  return { t, sub };
+}
+const grK = () => S.viewPly == null ? S.gr.n : Math.min(S.gr.n, S.viewPly);
+function grProgHtml(G) {
+  return '<div class="grprog"><span>엔진이 판을 다시 보는 중 <b id="grProgN">' + G.ev.length + ' / ' + (G.n + 1) + '</b></span><span class="track"><i id="grProgBar" style="width:' + Math.round(G.ev.length / (G.n + 1) * 100) + '%"></i></span></div>';
+}
+function grTopHtml(k) {
+  const G = S.gr, s = G.side === 'w' ? 1 : -1;
+  if (G.err) return '<div class="grc"><p class="grsay">' + esc(G.err) + '</p></div>';
+  if (k === 0) {
+    if (!G.done) return '<div class="grc sum">' + grProgHtml(G) + '<p class="grsay">분석이 끝나기 전에도 ▶로 한 수씩 볼 수 있어요.</p></div>';
+    const m = G.cnt[G.side], bad = (m.mist || 0) + (m.blun || 0);
+    return '<div class="grc sum"><div class="gracc"><div><b>' + fmtAcc(G.acc[G.side]) + '</b><span>내 정확도</span></div><div><b>' + fmtAcc(G.acc[oppC(G.side)]) + '</b><span>' + esc(G.oppShort) + '</span></div></div>' +
+      '<p class="grsay">' + (G.opening ? '「' + esc(G.opening) + '」 ' + Math.ceil(G.bookN / 2) + '수째까지 책대로 뒀어요. ' : '') + (bad ? '내 실수 ' + bad + '곳을 짚어 볼게요. ' : '큰 실수 없이 잘 뒀어요. ') + '▶를 눌러 한 수씩 보세요.</p></div>';
+  }
+  const i = k - 1, c = G.cls && G.cls[i], mine = (i % 2 === 0 ? 'w' : 'b') === G.side, f = G.ev[k];
+  const say = c ? grSay(G, i) : null;
+  return '<div class="grc"><div class="grh">' + (c ? '<span class="gbadge g-' + c + '">' + grIcon(c) + '</span>' : '<span class="gbadge wait">…</span>') +
+    '<b class="mono">' + esc(numLabel(i, G.sans[i])) + '</b>' + (c ? '<span class="gcl g-' + c + '">' + GRC[c].t + '</span>' : '') +
+    '<span class="gwho">' + (mine ? '내 수' : esc(G.oppShort)) + '</span>' + (f ? '<span class="gev">' + evText(f.v * s) + '</span>' : '') + '</div>' +
+    '<p class="grsay">' + (say ? esc(say.t) : '엔진이 아직 이 수를 보는 중이에요.') + '</p>' + (say && say.sub ? '<p class="grsub">' + say.sub + '</p>' : '') + (G.run ? grProgHtml(G) : '') + '</div>';
+}
+// 평가 그래프: 내 쪽이 아래에서 차오르는 면적(내가 이길 가능성). 실수 자리에 점, 지금 보는 자리에 세로줄.
+function grGraphHtml() {
+  const G = S.gr, W = Math.max(1, G.n), mw = v => G.side === 'w' ? wpOf(v) : 100 - wpOf(v);
+  if (G.ev.length < 2) return '<div class="grgraph" id="grGraph"></div>';
+  let d = 'M0,100'; G.ev.forEach((e, i) => { d += ' L' + i + ',' + (100 - mw(e.v)).toFixed(1); }); d += ' L' + (G.ev.length - 1) + ',100 Z';
+  const dots = (G.cls || []).map((c, i) => /mist|blun|inacc/.test(c) && G.ev[i + 1] ? '<i class="gdot g-' + c + ((i % 2 === 0 ? 'w' : 'b') === G.side ? ' me' : '') + '" style="left:' + ((i + 1) / W * 100).toFixed(2) + '%;top:' + (100 - mw(G.ev[i + 1].v)).toFixed(1) + '%"></i>' : '').join('');
+  return '<div class="grgraph ' + G.side + '" id="grGraph" role="img" aria-label="평가 그래프. 누르면 그 수로 가요"><svg viewBox="0 0 ' + W + ' 100" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '"/><line x1="0" y1="50" x2="' + W + '" y2="50"/></svg>' + dots + '<i class="gcur" id="grCur"></i></div>';
+}
+function grSideHtml() {
+  const G = S.gr;
+  if (!G.done) return '<p class="grnote">' + (G.err ? esc(G.err) : '분석이 끝나면 정확도와 수마다 평가가 나와요. 내 실수는 「내 실수 다시 풀기」 문제로 담아 둬요.') + '</p>';
+  const me = G.side, op = oppC(me), row = c => '<tr><td><span class="gbadge sm g-' + c + '">' + grIcon(c) + '</span>' + GRC[c].t + '</td><td>' + (G.cnt[me][c] || 0) + '</td><td>' + (G.cnt[op][c] || 0) + '</td></tr>';
+  let h = '<div class="grsum"><table class="grt"><thead><tr><th></th><th>나</th><th>' + esc(G.oppShort) + '</th></tr></thead><tbody><tr><td>정확도</td><td><b>' + fmtAcc(G.acc[me]) + '</b></td><td><b>' + fmtAcc(G.acc[op]) + '</b></td></tr>' + GR_ORDER.map(row).join('') + '</tbody></table></div>';
+  const keys = G.cls.map((c, i) => ({ c, i, mine: (i % 2 === 0 ? 'w' : 'b') === me })).filter(x => x.mine ? /inacc|mist|blun/.test(x.c) : x.c === 'blun');
+  const s = me === 'w' ? 1 : -1;
+  if (keys.length) h += '<div class="grkeys"><b>주요 장면</b>' + keys.map(x => '<button type="button" class="grk" data-grk="' + (x.i + 1) + '"><span class="gbadge sm g-' + x.c + '">' + grIcon(x.c) + '</span><b class="mono">' + esc(numLabel(x.i, G.sans[x.i])) + '</b><span>' + (x.mine ? '' : esc(G.oppShort) + '의 ') + GRC[x.c].t + ' · ' + evText(G.ev[x.i].v * s) + ' → ' + evText(G.ev[x.i + 1].v * s) + '</span></button>').join('') + '</div>';
+  if (G.mxN) h += '<p class="grnote">내 실수 ' + G.mxN + '곳을 「내 실수 다시 풀기」 문제로 담았어요. 내일부터 오늘의 복습에 섞여 나와요.</p>';
+  return h;
+}
+function renderGR() {
+  const G = S.gr;
+  let st = '';
+  G.sans.forEach((san, i) => {
+    if (i % 2 === 0) st += '<span class="no">' + (i / 2 + 1) + '.</span>';
+    const c = G.cls && G.cls[i], sym = c && /inacc|mist|blun/.test(c) ? GRC[c].s : '';
+    st += '<span class="mv' + (((i % 2 === 0) ? 'w' : 'b') === G.side ? ' mine' : '') + (c ? ' gc-' + c : '') + '" data-k="' + i + '">' + esc(san) + (sym ? '<i class="gs">' + sym + '</i>' : '') + '</span>';
+  });
+  const ib = (id, ic, t, cls) => '<button class="btn ib' + (cls ? ' ' + cls : '') + '" id="' + id + '" type="button"><svg viewBox="0 0 24 24" aria-hidden="true">' + ic + '</svg><span>' + t + '</span></button>';
+  const back = S.mode === 'gr' ? (S.grBackLabel || '나가기') : '대국 결과로';
+  $app.innerHTML = '<div class="play-wrap grw"><div class="mhead"><button class="mback" id="mback" type="button" aria-label="뒤로">←</button><b>복기 · ' + esc(G.opp) + '</b><span class="stamp">복기</span></div>' +
+    '<button class="back" id="back" type="button">← ' + esc(back) + '</button>' +
+    '<div class="play"><div class="boardcol"><div class="grtop" id="grTop" aria-live="polite">' + grTopHtml(grK()) + '</div>' + grGraphHtml() +
+    diagramHtml('board', G.flip ? oppC(G.side) : G.side, false) + navWrap('<div class="strip" id="strip" aria-label="기보">' + st + '</div>') + '</div>' +
+    '<div class="sheetcol">' + grSideHtml() + '<div class="controls bar grbar">' + ib('grPrev', GRIC.prev, '이전') + ib('grNext', GRIC.next, '다음', 'big') + ib('grMist', GRIC.mist, '내 실수') + ib('grFlip', GRIC.flip, '판 뒤집기') + '</div></div></div></div>';
+  renderBoardOnly();
+  const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
+  on('mback', grClose); on('back', grClose);
+  on('grPrev', () => viewStep(grK() - 1)); on('grNext', () => viewStep(grK() + 1));
+  on('grMist', grNextMist);
+  on('grFlip', () => { G.flip = !G.flip; render(); });
+  grBindGraph();
+  $app.querySelectorAll('[data-grk]').forEach(b => b.onclick = () => grJump(+b.dataset.grk));
+}
+function grJump(k) { // 멀리 건너뛸 때(움직임 없이 그 자리로)
+  S.viewPly = k >= S.gr.n ? null : Math.max(0, k); renderBoardOnly(); navSync();
+}
+function grNextMist() { // 지금 자리 뒤의 내 부정확·실수·큰 실수로(끝이면 처음부터 다시)
+  const G = S.gr; if (!G.cls) return;
+  const list = G.cls.map((c, i) => (i % 2 === 0 ? 'w' : 'b') === G.side && /inacc|mist|blun/.test(c) ? i + 1 : 0).filter(Boolean);
+  if (!list.length) { const t = document.querySelector('#grTop .grsay'); if (t) t.textContent = '내 수에는 부정확한 수가 없어요. 잘 뒀어요!'; return; }
+  const k = grK(), nx = list.find(x => x > k) || list[0];
+  if (nx === k + 1) viewStep(nx); else grJump(nx);
+}
+function grBindGraph() {
+  const el = document.getElementById('grGraph'); if (!el) return;
+  el.onclick = e => { const r = el.getBoundingClientRect(); grJump(Math.round((e.clientX - r.left) / r.width * Math.max(1, S.gr.n))); };
+}
+// 지금 보는 수에 맞춰 위 해설, 그래프 세로줄, 기보 표시, 버튼 상태를 맞춰요(navSync가 불러요)
+function grSync() {
+  const G = S.gr, k = grK();
+  const t = document.getElementById('grTop'); if (t) t.innerHTML = grTopHtml(k);
+  const c = document.getElementById('grCur'); if (c) c.style.left = (k / Math.max(1, G.n) * 100) + '%';
+  const st = document.getElementById('strip');
+  if (st) {
+    st.querySelectorAll('.mv.view').forEach(e => e.classList.remove('view'));
+    const e = k > 0 && st.querySelector('[data-k="' + (k - 1) + '"]');
+    if (e) { e.classList.add('view'); st.scrollLeft = e.offsetLeft - st.clientWidth / 2; } else st.scrollLeft = 0;
+  }
+  const p = document.getElementById('grPrev'), x = document.getElementById('grNext');
+  if (p) p.disabled = k <= 0; if (x) x.disabled = k >= G.n;
+  $app.querySelectorAll('[data-grk]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.grk === k));
+}
+// 분석 중: 화면 전체를 다시 그리지 않고 진행 표시·등급만 바꿔요
+function grPaintProg(G) {
+  if (!S || S.gr !== G || view !== 'play') return;
+  const n = document.getElementById('grProgN'), b = document.getElementById('grProgBar'), c = document.getElementById('grCardTxt');
+  if (n) n.textContent = G.ev.length + ' / ' + (G.n + 1);
+  if (b) b.style.width = Math.round(G.ev.length / (G.n + 1) * 100) + '%';
+  if (c) c.innerHTML = grCardTxt();
+}
+function grPaint(G) {
+  if (!S || S.gr !== G || view !== 'play') return;
+  grPaintProg(G);
+  if (!G.on) return;
+  const gr = document.getElementById('grGraph'); if (gr) { gr.outerHTML = grGraphHtml(); grBindGraph(); }
+  const st = document.getElementById('strip');
+  if (st) st.querySelectorAll('[data-k]').forEach(e => { const i = +e.dataset.k, c = G.cls[i]; if (!c) return; e.className = e.className.replace(/ ?gc-\w+/g, '') + ' gc-' + c; if (/inacc|mist|blun/.test(c) && !e.querySelector('.gs')) e.insertAdjacentHTML('beforeend', '<i class="gs">' + GRC[c].s + '</i>'); });
+  grSync();
+}
+// 대국이 끝난 화면의 복기 카드
+function grCardTxt() {
+  const G = S.gr;
+  if (!G) return '';
+  if (G.err) return esc(G.err);
+  if (!G.done) return '엔진이 판을 다시 보는 중… ' + G.ev.length + ' / ' + (G.n + 1);
+  const m = G.cnt[G.side];
+  return '내 정확도 <b>' + fmtAcc(G.acc[G.side]) + '</b> · 부정확 ' + (m.inacc || 0) + ' · 실수 ' + (m.mist || 0) + ' · 큰 실수 ' + (m.blun || 0) + '<br>「복기」를 누르면 한 수씩 평가를 보여 줘요.';
+}
+function grCardHtml() {
+  if (!S.gr) return '';
+  return '<div class="rvbox grcard"><b>엔진 복기</b><p class="rvsay" id="grCardTxt">' + grCardTxt() + '</p></div>';
+}
+
+/* ---------- 내 실수 다시 풀기: 복기에서 찾은 내 실수 자리를 문제로 ----------
+   P.mx[자리 키] = { m: 그 자리까지 수순(SAN, 띄어쓰기), side, bad: 그때 둔 수, best: 엔진 첫 추천(SAN), ok: 정답으로 치는 수(UCI),
+                    pv: 엔진 수순(UCI), rf: 내 실수 뒤 상대의 좋은 대응(SAN), a/z: 그때 평가(내 기준, 둔 수 전/후), src, t, due, iv, n } */
+function mxAdd(G) {
+  if (PREF.mx === false || !G.deep) return 0;
+  P.mx = P.mx || {};
+  let n = 0;
+  const s = G.side === 'w' ? 1 : -1;
+  for (const k in G.deep) {
+    const i = +k, g = new Chess(); for (let j = 0; j < i; j++) g.move(G.sans[j]);
+    const id = posKey(g), old = P.mx[id], D = G.deep[k];
+    P.mx[id] = { m: G.sans.slice(0, i).join(' '), side: G.side, bad: G.sans[i], best: grSans(G, i, [G.ev[i].best])[0], ok: D.ok, pv: G.ev[i].pv.slice(0, 5),
+      rf: G.ev[i + 1].best ? grSans(G, i + 1, [G.ev[i + 1].best])[0] : '', a: Math.round(G.ev[i].v * s), z: Math.round(G.ev[i + 1].v * s),
+      src: G.src, t: Date.now(), due: today() + 1, iv: 0, n: old ? old.n || 0 : 0 };
+    if (!old) n++;
+  }
+  const ids = Object.keys(P.mx);
+  if (ids.length > 120) ids.sort((a, b) => (P.mx[b].iv >= 70) - (P.mx[a].iv >= 70) || P.mx[a].t - P.mx[b].t).slice(0, ids.length - 120).forEach(id => delete P.mx[id]);
+  save(); homeQueue = null;
+  return n;
+}
+const mxIds = () => Object.keys(P.mx || {});
+function mxDue() { if (PREF.mx === false) return []; const t = today(); return mxIds().filter(id => P.mx[id].due <= t); }
+function mxSched(id, ok) {
+  const C = P.mx[id], t = today(); if (!C) return 0;
+  if (!ok) { C.iv = 0; C.due = t; }
+  else if (C.due <= t) { C.iv = STEPS.find(x => x > C.iv) || STEPS[STEPS.length - 1]; C.due = t + C.iv; C.n = (C.n || 0) + 1; }
+  save(); homeQueue = null;
+  return C.due - t;
+}
+function mxPool() { return mxIds().sort((a, b) => P.mx[a].due - P.mx[b].due || P.mx[a].iv - P.mx[b].iv); }
+function mxLoad(it) {
+  const C = P.mx && P.mx[it.id];
+  if (!C) { // 지워진 문제는 건너뛰어요
+    S.queue.splice(S.qi, 1); S.rstats.total = Math.max(0, S.rstats.total - 1);
+    if (S.qi >= S.queue.length) { homeQueue = null; return render(); }
+    return loadReviewItem();
+  }
+  const sans = C.m ? C.m.split(' ') : [], line = { id: null, title: KIND.mx, side: C.side, moves: sans.map(s => ({ san: s })).concat([{ san: C.best, note: '' }]), after: '' };
+  line.base = line.moves;
+  Object.assign(S, newSession({ mode: 'review', kind: S.kind, karg: S.karg, queue: S.queue, qi: S.qi, rstats: S.rstats, line, item: it, mx: C, mxId: it.id }));
+  for (const s of sans) S.last = S.game.move(s);
+  S.ply = sans.length; S.focus = S.last ? S.last.to : null;
+  S.coach = { who: KIND.mx + ' · ' + (C.src === 'pgn' ? '실전 기보' : '봇 대국') + ' · ' + (Math.floor(S.ply / 2) + 1) + '수째, ' + (C.side === 'w' ? '백' : '흑') + ' 차례',
+    ask: '그때는 ' + C.bad + '를 둬서 평가가 ' + evText(C.a) + '에서 ' + evText(C.z) + '로 떨어졌어요. 더 좋은 수는?' };
+  S.waiting = true; render(); window.scrollTo(0, 0);
+}
+function mxPvText(C) {
+  if (!C.pv || C.pv.length < 2) return '';
+  const G = { sans: C.m ? C.m.split(' ') : [] };
+  return grPv(G, G.sans.length, C.pv);
+}
+function mxAttempt(r) {
+  const C = S.mx, u = r.from + r.to, clean = S.firstTry && !S.usedHint;
+  if (C.ok.some(x => x.slice(0, 4) === u)) {
+    S.last = r; movedInfo(r); S.arrow = null; S.waiting = false; S.bad = null; S.hintStep = 0; mvSnd(r); bump();
+    const days = mxSched(S.mxId, clean); if (clean) S.rstats.right++;
+    const pv = mxPvText(C);
+    S.fb = { kind: 'ok', head: (clean ? '정답 · ' : '맞아요 · ') + r.san, msg: (strip(r.san) === strip(C.best) ? '엔진이 고른 최선의 수예요.' : '이것도 좋은 수예요. 엔진의 첫 추천은 ' + C.best + '예요.') + (pv ? ' 엔진이 본 수순: ' + pv : ''),
+      tags: ['내 실수'], sched: clean ? '다음 복습 · ' + dayLabel(days) : '다음 복습 · 오늘 한 번 더', next: true };
+    return render();
+  }
+  S.last = { from: r.from, to: r.to }; S.anim = [{ from: r.from, to: r.to }]; S.focus = null; S.bad = [r.to]; mvSnd(r);
+  const same = strip(r.san) === strip(C.bad);
+  S.fb = { kind: 'bad', head: (same ? '그때 둔 수예요 · ' : '아쉬워요 · ') + r.san,
+    msg: same ? (C.rf ? '이 수를 두면 상대가 ' + C.rf + '로 받아서 ' : '이 수를 두면 ') + '평가가 ' + evText(C.a) + '에서 ' + evText(C.z) + '로 떨어져요. 다른 수를 찾아보세요.' : '엔진이 추천하는 수와 달라요. 상대가 노리는 것과 내 기물이 할 일을 다시 살펴보세요.' };
+  S.game.undo(); const hs = Math.min(3, S.hintStep + 1); S.fb.hintStep = hs; S.fb.hintText = hintText(hs); S.game.move({ from: r.from, to: r.to, promotion: 'q' });
+  if (S.firstTry) mxSched(S.mxId, false);
+  S.firstTry = false;
+  engCompare(r, C.best, true);
+  render();
+}
+function mxSkip() {
+  const C = S.mx; mxSched(S.mxId, false);
+  const r = S.game.move(C.best); if (!r) return;
+  S.last = r; movedInfo(r); S.waiting = false;
+  const pv = mxPvText(C);
+  S.fb = { kind: 'alt', head: '정답 · ' + C.best, msg: '엔진이 고른 수예요.' + (pv ? ' 엔진이 본 수순: ' + pv : '') + ' 오늘 한 번 더 나와요.', next: true };
+  render();
 }
 
 // 시험용: 주소 끝에 ?debug 를 붙였을 때만 상태를 들여다볼 수 있게 해요
