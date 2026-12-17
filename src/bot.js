@@ -25,6 +25,15 @@ var BOT = (function () {
 
   function sfLevel(elo) { var e = (elo - 1320) / (3190 - 1320); return Math.max(0, Math.min(19, ((37.2473 * e - 40.8525) * e + 22.2943) * e - 0.311438)); }
   function sc(x) { return x.mate != null ? (x.mate > 0 ? 1 : -1) * (10000 - Math.abs(x.mate)) : (x.cp || 0); }
+  // 단계 사이의 레이팅(실력 맞춤 봇)은 이웃한 두 단계를 이어 써요: T는 로그 값으로, u는 그대로 나눠요.
+  // 400보다 낮으면 400–600 사이의 기울기를 그대로 이어서 더 약하게(가장 낮은 200까지), 2200보다 높으면 2200으로 둬요.
+  function weakAt(r) {
+    if (WEAK[r]) return WEAK[r];
+    var x = Math.max(200, Math.min(RATINGS[RATINGS.length - 1], r)), lo = RATINGS[0], hi = RATINGS[1];
+    for (var i = 0; i < RATINGS.length - 1; i++) if (x >= RATINGS[i] && x <= RATINGS[i + 1]) { lo = RATINGS[i]; hi = RATINGS[i + 1]; break; }
+    var t = (x - lo) / (hi - lo), a = WEAK[lo], b = WEAK[hi];
+    return { T: Math.exp(Math.log(a.T) + (Math.log(b.T) - Math.log(a.T)) * t), u: Math.min(.6, a.u + (b.u - a.u) * t) };
+  }
   function label(r) { return r === MAX ? '최강' : String(r); }
 
   /* ---- 성향 ----
@@ -164,7 +173,7 @@ var BOT = (function () {
     var P = o.persona && PERSONAS[o.persona], r = o.rating, m;
     if (o.sf) m = await eloMove(go, uci, g, o.sf, null, rnd); // 보정 도구 전용
     else if (r === MAX) m = await fullMove(go, uci, g);
-    else m = await weakMove(go, uci, g, o.weak || WEAK[r] || WEAK[1200], P ? P.style : null, rnd);
+    else m = await weakMove(go, uci, g, o.weak || weakAt(r), P ? P.style : null, rnd);
     return m ? { mv: m, src: 'engine' } : null;
   }
 
@@ -181,5 +190,5 @@ var BOT = (function () {
     return { r: Math.round(bestR / 10) * 10, n: gs.length };
   }
 
-  return { RATINGS: RATINGS, MAX: MAX, WEAK: WEAK, PERSONAS: PERSONAS, choose: choose, weakMove: weakMove, eloMove: eloMove, sfLevel: sfLevel, label: label, estimate: estimate, styleOf: styleOf, bookMove: bookMove };
+  return { RATINGS: RATINGS, MAX: MAX, WEAK: WEAK, weakAt: weakAt, PERSONAS: PERSONAS, choose: choose, weakMove: weakMove, eloMove: eloMove, sfLevel: sfLevel, label: label, estimate: estimate, styleOf: styleOf, bookMove: bookMove };
 })();

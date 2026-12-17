@@ -51,12 +51,17 @@ const PIECE_SETS = [
   q: '<rect class="pg" x="6" y="3" width="3" height="3"/><rect class="pg" x="15" y="3" width="3" height="3"/><rect class="pg" x="21" y="3" width="3" height="3"/><rect class="pg" x="27" y="3" width="3" height="3"/><rect class="pg" x="36" y="3" width="3" height="3"/><rect class="px" x="6" y="6" width="3" height="3"/><rect class="px" x="15" y="6" width="3" height="3"/><rect class="px" x="21" y="6" width="3" height="3"/><rect class="px" x="27" y="6" width="3" height="3"/><rect class="px" x="36" y="6" width="3" height="3"/><rect class="px" x="6" y="9" width="3" height="3"/><rect x="9" y="9" width="3" height="3"/><rect class="px" x="12" y="9" width="6" height="3"/><rect x="18" y="9" width="3" height="3"/><rect class="px" x="21" y="9" width="3" height="3"/><rect x="24" y="9" width="3" height="3"/><rect class="px" x="27" y="9" width="6" height="3"/><rect x="33" y="9" width="3" height="3"/><rect class="px" x="36" y="9" width="3" height="3"/><rect class="px" x="6" y="12" width="3" height="3"/><rect x="9" y="12" width="27" height="3"/><rect class="px" x="36" y="12" width="3" height="3"/><rect class="px" x="9" y="15" width="3" height="3"/><rect x="12" y="15" width="18" height="3"/><rect class="sd" x="30" y="15" width="3" height="3"/><rect class="px" x="33" y="15" width="3" height="3"/><rect class="px" x="9" y="18" width="27" height="3"/><rect class="px" x="12" y="21" width="3" height="3"/><rect x="15" y="21" width="12" height="3"/><rect class="sd" x="27" y="21" width="3" height="3"/><rect class="px" x="30" y="21" width="3" height="3"/><rect class="px" x="12" y="24" width="3" height="3"/><rect x="15" y="24" width="3" height="3"/><rect class="pg" x="18" y="24" width="3" height="3"/><rect x="21" y="24" width="3" height="3"/><rect class="pg" x="24" y="24" width="3" height="3"/><rect class="sd" x="27" y="24" width="3" height="3"/><rect class="px" x="30" y="24" width="3" height="3"/><rect class="px" x="12" y="27" width="3" height="3"/><rect x="15" y="27" width="12" height="3"/><rect class="sd" x="27" y="27" width="3" height="3"/><rect class="px" x="30" y="27" width="3" height="3"/><rect class="px" x="9" y="30" width="3" height="3"/><rect x="12" y="30" width="18" height="3"/><rect class="sd" x="30" y="30" width="3" height="3"/><rect class="px" x="33" y="30" width="3" height="3"/><rect class="px" x="9" y="33" width="27" height="3"/><rect class="px" x="6" y="36" width="33" height="3"/><rect class="px" x="6" y="39" width="3" height="3"/><rect x="9" y="39" width="21" height="3"/><rect class="sd" x="30" y="39" width="6" height="3"/><rect class="px" x="36" y="39" width="3" height="3"/><rect class="px" x="6" y="42" width="33" height="3"/>',
   k: '<rect class="px" x="21" y="0" width="3" height="3"/><rect class="px" x="18" y="3" width="3" height="3"/><rect class="pg" x="21" y="3" width="3" height="3"/><rect class="px" x="24" y="3" width="3" height="3"/><rect class="px" x="15" y="6" width="3" height="3"/><rect class="pg" x="18" y="6" width="9" height="3"/><rect class="px" x="27" y="6" width="3" height="3"/><rect class="px" x="18" y="9" width="3" height="3"/><rect class="pg" x="21" y="9" width="3" height="3"/><rect class="px" x="24" y="9" width="3" height="3"/><rect class="px" x="12" y="12" width="21" height="3"/><rect class="px" x="9" y="15" width="3" height="3"/><rect x="12" y="15" width="18" height="3"/><rect class="sd" x="30" y="15" width="3" height="3"/><rect class="px" x="33" y="15" width="3" height="3"/><rect class="px" x="9" y="18" width="3" height="3"/><rect x="12" y="18" width="3" height="3"/><rect class="pe" x="15" y="18" width="3" height="3"/><rect x="18" y="18" width="9" height="3"/><rect class="pe" x="27" y="18" width="3" height="3"/><rect class="sd" x="30" y="18" width="3" height="3"/><rect class="px" x="33" y="18" width="3" height="3"/><rect class="px" x="9" y="21" width="3" height="3"/><rect x="12" y="21" width="18" height="3"/><rect class="sd" x="30" y="21" width="3" height="3"/><rect class="px" x="33" y="21" width="3" height="3"/><rect class="px" x="12" y="24" width="3" height="3"/><rect x="15" y="24" width="12" height="3"/><rect class="sd" x="27" y="24" width="3" height="3"/><rect class="px" x="30" y="24" width="3" height="3"/><rect class="px" x="9" y="27" width="27" height="3"/><rect class="px" x="12" y="30" width="3" height="3"/><rect x="15" y="30" width="12" height="3"/><rect class="sd" x="27" y="30" width="3" height="3"/><rect class="px" x="30" y="30" width="3" height="3"/><rect class="px" x="9" y="33" width="3" height="3"/><rect x="12" y="33" width="18" height="3"/><rect class="sd" x="30" y="33" width="3" height="3"/><rect class="px" x="33" y="33" width="3" height="3"/><rect class="px" x="6" y="36" width="33" height="3"/><rect class="px" x="6" y="39" width="3" height="3"/><rect x="9" y="39" width="21" height="3"/><rect class="sd" x="30" y="39" width="6" height="3"/><rect class="px" x="36" y="39" width="3" height="3"/><rect class="px" x="6" y="42" width="33" height="3"/>',
   n: '<rect class="px" x="21" y="3" width="6" height="3"/><rect class="px" x="18" y="6" width="3" height="3"/><rect x="21" y="6" width="6" height="3"/><rect class="px" x="27" y="6" width="6" height="3"/><rect class="px" x="15" y="9" width="3" height="3"/><rect x="18" y="9" width="15" height="3"/><rect class="px" x="33" y="9" width="3" height="3"/><rect class="px" x="12" y="12" width="3" height="3"/><rect x="15" y="12" width="3" height="3"/><rect class="pe" x="18" y="12" width="3" height="3"/><rect x="21" y="12" width="12" height="3"/><rect class="sd" x="33" y="12" width="3" height="3"/><rect class="px" x="36" y="12" width="3" height="3"/><rect class="px" x="9" y="15" width="3" height="3"/><rect x="12" y="15" width="18" height="3"/><rect class="sd" x="30" y="15" width="6" height="3"/><rect class="px" x="36" y="15" width="3" height="3"/><rect class="px" x="6" y="18" width="3" height="3"/><rect x="9" y="18" width="21" height="3"/><rect class="sd" x="30" y="18" width="6" height="3"/><rect class="px" x="36" y="18" width="3" height="3"/><rect class="px" x="3" y="21" width="3" height="3"/><rect x="6" y="21" width="12" height="3"/><rect class="px" x="18" y="21" width="6" height="3"/><rect x="24" y="21" width="6" height="3"/><rect class="sd" x="30" y="21" width="6" height="3"/><rect class="px" x="36" y="21" width="3" height="3"/><rect class="px" x="3" y="24" width="3" height="3"/><rect class="pe" x="6" y="24" width="3" height="3"/><rect x="9" y="24" width="6" height="3"/><rect class="px" x="15" y="24" width="3" height="3"/><rect class="px" x="24" y="24" width="3" height="3"/><rect x="27" y="24" width="3" height="3"/><rect class="sd" x="30" y="24" width="6" height="3"/><rect class="px" x="36" y="24" width="3" height="3"/><rect class="px" x="6" y="27" width="9" height="3"/><rect class="px" x="21" y="27" width="3" height="3"/><rect x="24" y="27" width="6" height="3"/><rect class="sd" x="30" y="27" width="6" height="3"/><rect class="px" x="36" y="27" width="3" height="3"/><rect class="px" x="18" y="30" width="3" height="3"/><rect x="21" y="30" width="9" height="3"/><rect class="sd" x="30" y="30" width="6" height="3"/><rect class="px" x="36" y="30" width="3" height="3"/><rect class="px" x="15" y="33" width="3" height="3"/><rect x="18" y="33" width="12" height="3"/><rect class="sd" x="30" y="33" width="6" height="3"/><rect class="px" x="36" y="33" width="3" height="3"/><rect class="px" x="6" y="36" width="33" height="3"/><rect class="px" x="6" y="39" width="3" height="3"/><rect x="9" y="39" width="21" height="3"/><rect class="sd" x="30" y="39" width="6" height="3"/><rect class="px" x="36" y="39" width="3" height="3"/><rect class="px" x="6" y="42" width="33" height="3"/>'
-} }
+} },
+  // 아래 셋은 클래식 모양에 재질만 바꿔 입혀요(모양은 밑에서 클래식 것을 넣어요). 색·무늬는 styles.css와 index.template.html의 그라데이션·무늬(pdefs)
+  { k: 'marble', n: '대리석', p: null },
+  { k: 'metal', n: '금속', p: null },
+  { k: 'contrast', n: '고대비', p: null, flat: true } // 고대비는 입체 효과 없이 늘 평평하게(굵은 외곽선)
 ];
+PIECE_SETS.forEach(x => { if (!x.p) x.p = PIECE_SETS[0].p; });
 // 입체 기물은 필터 없이 그림으로만 표현해요: 바닥 그림자 → 몸통(그라데이션) → 안쪽 밝은 테두리·어두운 테두리 → 윤곽선
 function pieceSvg(color, type, set, flat) {
   const ps = PIECE_SETS.find(x => x.k === (set || PREF.pieces)) || PIECE_SETS[0], d = ps.p[type];
-  if (flat || !PREF.p3d) return '<svg class="pc set-' + ps.k + ' ' + color + '" viewBox="0 0 45 45" aria-hidden="true"><g>' + d + '</g></svg>';
+  if (flat || !PREF.p3d || ps.flat) return '<svg class="pc set-' + ps.k + ' ' + color + '" viewBox="0 0 45 45" aria-hidden="true"><g>' + d + '</g></svg>';
   return '<svg class="pc d3 set-' + ps.k + ' ' + color + '" viewBox="0 0 45 45" aria-hidden="true"><g class="sh" transform="translate(.6 2.1)">' + d + '</g><g class="bd">' + d + '</g>' +
     '<g class="rim" clip-path="url(#cp-' + ps.k + '-' + type + ')"><g class="hl" transform="translate(1.15 1.15)">' + d + '</g><g class="lo" transform="translate(-1.2 -1.2)">' + d + '</g></g><g class="ol">' + d + '</g></svg>';
 }
@@ -83,11 +88,16 @@ try { const raw = localStorage.getItem(LS_KEY); if (raw) P = Object.assign(P, JS
 let cloudRef = null, saveTimer = null;
 function save() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(P)); } catch (e) {}
-    if (cloudRef) cloudRef.set(JSON.parse(JSON.stringify(P))).catch(() => {});
-  }, 600);
+  saveTimer = setTimeout(saveNow, 600);
 }
+function saveNow() { // 모아 두었다가 저장해요. 앱을 벗어날 때는 기다리지 않고 바로 저장해요(판이 끝나자마자 앱을 닫아도 기록이 남게)
+  if (!saveTimer) return;
+  clearTimeout(saveTimer); saveTimer = null;
+  try { localStorage.setItem(LS_KEY, JSON.stringify(P)); } catch (e) {}
+  if (cloudRef) cloudRef.set(JSON.parse(JSON.stringify(P))).catch(() => {});
+}
+addEventListener('pagehide', saveNow);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
 function mergeIn(o) {
   if (!o) return;
   for (const k of ['lv', 'miss', 'done', 'due', 'iv', 'days', 'dv']) {
@@ -102,6 +112,9 @@ function mergeIn(o) {
   }
   for (const id in (o.learned || {})) if (o.learned[id]) P.learned[id] = true;
   P.bg = P.bg || {}; for (const k in (o.bg || {})) if (!P.bg[k]) P.bg[k] = o.bg[k]; // 봇 대국 기록은 판마다 하나라 합치기만 해요
+  if (o.ad && (!P.ad || (o.ad.n || 0) > (P.ad.n || 0))) P.ad = o.ad; // 실력 맞춤 봇: 판을 더 많이 둔 쪽
+  for (const r in (o.ld || {})) { P.ld = P.ld || {}; const a = P.ld[r], b = o.ld[r]; P.ld[r] = a ? { s: a.s.map((x, i) => x || b.s[i]), p: Math.max(a.p, b.p), w: Math.max(a.w, b.w) } : b; } // 봇 사다리: 별은 하나라도 받았으면
+  if (o.nq && (!P.nq || (o.nq.n || 0) > (P.nq.n || 0))) P.nq = Object.assign({}, o.nq, { best: Math.max(o.nq.best || 0, (P.nq && P.nq.best) || 0) }); // 이름 맞히기
   P.mx = P.mx || {}; for (const k in (o.mx || {})) if (!P.mx[k] || (o.mx[k].t || 0) > (P.mx[k].t || 0)) P.mx[k] = o.mx[k]; // 내 실수 문제: 더 최근 것
 }
 async function initCloud() {
@@ -429,8 +442,8 @@ function go(v, arg) {
 }
 function render() {
   document.querySelector('.wrap').dataset.view = view;
-  document.getElementById('nav-start').setAttribute('aria-current', view === 'start' || view === 'bots');
-  document.getElementById('nav-home').setAttribute('aria-current', !['start', 'bots', 'rec', 'pgn', 'set'].includes(view));
+  document.getElementById('nav-start').setAttribute('aria-current', ['start', 'bots', 'ladder'].includes(view));
+  document.getElementById('nav-home').setAttribute('aria-current', !['start', 'bots', 'ladder', 'rec', 'pgn', 'set'].includes(view));
   document.getElementById('nav-set').setAttribute('aria-current', view === 'set');
   document.getElementById('nav-pgn').setAttribute('aria-current', view === 'pgn');
   document.getElementById('nav-rec').setAttribute('aria-current', view === 'rec');
@@ -442,6 +455,8 @@ function render() {
   else if (view === 'rec') renderRec();
   else if (view === 'set') renderSet();
   else if (view === 'bots') renderBots();
+  else if (view === 'ladder') renderLadder();
+  else if (view === 'nameq') renderNameQ();
   else if (view === 'play') { renderPlay(); decoratePlay(); }
   playChrome();
 }
@@ -493,9 +508,10 @@ function renderHome() {
   if (PREF.dev && dp) drills.push(drow('dev', 'dev', '수순 이탈 대응', '상대가 책에 없는 수를 두면 · ' + Math.min(8, dp) + '문제'));
   const mxn = mxIds().length;
   if (PREF.mx !== false && mxn) drills.unshift(drow('mx', 'mx', '내 실수 다시 풀기', '복기에서 찾은 내 실수 자리 · ' + Math.min(8, mxn) + '문제' + (mxDue().length ? ' · 오늘 ' + mxDue().length + '개' : '')));
+  drills.push(drow('nameq', 'nameq', '오프닝 이름 맞히기', '판을 보고 어떤 오프닝인지 골라요 · 10문제' + (P.nq && P.nq.best ? ' · 최고 ' + P.nq.best + '점' : '')));
   if (fw >= 2) drills.push(drow('fork-w', 'fork', '갈림길 연습 · 백으로', '배운 ' + fw + '개를 섞어 상대가 길을 골라요'));
   if (fb >= 2) drills.push(drow('fork-b', 'fork', '갈림길 연습 · 흑으로', '배운 ' + fb + '개를 섞어 상대가 길을 골라요'));
-  if (drills.length) h += '<section class="chapter"><div class="chead"><h2>골라서 연습</h2><span class="muted">배운 오프닝으로 만들어요</span></div><ul class="drills">' + drills.join('') + '</ul></section>';
+  if (drills.length) h += '<section class="chapter"><div class="chead"><h2>골라서 연습</h2><span class="muted">원하는 연습을 골라요</span></div><ul class="drills">' + drills.join('') + '</ul></section>';
   const est = myEst();
   h += '<section class="homework fork"><div><span class="label ink">봇과 두기</span><h2>레이팅별 봇과 한 판</h2><p>' + (est ? '내 추정 레이팅 <b>' + est.r + '</b> · 최근 ' + est.n + '판 기준' : '400부터 2200까지. 성향이 뚜렷한 봇과 오프닝을 정해 두는 봇도 있어요.') + '</p></div><div class="frow">' +
     (botLoad() ? '<button class="btn primary" id="botRes" type="button">두던 판 이어서 · ' + Math.ceil(botLoad().moves.length / 2) + '수째</button>' : '') + '<button class="btn' + (botLoad() ? '' : ' primary') + '" id="toBots" type="button">봇 고르기</button></div></section>';
@@ -512,7 +528,7 @@ function renderHome() {
   $app.innerHTML = h + '</div>';
   $app.querySelectorAll('[data-fthumb]').forEach(el => { const g = new Chess(); if (el.dataset.fthumb !== 'etc') g.move(el.dataset.fthumb); drawBoard(el, g, { orient: 'w', mini: true, flat: true }); });
   $app.querySelectorAll('[data-first]').forEach(b => b.onclick = () => go('first', b.dataset.first));
-  $app.querySelectorAll('[data-drill]').forEach(b => b.onclick = () => { const k = b.dataset.drill; if (k === 'fork-w') startFork('w'); else if (k === 'fork-b') startFork('b'); else startDrill(k); });
+  $app.querySelectorAll('[data-drill]').forEach(b => b.onclick = () => { const k = b.dataset.drill; if (k === 'fork-w') startFork('w'); else if (k === 'fork-b') startFork('b'); else if (k === 'nameq') startNameQ(); else startDrill(k); });
   const tb = document.getElementById('toBots'); if (tb) tb.onclick = () => go('bots');
   const botRes = document.getElementById('botRes'); if (botRes) botRes.onclick = resumeBot;
   const sr = document.getElementById('startReview'); if (sr) sr.onclick = () => startReview();
@@ -594,9 +610,9 @@ function renderRec() {
   { const gs = botGames(), est = myEst();
     if (gs.length) {
       const w = gs.filter(x => x.res === 1).length, d = gs.filter(x => x.res === .5).length, l = gs.length - w - d, by = {};
-      gs.forEach(x => { const k = x.r; by[k] = by[k] || [0, 0, 0]; by[k][x.res === 1 ? 0 : x.res === 0 ? 2 : 1]++; });
+      gs.forEach(x => { const k = x.a ? 'auto' : x.r; by[k] = by[k] || [0, 0, 0]; by[k][x.res === 1 ? 0 : x.res === 0 ? 2 : 1]++; });
       h += '<section><div class="section-h"><h2>봇 대국</h2><span class="muted">' + gs.length + '판 · ' + w + '승 ' + d + '무 ' + l + '패' + (est ? ' · 추정 레이팅 ' + est.r : '') + '</span></div><table class="rtable"><thead><tr><th>봇 레이팅</th><th style="text-align:right">승</th><th style="text-align:right">무</th><th style="text-align:right">패</th></tr></thead><tbody>' +
-        Object.keys(by).map(Number).sort((a, b) => (a || 9999) - (b || 9999)).map(r => '<tr><td>' + BOT.label(r) + '</td><td class="num">' + by[r][0] + '</td><td class="num">' + by[r][1] + '</td><td class="num">' + by[r][2] + '</td></tr>').join('') + '</tbody></table></section>';
+        Object.keys(by).sort((a, b) => (a === 'auto' ? 1e5 : +a || 9999) - (b === 'auto' ? 1e5 : +b || 9999)).map(r => '<tr><td>' + (r === 'auto' ? '실력 맞춤 (지금 ' + adR() + ')' : BOT.label(+r)) + '</td><td class="num">' + by[r][0] + '</td><td class="num">' + by[r][1] + '</td><td class="num">' + by[r][2] + '</td></tr>').join('') + '</tbody></table></section>';
     } }
   h += '<section><div class="section-h"><span class="label">성적표</span><h2>오프닝별 숙련도</h2></div><table class="rtable"><thead><tr><th>오프닝</th><th>숙련도</th><th style="text-align:right">%</th></tr></thead><tbody>';
   for (const L of LINES) {
@@ -640,7 +656,7 @@ function renderSet() {
     '<section><div class="section-h"><h2>보드와 기물</h2></div><div class="setbox"><div class="setrow"><span>보드 색</span><div class="swatches">' +
     BOARDS.map(b => '<button type="button" class="sw" data-board="' + b.k + '" aria-pressed="' + (PREF.board === b.k) + '"><i style="background:linear-gradient(135deg,' + b.l + ' 50%,' + b.d + ' 50%)"></i>' + b.n + '</button>').join('') +
     '</div></div><div class="setrow"><span>기물 모양</span><div class="swatches">' +
-    PIECE_SETS.map(x => '<button type="button" class="sw" data-pieces="' + x.k + '" aria-pressed="' + (PREF.pieces === x.k) + '"><span class="pv">' + pieceSvg('w', 'n', x.k) + '</span>' + x.n + '</button>').join('') +
+    PIECE_SETS.map(x => '<button type="button" class="sw" data-pieces="' + x.k + '" aria-pressed="' + (PREF.pieces === x.k) + '"><span class="pv two">' + pieceSvg('w', 'n', x.k) + pieceSvg('b', 'n', x.k) + '</span>' + x.n + '</button>').join('') +
     '</div></div><div class="setrow"><span>입체감<small>기물에 빛과 그림자를 넣어요</small></span>' + tg('set3d', PREF.p3d, '') + '</div>' +
     '<div class="setprev"><div class="board-wrap" id="setPrev"></div></div></div>';
   h += '</section><section><div class="section-h"><h2>앱 정보</h2><span class="muted" id="setVer">' + verLabel(APP_VER) + '</span></div><div class="setbox vbox">' + verHtml(true) + '<div class="confirm"><button class="btn" id="setVChk" type="button">새 버전 확인</button><span class="muted" id="setVMsg"></span></div></div>';
@@ -862,6 +878,7 @@ const PIC = { // 조작 아이콘(직접 그린 선 그림)
   optBtn: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
 };
 PIC.spHint = PIC.hint; PIC.spUndo = PIC.backOne; PIC.again = PIC.restart;
+PIC.toLadder = '<path d="M8 3v18M16 3v18M8 7.5h8M8 12h8M8 16.5h8"/>'; PIC.ldNext = '<path d="M12 20V5M6 11l6-6 6 6"/>';
 PIC.grGo = '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 20 20"/><path d="M7.4 12.2l2-2.4 2 1.5 2.2-3"/>';
 /* ---------- 지난 수 보기: 판의 수순은 그대로 두고, 지난 자리만 보여 줘요(무르기가 아님) ----------
    기보 줄 양쪽 ◀ ▶, 기보의 수를 누르면 그 자리로, 「지금」이나 판을 누르면 지금 자리로. 새 수가 두어지면 저절로 지금 자리로. */
@@ -1099,21 +1116,48 @@ const BOT_ICON = { // 봇 얼굴(직접 그린 단순 도형)
   solid: '<svg viewBox="0 0 40 40"><path d="M20 5 L32 10 v9 c0 8 -5 13 -12 16 c-7 -3 -12 -8 -12 -16 v-9 z"/><path d="M15 20 l4 4 7-8" class="k"/></svg>',
   trick: '<svg viewBox="0 0 40 40"><path d="M8 15 c4 -4 9 -4 12 -1 c3 -3 8 -3 12 1 c-1 7 -6 10 -12 6 c-6 4 -11 1 -12 -6 z"/><circle cx="14" cy="16" r="2" class="e"/><circle cx="26" cy="16" r="2" class="e"/><path d="M14 27 c4 3 8 3 12 0" class="k"/></svg>',
   line: '<svg viewBox="0 0 40 40"><path d="M8 9 h10 c2 0 2 1 2 3 v21 c0 -2 -1 -3 -3 -3 h-9 z M32 9 h-10 c-2 0 -2 1 -2 3 v21 c0 -2 1 -3 3 -3 h9 z"/></svg>',
-  max: '<svg viewBox="0 0 40 40"><path d="M7 29 L9 13 l7 7 4 -10 4 10 7 -7 2 16 z"/><rect x="7" y="30" width="26" height="4" rx="1"/></svg>'
+  max: '<svg viewBox="0 0 40 40"><path d="M7 29 L9 13 l7 7 4 -10 4 10 7 -7 2 16 z"/><rect x="7" y="30" width="26" height="4" rx="1"/></svg>',
+  auto: '<svg viewBox="0 0 40 40"><path d="M9 25 a11 11 0 0 1 22 0" class="k"/><path d="M20 25 L27 15" class="k"/><circle cx="20" cy="25" r="3"/><path d="M8 31 h24" class="k"/></svg>',
+  ladder: '<svg viewBox="0 0 40 40"><path d="M13 6v29M27 6v29" class="k"/><path d="M13 12h14M13 19h14M13 26h14" class="k"/></svg>'
 };
 const BOT_SAY = {
   atk: { start: '공격이 최선의 수비죠. 덤벼 봐요!', win: '역시 공격이 답이었어요.', lose: '다음엔 더 세게 몰아칠게요.' },
   solid: { start: '천천히, 단단하게 가 볼까요.', win: '실수 하나면 충분했어요.', lose: '제 벽을 뚫다니, 대단해요.' },
   trick: { start: '어디 한번 함정을 피해 보세요.', win: '걸려들었네요!', lose: '다음엔 더 교묘하게 숨길게요.' },
   line: { start: '정한 오프닝 수순대로 둘게요. 가끔은 책에 없는 수로 벗어날 거예요.', win: '오프닝 뒤가 더 중요했죠?', lose: '수순을 잘 알고 계시네요.' },
-  free: { start: '좋은 대국 해요.', win: '좋은 판이었어요.', lose: '축하해요, 제가 졌어요.' }
+  free: { start: '좋은 대국 해요.', win: '좋은 판이었어요.', lose: '축하해요, 제가 졌어요.' },
+  ladder: { start: '봇 사다리예요. 저를 이기면 다음 단계가 열려요.', win: '이번 단계는 제가 지켰어요. 다시 도전해요!', lose: '통과예요! 다음 단계에서 만나요.' },
+  auto: { start: '실력에 맞춰 둘게요. 이기면 저도 세지고, 지면 조금 물러져요.', win: '이번엔 제가 이겼어요. 다음 판은 조금 살살 둘게요.', lose: '잘 뒀어요! 다음 판은 조금 더 세게 둘게요.' }
 };
-const botKind = b => b.rating === BOT.MAX && !b.persona && !b.line ? 'max' : b.persona || (b.line ? 'line' : 'free');
-const botNameOf = b => { const k = botKind(b); return k === 'max' ? '최강 엔진' : b.persona ? BOT.PERSONAS[b.persona].n : b.line ? '오프닝 봇' : '자유 봇'; };
+const botKind = b => b.ladder ? 'ladder' : b.auto ? 'auto' : b.rating === BOT.MAX && !b.persona && !b.line ? 'max' : b.persona || (b.line ? 'line' : 'free');
+const botNameOf = b => { const k = botKind(b); return k === 'ladder' ? '사다리 ' + (BOT.RATINGS.concat([BOT.MAX]).indexOf(b.rating) + 1) + '단계' : k === 'auto' ? '맞춤 봇' : k === 'max' ? '최강 엔진' : b.persona ? BOT.PERSONAS[b.persona].n : b.line ? '오프닝 봇' : '자유 봇'; };
 const botTag = b => b.rating === BOT.MAX ? '최강' : String(b.rating);
 const botFace = (b, cls) => '<span class="bface ' + botKind(b) + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + BOT_ICON[botKind(b)] + '</span>';
 function botGames() { const B = P.bg || {}; return Object.keys(B).sort((a, b) => a - b).map(k => Object.assign({ at: +k }, B[k])); }
 function myEst() { return BOT.estimate(botGames()); }
+/* ---------- 실력 맞춤 봇: 판이 끝날 때마다 봇 레이팅이 오르내려서, 늘 반쯤 이기는 상대와 둬요 ----------
+   P.ad = { r: 지금 봇 레이팅, n: 센 판 수, h: [[시각, 그 판 뒤 레이팅], ...최근 40판] }. 처음에는 내 추정 레이팅(없으면 800)에서 시작해요.
+   이기면 +k, 지면 −k, 비기면 그대로. k는 처음 세 판 120, 여덟 판까지 80, 스무 판까지 50, 그 뒤 35. 도움(추천 수·무르기·엔진 평가)을 쓴 판은 절반만.
+   여섯 수(반수)도 안 된 판은 세지 않아요. 레이팅은 200~2200, 10 단위. 단계 사이 세기는 BOT.weakAt이 이어 붙여요. */
+const AD_MIN = 200, AD_MAX = 2200;
+function adR() {
+  if (P.ad && P.ad.r) return P.ad.r;
+  const e = myEst(); return e ? Math.round(Math.max(AD_MIN, Math.min(AD_MAX, e.r)) / 10) * 10 : 800;
+}
+function adStep(res, assist, plies) {
+  if (plies < 6) return null;
+  const n = (P.ad && P.ad.n) || 0, r0 = adR();
+  let k = n < 3 ? 120 : n < 8 ? 80 : n < 20 ? 50 : 35;
+  if (assist) k = Math.round(k / 2);
+  const r1 = Math.round(Math.max(AD_MIN, Math.min(AD_MAX, r0 + k * (res - .5) * 2)) / 10) * 10;
+  P.ad = { r: r1, n: n + 1, h: ((P.ad && P.ad.h) || []).concat([[Date.now(), r1]]).slice(-40) };
+  return { from: r0, to: r1 };
+}
+function adGraph() { // 맞춤 봇 레이팅 흐름(최근 40판)
+  const h = (P.ad && P.ad.h) || []; if (h.length < 2) return '';
+  const v = h.map(x => x[1]), lo = Math.min(...v) - 40, hi = Math.max(...v) + 40, W = 300, H = 64, X = i => (i / (v.length - 1) * (W - 8) + 4).toFixed(1), Y = r => (H - 6 - (r - lo) / (hi - lo) * (H - 12)).toFixed(1);
+  return '<svg class="adgraph" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="맞춤 봇 레이팅 흐름: ' + v[0] + '에서 ' + v[v.length - 1] + '"><polyline points="' + v.map((r, i) => X(i) + ',' + Y(r)).join(' ') + '"/><circle cx="' + X(v.length - 1) + '" cy="' + Y(v[v.length - 1]) + '" r="4"/></svg>';
+}
 const sparInit = () => ({ over: '', err: '', resigned: '' });
 /* ---------- 대국 시계: 봇 대국의 시간 제한(PREF.botTC) ----------
    양쪽 첫 수는 시간을 재지 않고(리체스와 같아요), 그 뒤로 둘 차례인 쪽 시계가 줄어요. 수를 두면 추가 시간(inc)이 붙어요.
@@ -1293,6 +1337,8 @@ function botRecord() {
   if (!S.free || !S.bot || S.sp.rec || g.history().length < 2) return;
   const before = myEst(), key = Date.now();
   P.bg = P.bg || {}; P.bg[key] = { r: S.bot.rating, p: S.bot.persona || '', l: S.bot.line || '', side: S.line.side, res, n: g.history().length, assist: !!S.sp.assist, tc: S.clk ? S.clk.tc : '', m: g.history().join(' ') };
+  if (S.bot.auto) { P.bg[key].a = 1; S.sp.adj = adStep(res, !!S.sp.assist, g.history().length); }
+  if (S.bot.ladder) { P.bg[key].ld = 1; S.sp.ld = ldRecord(); }
   Object.keys(P.bg).sort((a, b) => b - a).slice(60).forEach(k => { delete P.bg[k].m; delete P.bg[k].acc; }); // 기보(복기용)는 최근 60판만 남겨요
   S.sp.rec = true; S.sp.recKey = key; save();
   S.sp.est = { before, after: myEst() };
@@ -1411,7 +1457,7 @@ function seatHtml(me) {
 // 판이 끝난 뒤 「새 판」: 같은 봇과 둘 색(백·흑·아무 색)과 시간 제한을 골라요
 function newSheetHtml(bot) {
   const sb = (sd, t) => '<button type="button" class="nsbtn" data-nside="' + sd + '" aria-pressed="' + (PREF.botSide === sd) + '">' + (sd === 'r' ? '<span class="nspc r">' + pieceSvg('w', 'k', null, true) + pieceSvg('b', 'k', null, true) + '</span>' : '<span class="nspc">' + pieceSvg(sd, 'k', null, true) + '</span>') + '<b>' + t + '</b></button>';
-  return '<div class="nscrim" id="nsScrim"></div><div class="nsheet" role="dialog" aria-label="같은 봇과 새 판"><div class="nsh"><b>같은 봇과 새 판</b><span>' + esc(botNameOf(bot)) + ' · ' + botTag(bot) + '</span></div>' +
+  return '<div class="nscrim" id="nsScrim"></div><div class="nsheet" role="dialog" aria-label="같은 봇과 새 판"><div class="nsh"><b>같은 봇과 새 판</b><span>' + esc(botNameOf(bot)) + ' · ' + (bot.auto ? '다음 판 ' + adR() : botTag(bot)) + '</span></div>' +
     '<div class="nsl">시간 제한</div><div class="seg sm tcs">' + TCS.map(m => '<button type="button" data-ntc="' + m[0] + '" aria-selected="' + (PREF.botTC === m[0]) + '">' + m[1] + '</button>').join('') + '</div>' +
     '<div class="nsl">내 색을 누르면 바로 시작해요</div><div class="nsrow">' + sb('w', '백') + sb('b', '흑') + sb('r', '아무 색') + '</div></div>';
 }
@@ -1427,7 +1473,10 @@ function botTalk() { // 봇 한마디와 판이 끝난 뒤 결과·레이팅
   const bot = S.bot || {}, say = BOT_SAY[botKind(bot)] || BOT_SAY.free;
   let h = '';
   if (S.sp.over && S.sp.res !== undefined) {
-    if (S.sp.rec && S.sp.assist) h += '<div class="sched">추천 수·무르기·엔진 평가를 써서 이 판은 레이팅 계산에서 빠져요.</div>';
+    h += ldTalk();
+    if (S.sp.adj) { const a = S.sp.adj; h += '<div class="sched">맞춤 봇 레이팅 ' + a.from + ' → <b>' + a.to + '</b> · ' + (a.to > a.from ? '다음 판은 조금 더 세져요' : a.to < a.from ? '다음 판은 조금 물러져요' : '다음 판도 같은 세기예요') + (S.sp.assist && a.to !== a.from ? '(도움을 써서 절반만 움직였어요)' : '') + '</div>'; }
+    else if (S.bot && S.bot.auto && S.sp.rec) h += '<div class="sched">너무 짧은 판이라 맞춤 봇 레이팅은 그대로예요.</div>';
+    if (S.sp.rec && S.sp.assist) h += '<div class="sched">추천 수·무르기·엔진 평가를 써서 이 판은 내 레이팅 추정에서 빠져요.</div>';
     else if (S.sp.est && S.sp.est.after) h += '<div class="sched">내 추정 레이팅 ' + (S.sp.est.before ? S.sp.est.before.r + ' → ' : '') + '<b>' + S.sp.est.after.r + '</b> (' + S.sp.est.after.n + '판 기준)</div>';
     else if (S.sp.rec) h += '<div class="sched">세 판 이상 두면 내 레이팅을 추정해 드려요.</div>';
   }
@@ -1449,7 +1498,7 @@ function renderSpar() {
     (over ? grCardHtml() : '') + (free ? '' : '<label class="lvpick">봇 세기 <select id="lvSel">' + BOT.RATINGS.concat([BOT.MAX]).map(r => '<option value="' + r + '"' + (r === PREF.botR ? ' selected' : '') + '>' + BOT.label(r) + '</option>').join('') + '</select></label>') +
     '<div class="tgls"><button class="tgl" id="tglInfl" type="button" aria-pressed="' + PREF.infl + '">공격·수비 표시</button><button class="tgl" id="tglEng" type="button" aria-pressed="' + !!PREF.eng + '">엔진 평가</button><button class="tgl" id="tglSnd" type="button" aria-pressed="' + PREF.snd + '">효과음</button></div>' +
     '<div class="controls bar">' +
-    (over ? (free ? (S.gr ? '<button class="btn primary" id="grGo" type="button">복기</button><button class="btn" id="again" type="button">새 판</button>' : '<button class="btn primary" id="again" type="button">새 판</button>') + '<button class="btn text" id="toBots" type="button">다른 봇</button>'
+    (over ? (free ? (S.gr ? '<button class="btn primary" id="grGo" type="button">복기</button><button class="btn" id="again" type="button">새 판</button>' : '<button class="btn primary" id="again" type="button">새 판</button>') + (bot.ladder ? (S.sp.ld && S.sp.ld.win && S.sp.ld.i < ldSteps().length - 1 ? '<button class="btn text" id="ldNext" type="button">다음 단계</button>' : '<button class="btn text" id="toLadder" type="button">사다리</button>') : '<button class="btn text" id="toBots" type="button">다른 봇</button>')
                   : '<button class="btn primary" id="again" type="button">오프닝 다시 연습</button>' + (S.gr ? '<button class="btn" id="grGo" type="button">복기</button>' : '') + '<button class="btn text" id="spUndo" type="button">한 수 무르기</button><button class="btn text" id="back2" type="button">그만하기</button>')
           : vOn ? varyBar() : '<button class="btn" id="spHint" type="button"' + (S.waiting ? '' : ' disabled') + '>추천 수</button>' +
             '<button class="btn text" id="spUndo" type="button"' + (S.busy || S.game.history().length <= S.bookLen ? ' disabled' : '') + '>한 수 무르기</button>' +
@@ -1468,10 +1517,10 @@ function renderSpar() {
   $app.querySelectorAll('[data-ntc]').forEach(b => b.onclick = () => { PREF.botTC = b.dataset.ntc; savePref(); render(); });
   $app.querySelectorAll('[data-nside]').forEach(b => b.onclick = () => { // 같은 봇과 새 판: 고른 색으로(아무 색이면 무작위)
     const sd = b.dataset.nside; PREF.botSide = sd; savePref();
-    startBot(sd, Object.assign({}, bot, { sideMode: null, line: bot.pick ? null : bot.line }));
+    startBot(sd, Object.assign({}, bot, { sideMode: null, line: bot.pick ? null : bot.line }, bot.auto ? { rating: adR() } : {}));
   });
   on('swap', () => startBot(L.side === 'w' ? 'b' : 'w', Object.assign({}, bot, { sideMode: null, pick: null })));
-  on('toBots', () => go('bots'));
+  on('toBots', () => go('bots')); on('toLadder', () => go('ladder')); on('ldNext', () => startLadder(S.sp.ld.i + 1));
   on('resign', () => { if (S.busy) return; S.sp.resigned = '기권했어요. 다음 판에 다시 도전해요.'; sparStep(); });
   on('spHint', sparHint); on('spUndo', sparUndo);
   on('vrCont', () => { S.vary.state = 'play'; sparStep(); });
@@ -1529,11 +1578,12 @@ function renderStart() {
   h += '<ul class="drills">' +
     (bl ? row('sResume', botFace(bl.bot && bl.bot.rating !== undefined ? bl.bot : { rating: PREF.botR }, 'sm'), '두던 판 이어서', esc(botNameOf(bl.bot && bl.bot.rating !== undefined ? bl.bot : { rating: PREF.botR })) + ' 상대로 ' + Math.ceil(bl.moves.length / 2) + '수째예요') : '') +
     row('sOpen2', IC_BOARD, '오프닝', learned.length ? LINES.length + '개 중 ' + learned.length + '개를 배웠어요' : LINES.length + '개 오프닝을 첫 수별로 모아 뒀어요') +
-    row('sBots', botFace({ rating: 800 }, 'sm'), '봇과 두기', est ? '내 추정 레이팅은 ' + est.r + '이에요' : '400부터 2200까지, 성향이 다른 봇도 있어요') + '</ul>';
+    row('sBots', botFace({ rating: 800 }, 'sm'), '봇과 두기', est ? '내 추정 레이팅은 ' + est.r + '이에요' : '400부터 2200까지, 성향이 다른 봇도 있어요') +
+    row('sLadder', botFace({ rating: 400, ladder: true }, 'sm'), '봇 사다리', (ldOf(ldSteps()[ldNow()]).s[0] ? '모든 단계를 통과했어요' : (ldNow() + 1) + '단계 도전 중') + ' · 별 ' + ldStarCount() + '개') + '</ul>';
   h += '<footer class="sfoot"><button type="button" id="vShow" class="vbtn">' + verLabel(APP_VER) + '</button><span id="vState" class="vstate"></span>' + (verShowAll ? verHtml(false) : '') + '</footer></div>';
   $app.innerHTML = h;
   const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
-  on('sReview', () => startReview()); on('sOpen', () => go('home')); on('sOpen2', () => go('home')); on('sBots', () => go('bots')); on('sResume', resumeBot);
+  on('sReview', () => startReview()); on('sOpen', () => go('home')); on('sOpen2', () => go('home')); on('sBots', () => go('bots')); on('sLadder', () => go('ladder')); on('sResume', resumeBot);
   on('sFirst', () => go('intro', 'italian-w'));
   on('vOk', () => { try { localStorage.setItem(VER_KEY, APP_VER.n); } catch (e) {} renderStart(); });
   on('vShow', () => { verShowAll = !verShowAll; renderStart(); });
@@ -1566,13 +1616,20 @@ function heroPlay(L) {
 /* ---------- 봇 고르기: 자유 대국(레이팅만) / 성향 봇 / 오프닝 지정 ---------- */
 function renderBots() {
   const est = myEst(), gs = botGames(), rec = {};
-  gs.forEach(x => { const k = x.r; rec[k] = rec[k] || [0, 0, 0]; rec[k][x.res === 1 ? 0 : x.res === 0 ? 2 : 1]++; });
+  gs.forEach(x => { if (x.a) return; const k = x.r; rec[k] = rec[k] || [0, 0, 0]; rec[k][x.res === 1 ? 0 : x.res === 0 ? 2 : 1]++; });
   const rs = BOT.RATINGS.concat([BOT.MAX]), near = est ? BOT.RATINGS.reduce((a, r) => Math.abs(r - est.r) < Math.abs(a - est.r) ? r : a, BOT.RATINGS[0]) : null;
   const mode = PREF.botMode, learned = LINES.filter(l => P.learned[l.id]);
   let h = '<button class="back" id="back" type="button">← 홈</button><div class="bots"><div class="fhead"><h1>봇과 두기</h1><p class="muted">' +
     (est ? '내 추정 레이팅 <b>' + est.r + '</b> · 도움 없이 끝낸 최근 ' + est.n + '판 기준' : '도움 없이 세 판 이상 끝내면 내 레이팅을 추정해 드려요.') + '</p></div>';
-  h += '<div class="seg" role="tablist">' + [['free', '자유 대국'], ['persona', '성향 봇'], ['line', '오프닝 지정']].map(m => '<button type="button" role="tab" data-bmode="' + m[0] + '" aria-selected="' + (mode === m[0]) + '">' + m[1] + '</button>').join('') + '</div>';
-  if (mode === 'free') h += '<p class="bdesc">레이팅만 정하고 둬요. 오프닝은 판마다 달라지고, 낮은 레이팅일수록 일찍 책에서 벗어나 사람처럼 실수해요.</p>';
+  { const ln = ldNow(), lr = ldSteps()[ln]; h += '<button type="button" class="ldbanner" id="toLadder2">' + botFace({ rating: lr, ladder: true }) + '<span><b>봇 사다리</b><small>' + (ldOf(lr).s[0] ? '모든 단계를 통과했어요' : (ln + 1) + '단계(' + BOT.label(lr) + ') 도전 중') + ' · 별 ' + ldStarCount() + ' / ' + ldSteps().length * 3 + '</small></span><span class="chev" aria-hidden="true">›</span></button>'; }
+  h += '<div class="seg" role="tablist">' + [['auto', '실력 맞춤'], ['free', '자유 대국'], ['persona', '성향 봇'], ['line', '오프닝 지정']].map(m => '<button type="button" role="tab" data-bmode="' + m[0] + '" aria-selected="' + (mode === m[0]) + '">' + m[1] + '</button>').join('') + '</div>';
+  if (mode === 'auto') {
+    const ag = gs.filter(x => x.a), aw = ag.filter(x => x.res === 1).length, ad = ag.filter(x => x.res === .5).length, r = adR();
+    h += '<div class="adcard">' + botFace({ auto: true }, 'big') + '<div><span class="muted">지금 맞춤 봇 레이팅</span><b class="adr">' + r + '</b><small>' + (ag.length ? ag.length + '판 · ' + aw + '승 ' + ad + '무 ' + (ag.length - aw - ad) + '패' : (P.ad ? '' : (myEst() ? '내 추정 레이팅에서 시작해요' : '800에서 시작해요'))) + '</small></div></div>' + adGraph() +
+      '<p class="bdesc">판이 끝날 때마다 봇 레이팅이 바뀌어요. 이기면 올라가고 지면 내려가서, 늘 반쯤 이기는 상대와 둘 수 있어요. 처음 몇 판은 크게, 갈수록 조금씩 움직여요. 오프닝은 자유 대국처럼 판마다 달라져요.</p>' +
+      (P.ad ? '<button class="btn text adreset" id="adReset" type="button">처음부터 다시 맞추기</button>' : '');
+  }
+  else if (mode === 'free') h += '<p class="bdesc">레이팅만 정하고 둬요. 오프닝은 판마다 달라지고, 낮은 레이팅일수록 일찍 책에서 벗어나 사람처럼 실수해요.</p>';
   else if (mode === 'persona') h += '<div class="pgrid">' + Object.keys(BOT.PERSONAS).map(k => { const Pp = BOT.PERSONAS[k]; return '<button type="button" class="pcard" data-bp="' + k + '" aria-pressed="' + (PREF.botP === k) + '">' + botFace({ persona: k }) + '<b>' + Pp.n + '</b><span>' + Pp.d + '</span></button>'; }).join('') + '</div>';
   else {
     const opt = l => '<option value="' + l.id + '"' + (PREF.botLine === l.id ? ' selected' : '') + '>' + esc(l.title) + ' (' + (l.side === 'w' ? '백' : '흑') + ')</option>';
@@ -1582,14 +1639,14 @@ function renderBots() {
       '<div class="seg sm">' + [['mine', '내 쪽을 둬요'], ['opp', '상대 쪽을 둬요']].map(m => '<button type="button" data-bls="' + m[0] + '" aria-selected="' + (PREF.botLineSide === m[0]) + '">' + m[1] + '</button>').join('') + '</div>' +
       '<p class="note-sm">예: 시실리안 디펜스에서 「내 쪽」은 내가 흑으로 시실리안을, 「상대 쪽」은 내가 백으로 시실리안을 상대해요.</p>';
   }
-  h += '<h3 class="sheet-h">레이팅</h3><div class="rgrid">' + rs.map(r => { const c = rec[r]; return '<button type="button" data-br="' + r + '" aria-pressed="' + (PREF.botR === r) + '"><b>' + BOT.label(r) + '</b>' + (r === near ? '<i>추천</i>' : '') + (c ? '<small>' + c[0] + '승 ' + c[1] + '무 ' + c[2] + '패</small>' : '') + '</button>'; }).join('') + '</div>' +
+  if (mode !== 'auto') h += '<h3 class="sheet-h">레이팅</h3><div class="rgrid">' + rs.map(r => { const c = rec[r]; return '<button type="button" data-br="' + r + '" aria-pressed="' + (PREF.botR === r) + '"><b>' + BOT.label(r) + '</b>' + (r === near ? '<i>추천</i>' : '') + (c ? '<small>' + c[0] + '승 ' + c[1] + '무 ' + c[2] + '패</small>' : '') + '</button>'; }).join('') + '</div>' +
     '<p class="note-sm">단계마다 봇끼리 수천 판을 둬서 간격을 맞췄어요. 200 차이면 높은 쪽이 네 판 중 세 판쯤 이겨요. 기준은 Stockfish 레이팅 제한 1320·1500이고, 체스닷컴·리체스 레이팅과는 대략 비슷한 정도로 보세요.' + (PREF.botR === BOT.MAX ? ' 최강은 제한을 두지 않은 엔진이에요.' : '') + '</p>';
   h += '<h3 class="sheet-h">시간 제한</h3><div class="seg sm tcs">' + TCS.map(m => '<button type="button" data-btc="' + m[0] + '" aria-selected="' + (PREF.botTC === m[0]) + '">' + m[1] + '</button>').join('') + '</div>';
   if (mode !== 'line') h += '<h3 class="sheet-h">내 색</h3><div class="seg sm">' + [['w', '백'], ['b', '흑'], ['r', '아무 색']].map(m => '<button type="button" data-bs="' + m[0] + '" aria-selected="' + (PREF.botSide === m[0]) + '">' + m[1] + '</button>').join('') + '</div>';
-  h += '<button class="btn primary bstart" id="bGo" type="button">대국 시작</button>';
+  h += '<button class="btn primary bstart" id="bGo" type="button">' + (mode === 'auto' ? '맞춤 봇과 두기 · ' + adR() : '대국 시작') + '</button>';
   if (gs.length) {
     h += '<h3 class="sheet-h">최근 대국</h3><ul class="glist">' + gs.slice(-8).reverse().map(x => {
-      const b = { rating: x.r, persona: x.p || null, line: x.l || null }, d = new Date(x.at);
+      const b = { rating: x.r, persona: x.p || null, line: x.l || null, auto: !!x.a }, d = new Date(x.at);
       const inner = botFace(b, 'sm') + '<span><b>' + esc(botNameOf(b)) + ' · ' + botTag(b) + '</b><small>' + (d.getMonth() + 1) + '/' + d.getDate() + ' · ' + (x.side === 'w' ? '백' : '흑') + ' · ' + Math.ceil(x.n / 2) + '수' + (x.tc ? ' · ' + tcName(x.tc) : '') + (x.l ? ' · ' + esc((byId(x.l) || {}).title || '') : '') + (x.assist ? ' · 도움 사용' : '') + (x.acc != null ? ' · 정확도 ' + x.acc.toFixed(1) : '') + '</small></span><em class="' + (x.res === 1 ? 'w' : x.res === 0 ? 'l' : 'd') + '">' + (x.res === 1 ? '승' : x.res === 0 ? '패' : '무') + '</em>';
       return x.m && x.n >= 6 ? '<li><button type="button" class="gli" data-gk="' + x.at + '" aria-label="이 판 복기하기">' + inner + '<span class="chev" aria-hidden="true">›</span></button></li>' : '<li>' + inner + '</li>';
     }).join('') + '</ul><p class="note-sm">기보가 남은 판은 눌러서 엔진 복기를 볼 수 있어요.</p>';
@@ -1606,11 +1663,17 @@ function renderBots() {
   $app.querySelectorAll('[data-btc]').forEach(b => b.onclick = () => set('botTC', b.dataset.btc));
   $app.querySelectorAll('[data-gk]').forEach(b => b.onclick = () => {
     const x = P.bg[b.dataset.gk]; if (!x || !x.m) return;
-    const bt = { rating: x.r, persona: x.p || null, line: x.l || null };
+    const bt = { rating: x.r, persona: x.p || null, line: x.l || null, auto: !!x.a };
     grOpen({ sans: x.m.split(' '), side: x.side, opp: botNameOf(bt) + ' · ' + botTag(bt), oppShort: botNameOf(bt), src: 'bot', key: b.dataset.gk, back: () => go('bots'), backLabel: '봇 고르기' });
   });
   const sel = document.getElementById('bLine'); if (sel) sel.onchange = () => set('botLine', sel.value);
+  on('toLadder2', () => go('ladder'));
+  on('adReset', e => { // 두 번 눌러야 지워져요
+    const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 처음부터 다시 맞춰요'; return; }
+    P.ad = null; save(); renderBots();
+  });
   on('bGo', () => {
+    if (mode === 'auto') return startBot(PREF.botSide, { rating: adR(), auto: true });
     const bot = { rating: PREF.botR };
     if (mode === 'persona') bot.persona = PREF.botP;
     if (mode === 'line') { const id = PREF.botLine === '*' && !learned.length ? LINES[0].id : PREF.botLine; if (id === '*') bot.pick = '*'; else bot.line = byId(id) ? id : LINES[0].id; bot.sideMode = PREF.botLineSide; }
@@ -1670,6 +1733,7 @@ const DICON = {
   posq: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M12 4v16M4 12h16"/><rect x="12" y="4" width="8" height="8" fill="currentColor" stroke="none" opacity=".28"/><rect x="4" y="12" width="8" height="8" fill="currentColor" stroke="none" opacity=".28"/></svg>',
   dev: '<svg viewBox="0 0 24 24"><path d="M4 12h7M11 12c4 0 4-6 9-6M11 12c4 0 4 6 9 6"/><path d="M17 3.5l3 2.5-3 2.5M17 15.5l3 2.5-3 2.5"/></svg>',
   mx: '<svg viewBox="0 0 24 24"><path d="M5 20V4.5"/><path d="M5 5h10.5l-2 3.8 2 3.7H5"/><path d="M15 17.5l2 2 3.5-4"/></svg>',
+  nameq: '<svg viewBox="0 0 24 24"><path d="M4 12.5V5a1 1 0 0 1 1-1h7.5L20 11.5 12.5 19z"/><circle cx="8.5" cy="8.5" r="1.4"/></svg>',
   fork: '<svg viewBox="0 0 24 24"><path d="M12 21v-7M12 14c0-5-6-4-6-10M12 14c0-5 6-4 6-10"/><path d="M3.5 6.5L6 4l2.5 2.5M15.5 6.5L18 4l2.5 2.5"/></svg>'
 };
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -2078,7 +2142,7 @@ function bindBoard() {
 
 /*__REVIEW__*/
 // 시험용: 주소 끝에 ?debug 를 붙였을 때만 상태를 들여다볼 수 있게 해요
-if (/[?&]debug\b/.test(location.search)) window.OD = { S: () => S, P: () => P };
+if (/[?&]debug\b/.test(location.search)) window.OD = { S: () => S, P: () => P, NQ: () => NQ };
 initSched();
 go('start');
 initCloud();

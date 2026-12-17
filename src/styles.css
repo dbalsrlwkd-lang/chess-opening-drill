@@ -714,3 +714,74 @@ h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.3; letter-spacing: -.01
 .sq.pre::before { background: rgba(196, 62, 50, .52); }
 .sq.presel::before { background: rgba(196, 62, 50, .32); box-shadow: inset 0 0 0 3px rgba(196, 62, 50, .9); }
 .sq .pdot { position: absolute; width: 24%; height: 24%; border-radius: 50%; background: rgba(196, 62, 50, .6); z-index: 2; pointer-events: none; animation: pop .16s ease-out both; }
+/* 실력 맞춤 봇 */
+.bface.auto { background: #0f7c80; }
+.adcard { display: flex; align-items: center; gap: 14px; margin: 14px 0 6px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); }
+.adcard > div { display: grid; gap: 2px; }
+.adcard .adr { font-size: 34px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; color: #0f7c80; }
+.adcard small { font-size: 13px; color: var(--ink-2); }
+.adgraph { display: block; width: 100%; height: 64px; margin: 4px 0 2px; }
+.adgraph polyline { fill: none; stroke: #0f7c80; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.adgraph circle { fill: #0f7c80; }
+.adreset { margin: 0 0 4px; font-size: 13.5px; }
+.seg[role="tablist"] button { white-space: nowrap; }
+/* 봇 사다리 */
+.bface.ladder { background: #b7791f; }
+.stars { display: inline-flex; gap: 1px; font-size: 15px; line-height: 1; letter-spacing: 0; }
+.stars i { font-style: normal; color: var(--line); } .stars i.on { color: #e0a21b; }
+.sched .stars { vertical-align: -1px; margin: 0 2px; }
+.ldbanner { display: flex; align-items: center; gap: 12px; width: 100%; margin: 12px 0 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.ldbanner > span:not(.chev) { display: grid; gap: 2px; flex: 1; min-width: 0; } .ldbanner b { font-size: 15.5px; } .ldbanner small { font-size: 13px; color: var(--ink-2); }
+.ldbanner .chev { color: var(--ink-2); font-size: 20px; }
+.ldlist { list-style: none; margin: 16px 0 24px; padding: 0; display: grid; gap: 8px; }
+.ldstep { display: grid; grid-template-columns: 4.2em auto 1fr auto auto; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ldstep .ldno { font-size: 13px; color: var(--ink-2); font-weight: 600; }
+.ldstep b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.ldstep small { font-size: 12.5px; color: var(--ink-2); min-width: 3.6em; text-align: right; }
+.ldstep.cur { border-color: #e0a21b; box-shadow: inset 0 0 0 1.5px #e0a21b; } .ldstep.cur small { color: #b7791f; font-weight: 700; }
+.ldstep.lock { opacity: .45; cursor: default; } .ldstep .lk { grid-column: 4 / 6; }
+/* 오프닝 이름 맞히기 */
+.nameq { max-width: 560px; margin: 0 auto; display: grid; gap: 12px; }
+.nqhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .nqhead b { font-size: 18px; } .nqhead span { font-size: 13.5px; color: var(--ink-2); }
+.nqboard .diagram { width: min(100%, 420px); margin: 0 auto; }
+.nqq { margin: 4px 0 0; font-size: 16.5px; font-weight: 700; line-height: 1.5; display: grid; } .nqq small { font-size: 12.5px; font-weight: 400; color: var(--ink-2); }
+.nqmv { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink-2); word-break: keep-all; }
+.nqshow { justify-self: start; padding-inline: 0; font-size: 14px; }
+.nqopts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.nqo { min-height: 56px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 600; line-height: 1.35; cursor: pointer; word-break: keep-all; }
+.nqo.ok { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--card)); }
+.nqo.bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--card)); }
+.nqo.dim { opacity: .5; }
+.nqfb { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); display: grid; gap: 6px; }
+.nqfb.ok { border-color: var(--good); } .nqfb.bad { border-color: var(--bad); }
+.nqfb b { font-size: 15.5px; } .nqfb p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+.nqbtns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.nameq.done { text-align: center; justify-items: center; } .nqscore { margin: 4px 0; font-size: 20px; } .nqscore b { font-size: 48px; color: var(--pen); }
+.nqlist { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 4px; text-align: left; width: min(100%, 380px); }
+.nqlist li { display: flex; gap: 8px; align-items: center; font-size: 14.5px; } .nqlist li > span { width: 1.4em; text-align: center; font-weight: 800; }
+.nqlist li.ok > span { color: var(--good); } .nqlist li.bad > span { color: var(--bad); }
+.nqlist .linkish { background: none; border: 0; padding: 4px 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }
+/* 기물: 대리석·흑요석, 황동·은(금속), 고대비. 모양은 클래식, 재질만 달라요. 입체감은 그라데이션·무늬로만(필터 없음) */
+.pc.set-marble.w { --pw-fill: #f2efe9; --pw-line: #5f5a50; }
+.pc.set-marble.b { --pb-fill: #16181e; --pb-line: #000; --pb-detail: #d3dae8; }
+.pc.d3.set-marble.w g.bd { fill: url(#pmw); }
+.pc.d3.set-marble.b g.bd { fill: url(#pmb); }
+.pc.d3.set-marble.w g.lo { stroke: rgba(95, 88, 76, .38); }
+.pc.d3.set-marble.b g.hl { stroke: rgba(205, 218, 255, .45); }
+.pc.d3.set-marble.b g.ol .dl, .pc.d3.set-marble.b g.ol .sm { stroke: #d3dae8; } .pc.d3.set-marble.b g.ol .dt { fill: #e4e9f2; }
+.pc.set-metal.w { --pw-fill: #e2b04a; --pw-line: #553606; }
+.pc.set-metal.b { --pb-fill: #4a5059; --pb-line: #0a0c0f; --pb-detail: #e6eaef; }
+.pc.d3.set-metal.w g.bd { fill: url(#gtw); }
+.pc.d3.set-metal.b g.bd { fill: url(#gtb); }
+.pc.d3.set-metal.w g.hl { stroke: rgba(255, 252, 228, .95); stroke-width: 1.5; }
+.pc.d3.set-metal.w g.lo { stroke: rgba(92, 56, 4, .55); }
+.pc.d3.set-metal.b g.hl { stroke: rgba(240, 244, 250, .55); stroke-width: 1.4; }
+.pc.set-metal.w .dl, .pc.set-metal.w .sm { stroke: #553606; } .pc.set-metal.w .dt { fill: #553606; }
+.pc.d3.set-metal.b g.ol .dl, .pc.d3.set-metal.b g.ol .sm { stroke: #e6eaef; } .pc.d3.set-metal.b g.ol .dt { fill: #f1f4f7; }
+.pc.set-contrast.w { --pw-fill: #ffffff; --pw-line: #000; }
+.pc.set-contrast.b { --pb-fill: #172660; --pb-line: #000; --pb-detail: #ffffff; }
+.pc.set-contrast g { stroke-width: 2.2; }
+.pc.set-contrast .dl, .pc.set-contrast .sm { stroke-width: 1.7; }
+.pc.set-contrast .cr { stroke-width: 2.8; }
+.sw .pv.two { width: 52px; display: flex; justify-content: center; gap: 0; }
+.sw .pv.two .pc { width: 26px; height: 26px; }

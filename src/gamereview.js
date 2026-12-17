@@ -111,7 +111,7 @@ async function grRun(G) {
     if (!G.deep) { G.deep = {}; if (!(await grDeep(G, alive))) { G.run = false; return; } }
     grCachePut(G);
     G.done = true;
-    if (G.key && P.bg && P.bg[G.key]) { P.bg[G.key].acc = G.acc[G.side]; save(); }
+    if (G.key && P.bg && P.bg[G.key]) { P.bg[G.key].acc = G.acc[G.side]; if (ldAcc(G.key, G.acc[G.side])) G.ldStar = true; save(); } // 사다리 정확도 별
     G.mxN = mxAdd(G);
   } catch (e) { G.err = engErr(e); }
   G.run = false;
