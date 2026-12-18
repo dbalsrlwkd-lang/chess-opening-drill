@@ -8,6 +8,9 @@ Set-Location (Split-Path $PSScriptRoot -Parent)
 node build.js
 $last = node tools/validate.js opening-drill.html | Select-Object -Last 1
 if ($last -notmatch 'problems: 0$') { throw "수순 검사 실패: $last" }
+# 엔진 없이 도는 빠른 테스트(규칙 엔진, 복기 등급·정확도). 하나라도 실패하면 올리지 않아요
+node tools/test.js
+if ($LASTEXITCODE -ne 0) { throw "빠른 테스트 실패: 위에 나온 실패 항목을 확인하세요" }
 node build.js --release
 $ver = (Get-Content version.json -Raw -Encoding UTF8 | ConvertFrom-Json).n
 if (-not $Message) { $Message = "버전 $ver" }

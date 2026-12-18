@@ -85,7 +85,7 @@ const LS_KEY = 'opening-drill-v1';
 const blankP = () => ({ lv: {}, miss: {}, learned: {}, done: {}, due: {}, iv: {}, days: {}, dv: {}, bg: {}, mx: {} });
 let P = blankP();
 try { const raw = localStorage.getItem(LS_KEY); if (raw) P = Object.assign(P, JSON.parse(raw)); } catch (e) {}
-let cloudRef = null, saveTimer = null;
+let saveTimer = null;
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveNow, 600);
@@ -94,7 +94,6 @@ function saveNow() { // 모아 두었다가 저장해요. 앱을 벗어날 때�
   if (!saveTimer) return;
   clearTimeout(saveTimer); saveTimer = null;
   try { localStorage.setItem(LS_KEY, JSON.stringify(P)); } catch (e) {}
-  if (cloudRef) cloudRef.set(JSON.parse(JSON.stringify(P))).catch(() => {});
 }
 addEventListener('pagehide', saveNow);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
@@ -117,21 +116,22 @@ function mergeIn(o) {
   if (o.nq && (!P.nq || (o.nq.n || 0) > (P.nq.n || 0))) P.nq = Object.assign({}, o.nq, { best: Math.max(o.nq.best || 0, (P.nq && P.nq.best) || 0) }); // 이름 맞히기
   P.mx = P.mx || {}; for (const k in (o.mx || {})) if (!P.mx[k] || (o.mx[k].t || 0) > (P.mx[k].t || 0)) P.mx[k] = o.mx[k]; // 내 실수 문제: 더 최근 것
 }
-async function initCloud() {
-  try {
-    if (!window.claude || !window.claude.use) return;
-    const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
-    if (!db || !user) return;
-    const uid = await user.id();
-    if (!uid) return;
-    const ref = db.doc('data/users/' + uid + '/progress');
-    const snap = await ref.get();
-    if (snap.exists) mergeIn(snap.data());
-    initSched();
-    cloudRef = ref;
-    save();
-    if (view === 'home' || view === 'rec') { homeQueue = null; render(); }
-  } catch (e) {}
+// 기록 백업: 기록은 이 브라우저(localStorage)에만 있어요. 내보낸 때를 따로 적어 두고, 일주일이 지나면 시작 화면에서 알려 줘요.
+const BK_KEY = 'opening-drill-backup';
+const bkDump = () => JSON.stringify({ app: 'opening-drill', v: 1, at: new Date().toISOString(), P, PREF });
+function bkInfo() { try { return JSON.parse(localStorage.getItem(BK_KEY)) || {}; } catch (e) { return {}; } }
+function bkMark(k) { const o = bkInfo(); o[k] = Date.now(); try { localStorage.setItem(BK_KEY, JSON.stringify(o)); } catch (e) {} }
+function bkDue() { // 기록이 어느 정도 쌓였고, 마지막 백업(또는 「다음에」)에서 7일이 지났으면
+  const n = Object.keys(P.learned || {}).length + Object.keys(P.bg || {}).length;
+  if (n < 3) return false;
+  const o = bkInfo(), t = Math.max(o.done || 0, o.later || 0);
+  return Date.now() - t > 7 * 864e5;
+}
+function bkFile() { // 파일로 내보내기. 파일 이름을 돌려줘요(안 되면 예외)
+  const d = new Date(), name = 'opening-drill-기록-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.json';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bkDump()], { type: 'application/json' })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  bkMark('done'); return name;
 }
 let PREF = { infl: true, snd: true, board: 'green', pieces: 'classic', p3d: true, auto: false, weak: true, posq: true, dev: true, mid: true, vib: true, mx: true, pre: true, botTC: '0',
   botMode: 'free', botP: 'atk', botLine: '*', botLineSide: 'mine', botSide: 'r' };
@@ -569,7 +569,7 @@ function analysisHtml(L) {
 // 소개 화면 아래쪽: 중반 계획, 수순 이탈, 수 순서 바뀜
 function seqLabel(start, sans) { let t = ''; sans.forEach((x, i) => { const ply = start + i; t += (ply % 2 === 0 ? (ply / 2 + 1) + '.' : i === 0 ? (Math.floor(ply / 2) + 1) + '...' : '') + x + ' '; }); return t.trim(); }
 let TKEYS = null;
-function posKey(g) { let k = g.turn(); for (let r = 1; r <= 8; r++) for (let f = 0; f < 8; f++) { const pc = g.get(FILES[f] + r); k += pc ? (pc.color === 'w' ? pc.type.toUpperCase() : pc.type) : '.'; } return k; }
+// posKey(자리 열쇠)는 아래 한 곳에만 있어요(예전에 같은 이름이 두 번 있었고, 뒤의 것만 쓰이고 있었어요)
 function transOf(L) { // 다른 오프닝과 수 순서만 달리 같은 자리에 닿는 곳을 찾아요
   if (!TKEYS) { TKEYS = {}; for (const X of LINES) { const g = new Chess(); let hs = ''; X.base.forEach((m, i) => { g.move(m.san); hs += strip(m.san) + ' '; if (i >= 3) { const k = posKey(g); (TKEYS[k] = TKEYS[k] || []).push({ id: X.id, h: hs }); } }); } }
   const out = {}, g = new Chess(); let hs = '';
@@ -690,7 +690,7 @@ function renderSet() {
     '</div></div><div class="setrow"><span>입체감<small>기물에 빛과 그림자를 넣어요</small></span>' + tg('set3d', PREF.p3d, '') + '</div>' +
     '<div class="setprev"><div class="board-wrap" id="setPrev"></div></div></div>';
   h += '</section><section><div class="section-h"><h2>앱 정보</h2><span class="muted" id="setVer">' + verLabel(APP_VER) + '</span></div><div class="setbox vbox">' + verHtml(true) + '<div class="confirm"><button class="btn" id="setVChk" type="button">새 버전 확인</button><span class="muted" id="setVMsg"></span></div></div>';
-  h += '</section><section><div class="section-h"><span class="label">관리</span><h2>기록</h2></div><p class="muted" style="margin:0 0 10px">' + (cloudRef ? '기록이 내 계정에 저장돼서 휴대폰과 PC에서 이어서 할 수 있어요.' : '기록은 이 브라우저에 저장돼요.') + '</p>' +
+  h += '</section><section><div class="section-h"><span class="label">관리</span><h2>기록</h2></div><p class="muted" style="margin:0 0 10px">' + '기록은 이 폰의 브라우저에만 저장돼요. 브라우저 데이터를 지우거나 폰을 바꾸면 사라지니, 가끔 내보내서 보관하세요.' + (bkInfo().done ? ' 마지막 백업: ' + (d => d <= 0 ? '오늘' : d === 1 ? '어제' : d + '일 전')(Math.floor((Date.now() - bkInfo().done) / 864e5)) + '.' : '') + '</p>' +
     '<div class="confirm"><button class="btn" id="exp" type="button">기록 내보내기</button><button class="btn" id="expCopy" type="button">텍스트로 복사</button><button class="btn" id="imp" type="button">기록 가져오기</button><input type="file" id="impFile" accept=".json,application/json,text/plain" hidden></div>' +
     '<div id="impBox" hidden><textarea id="impText" class="ta" rows="4" placeholder="내보낸 기록 텍스트를 여기에 붙여 넣거나, 아래에서 파일을 고르세요"></textarea><div class="confirm"><button class="btn primary" id="impGo" type="button">붙여 넣은 기록 합치기</button><button class="btn" id="impPick" type="button">파일 고르기</button></div></div>' +
     '<p class="muted" id="ioMsg" style="margin:8px 0 14px;font-size:13px">기기를 바꾸거나 앱을 지우기 전에 내보내 두세요. 가져오면 지금 기록과 합쳐져요(더 높은 숙련도가 남아요).</p>' +
@@ -712,18 +712,13 @@ function renderSet() {
   document.getElementById('setInfl').onclick = () => { PREF.infl = !PREF.infl; savePref(); renderSet(); };
   document.getElementById('setPre').onclick = () => { PREF.pre = PREF.pre === false; savePref(); renderSet(); };
   const ioMsg = t => { document.getElementById('ioMsg').textContent = t; };
-  const dump = () => JSON.stringify({ app: 'opening-drill', v: 1, at: new Date().toISOString(), P, PREF });
   document.getElementById('exp').onclick = () => {
-    try {
-      const d = new Date(), name = 'opening-drill-기록-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.json';
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([dump()], { type: 'application/json' })); a.download = name;
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      ioMsg('"' + name + '" 파일로 내보냈어요. 다운로드 폴더를 확인하세요.');
-    } catch (e) { ioMsg('파일로 내보내지 못했어요. "텍스트로 복사"를 써 보세요.'); }
+    try { const name = bkFile(); ioMsg('"' + name + '" 파일로 내보냈어요. 다운로드 폴더를 확인하세요.'); }
+    catch (e) { ioMsg('파일로 내보내지 못했어요. "텍스트로 복사"를 써 보세요.'); }
   };
   document.getElementById('expCopy').onclick = () => {
-    const t = dump();
-    const done = () => ioMsg('기록을 복사했어요. 메모장이나 메신저에 붙여 넣어 보관하세요.');
+    const t = bkDump();
+    const done = () => { bkMark('done'); ioMsg('기록을 복사했어요. 메모장이나 메신저에 붙여 넣어 보관하세요.'); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => { showText(t); });
     else showText(t);
   };
@@ -749,7 +744,8 @@ function renderSet() {
 let PG = { text: '', res: null, msg: '', games: [] };
 function parsePgn(text) {
   const games = []; let cur = null, body = '';
-  const flush = () => { if (cur && body.trim()) { cur.moves = pgnMoves(body); if (cur.moves.length) games.push(cur); } cur = null; body = ''; };
+  const odd = t => (t.Variant && !/^standard$/i.test(t.Variant)) || (t.SetUp === '1' && t.FEN && !/^rnbqkbnr\/pppppppp\/8\/8\/8\/8\/PPPPPPPP\/RNBQKBNR w/.test(t.FEN)); // 체스960 등 다른 시작 자리
+  const flush = () => { if (cur && body.trim() && !odd(cur.tags)) { cur.moves = pgnMoves(body); if (cur.moves.length) games.push(cur); } cur = null; body = ''; };
   for (const raw of String(text).replace(/\r/g, '').split('\n')) {
     const line = raw.trim(), t = /^\[(\w+)\s+"(.*)"\]$/.exec(line);
     if (t) { if (body.trim()) flush(); cur = cur || { tags: {} }; cur.tags[t[1]] = t[2]; }
@@ -810,26 +806,51 @@ function pgnReview(i) { // 실전 기보 한 판을 엔진 복기 화면으로
   const on = x.side === 'w' ? gm.tags.Black : gm.tags.White, name = on && on !== '?' ? on : '상대';
   grOpen({ sans, side: x.side, opp: name, oppShort: name, src: 'pgn', back: () => go('pgn'), backLabel: '실전 기보' });
 }
+// 사이트에서 최근 기보 불러오기(아이디만, 로그인 없음).
+//  Lichess: /api/games/user/{아이디} 를 PGN으로. 체스960 같은 변형 판은 빼고(perfType) 최근 30판.
+//  체스닷컴: /pub/player/{아이디}/games/archives 로 월별 목록을 받고, 최근 달부터 거꾸로 표준 체스(rules: chess)만 30판이 찰 때까지(최대 4달).
+//  체스닷컴은 가끔 일시적으로 CORS 오류를 내서(포럼 제보) 한 번 더 시도해요. 학교·회사 인터넷이 체스 사이트를 막으면 연결 자체가 안 돼요(2026-12-18 사용자 PC에서 확인).
 async function fetchGames(site) {
   const u = (site === 'li' ? PREF.liUser : PREF.ccUser || '').trim();
   if (!u) { PG.msg = '아이디를 먼저 적어 주세요.'; return renderPgn(); }
   PG.msg = '불러오는 중…'; renderPgn();
+  const get = async (url, opt) => {
+    let last = null;
+    for (let t = 0; t < 2; t++) {
+      try {
+        const r = await fetch(url, opt);
+        if (r.status === 404) throw Object.assign(new Error('nouser'), { code: 404 });
+        if (r.status === 429) throw Object.assign(new Error('busy'), { code: 429 });
+        if (!r.ok) throw Object.assign(new Error('http ' + r.status), { code: r.status });
+        return r;
+      } catch (e) { last = e; if (e.code) throw e; await new Promise(res => setTimeout(res, 900)); }
+    }
+    throw last;
+  };
   try {
     let pgn = '';
     if (site === 'li') {
-      const r = await fetch('https://lichess.org/api/games/user/' + encodeURIComponent(u) + '?max=30&clocks=false&evals=false&opening=false', { headers: { Accept: 'application/x-chess-pgn' } });
-      if (!r.ok) throw new Error(r.status); pgn = await r.text();
+      const r = await get('https://lichess.org/api/games/user/' + encodeURIComponent(u) + '?max=30&perfType=ultraBullet,bullet,blitz,rapid,classical,correspondence&clocks=false&evals=false&opening=false', { headers: { Accept: 'application/x-chess-pgn' } });
+      pgn = await r.text();
     } else {
-      const a = await fetch('https://api.chess.com/pub/player/' + encodeURIComponent(u.toLowerCase()) + '/games/archives');
-      if (!a.ok) throw new Error(a.status);
-      const arch = (await a.json()).archives || []; if (!arch.length) throw new Error('empty');
-      const m = await fetch(arch[arch.length - 1]); if (!m.ok) throw new Error(m.status);
-      pgn = ((await m.json()).games || []).slice(-30).map(x => x.pgn || '').join('\n\n');
+      const a = await get('https://api.chess.com/pub/player/' + encodeURIComponent(u.toLowerCase()) + '/games/archives');
+      const arch = ((await a.json()).archives || []).slice(-4).reverse(), got = [];
+      for (const url of arch) {
+        const m = await get(url), gs = ((await m.json()).games || []).filter(x => (x.rules || 'chess') === 'chess' && x.pgn);
+        got.push(...gs.reverse()); // 최근 판부터
+        if (got.length >= 30) break;
+      }
+      pgn = got.slice(0, 30).map(x => x.pgn).join('\n\n');
     }
     if (!PREF.me) { PREF.me = u; savePref(); }
     PG.text = pgn; runPgn(pgn);
-    if (!PG.res) PG.msg = '불러온 기보가 없어요.';
-  } catch (e) { PG.msg = '불러오지 못했어요. 인터넷 연결과 아이디를 확인하세요. 안 되면 사이트에서 PGN을 내려받아 붙여 넣어도 돼요.'; }
+    if (!PG.res) PG.msg = '불러온 기보가 없어요. 최근에 둔 표준 체스 판이 있는지 확인하세요.';
+  } catch (e) {
+    PG.msg = e.code === 404 ? '「' + u + '」 아이디를 찾지 못했어요. 표시 이름이 아니라 로그인 아이디(영문)를 적어 주세요.'
+      : e.code === 429 ? '사이트가 잠깐 요청을 막았어요. 1분쯤 뒤에 다시 눌러 주세요.'
+      : e.code ? '사이트가 오류를 돌려줬어요(' + e.code + '). 잠시 뒤에 다시 해 보세요.'
+      : '사이트에 연결하지 못했어요. 학교·회사 와이파이는 체스 사이트를 막아 두는 경우가 있어요. 휴대폰 데이터나 집 와이파이에서 해 보세요. 안 되면 사이트에서 PGN을 내려받아 붙여 넣어도 돼요.';
+  }
   renderPgn();
 }
 function renderPgn() {
@@ -842,7 +863,7 @@ function renderPgn() {
     (PG.msg ? '<p class="muted" id="pgMsg" style="margin:0">' + esc(PG.msg) + '</p>' : '') + '</div></section>';
   if (PG.res) {
     const R = PG.res, cnt = k => R.filter(x => x.kind === k).length;
-    h += '<section><div class="section-h"><h2>결과</h2><span class="muted">' + R.length + '판</span></div><div class="gsum stats"><div><b>' + cnt('full') + '</b><span>끝까지 정석</span></div><div><b>' + cnt('me') + '</b><span>내가 벗어남</span></div><div><b>' + cnt('opp') + '</b><span>상대가 벗어남</span></div><div><b>' + (cnt('none') + cnt('short')) + '</b><span>해당 없음</span></div></div></section>';
+    h += '<section><div class="section-h"><h2>결과</h2><span class="muted">' + R.length + '판</span></div><div class="gsum stats"><div><b>' + (cnt('full') + cnt('short')) + '</b><span>끝까지 정석</span></div><div><b>' + cnt('me') + '</b><span>내가 벗어남</span></div><div><b>' + cnt('opp') + '</b><span>상대가 벗어남</span></div><div><b>' + cnt('none') + '</b><span>해당 없음</span></div></div></section>';
     const agg = {};
     for (const x of R) if (x.kind === 'me') { const k = x.line.id + '|' + x.dev.ply; (agg[k] = agg[k] || { x, n: 0 }).n++; }
     const top = Object.values(agg).sort((a, b) => b.n - a.n).slice(0, 5);
@@ -922,6 +943,12 @@ function navWrap(strip) {
 function viewGame(k) { const g = new Chess(), h = S.game.history(); for (let i = 0; i < k; i++) g.move(h[i]); return g; }
 function viewStep(to) { // to: 보여 줄 자리까지 둔 수의 개수(0 = 처음 자리, 끝까지면 지금 자리)
   if (!S || !S.game) return;
+  if (S.gr && S.gr.on && (S.gr.sum || S.gr.alt)) { // 복기의 요약·최선 수순에서 기보를 누르면 그 수로
+    const back = S.gr.alt ? S.gr.alt.i + 1 : null; S.gr.sum = false; S.gr.alt = null;
+    if (back != null) S.viewPly = back >= S.gr.n ? null : back;
+    const c = S.viewPly == null ? S.game.history().length : S.viewPly;
+    if (to === c || to !== c + 1) { S.viewPly = to >= S.game.history().length ? null : Math.max(0, to); renderBoardOnly(); navSync(); return; }
+  }
   const hv = S.game.history({ verbose: true }), n = hv.length, cur = S.viewPly == null ? n : S.viewPly;
   to = Math.max(0, Math.min(n, to));
   if (to === cur) return;
@@ -1604,6 +1631,8 @@ function renderStart() {
   else if (learned.length) { const up = learnedItems(), nx = Math.min.apply(null, up.map(x => x.wait)); h += '<section class="today"><p>오늘 복습은 끝났어요. 다음 복습은 ' + dayLabel(nx) + '이에요.</p><button class="btn brass" id="sOpen" type="button">새 오프닝 배우기</button></section>'; }
   else h += '<section class="today"><p>첫 오프닝을 배워 보세요. 이탈리안 게임이 가장 쉬워요.</p><button class="btn brass" id="sFirst" type="button">이탈리안 게임 배우기</button></section>';
   if (st >= 2) h += '<p class="streak">' + st + '일 연속으로 연습했어요.</p>';
+  if (bkDue()) h += '<section class="today bk"><p>' + (bkInfo().done ? '기록을 백업한 지 일주일이 넘었어요.' : '기록을 아직 백업하지 않았어요.') + ' 기록은 이 폰의 브라우저에만 있어서, 브라우저 데이터를 지우거나 폰을 바꾸면 사라져요.</p>' +
+    '<div class="confirm"><button class="btn brass" id="bkNow" type="button">지금 백업</button><button class="btn" id="bkLater" type="button">다음에</button></div><p class="muted" id="bkMsg"></p></section>';
   if (news) h += '<section class="vnews"><h2>버전 ' + numRo(APP_VER.n) + ' 바뀌었어요</h2><ul>' + news.flatMap(v => v.notes).map(t => '<li>' + esc(t) + '</li>').join('') + '</ul><button class="btn" id="vOk" type="button">확인</button></section>';
   const row = (id, ic, t, d) => '<li><button class="drow" type="button" id="' + id + '"><span class="dic">' + ic + '</span><span class="dtx"><b>' + t + '</b><small>' + d + '</small></span><span class="chev" aria-hidden="true">›</span></button></li>';
   const IC_BOARD = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M12 4v16M4 12h16"/></svg>';
@@ -1617,6 +1646,8 @@ function renderStart() {
   const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
   on('sReview', () => startReview()); on('sOpen', () => go('home')); on('sOpen2', () => go('home')); on('sBots', () => go('bots')); on('sLadder', () => go('ladder')); on('sResume', resumeBot);
   on('sFirst', () => go('intro', 'italian-w'));
+  on('bkNow', () => { const m = document.getElementById('bkMsg'); try { const name = bkFile(); m.textContent = '"' + name + '" 파일로 내보냈어요. 다운로드 폴더에 있어요. 다음 알림은 일주일 뒤예요.'; document.getElementById('bkNow').hidden = true; document.getElementById('bkLater').hidden = true; } catch (e) { m.textContent = '내보내지 못했어요. 설정 → 기록 → 「텍스트로 복사」를 써 보세요.'; } });
+  on('bkLater', () => { bkMark('later'); renderStart(); });
   on('vOk', () => { try { localStorage.setItem(VER_KEY, APP_VER.n); } catch (e) {} renderStart(); });
   on('vShow', () => { verShowAll = !verShowAll; renderStart(); });
   const vs = document.getElementById('vState');
@@ -2070,17 +2101,23 @@ function renderBoardOnly() {
   const gr = !!(S.gr && S.gr.on), n = S.game.history().length; // gr: 엔진 복기 화면(늘 지난 자리를 보는 셈이에요)
   const viewing = gr || (S.viewPly != null && S.viewPly < n); if (!viewing) S.viewPly = null;
   const vk = gr ? (S.viewPly == null ? n : S.viewPly) : S.viewPly;
-  const G = viewing ? viewGame(vk) : S.game, vh = viewing ? G.history({ verbose: true }) : null;
+  const T = gr && S.gr.tr, A = gr && !T && S.gr.alt; // 복기의 「다시 둬 보기」: 그 판을 그려요. A: 최선 수순 보기
+  const G = T ? T.g : A ? grAltGame() : viewing ? viewGame(vk) : S.game, vh = viewing ? G.history({ verbose: true }) : null;
   const hp = viewing ? {} : hintParts(), orient = gr && S.gr.flip ? (S.line.side === 'w' ? 'b' : 'w') : S.line.side, anim = S.anim, fx = S.fx, end = viewing ? null : S.fxEnd, dropped = DROP; S.anim = null; S.fx = null; if (!viewing) S.fxEnd = null;
   let grm = {};
-  if (gr && vk > 0 && S.gr.cls && S.gr.cls[vk - 1]) { // 복기: 둔 수에 등급 표시, 최선이 아니었으면 엔진 추천 수 화살표
+  if (T) grm = { last: T.last, sel: T.sel, targets: T.targets, hint: T.hint, badge: T.badge, arrow: T.arrow };
+  else if (A) { // 최선 수순: 첫 수에 ★, 다음에 올 수는 화살표
+    const pv = S.gr.ev[A.i].pv, nx = pv[A.n], h = vh[A.i];
+    grm = { badge: A.n === 1 && h ? { sq: h.to, kind: 'g-best' } : null, arrow: nx ? { from: nx.slice(0, 2), to: nx.slice(2, 4) } : null };
+  }
+  else if (gr && vk > 0 && !S.gr.sum && S.gr.cls && S.gr.cls[vk - 1]) { // 요약에서는 마지막 판만 깨끗하게 // 복기: 둔 수에 등급 표시, 최선이 아니었으면 엔진 추천 수 화살표
     const c = S.gr.cls[vk - 1], e = S.gr.ev[vk - 1], m = vh[vk - 1];
     grm = { badge: { sq: m.to, kind: 'g-' + c } };
     if (!/best|book|forced|brill|great/.test(c) && e && e.best) grm.arrow = { from: e.best.slice(0, 2), to: e.best.slice(2, 4) };
   }
   const showInfl = !viewing && PREF.infl && S.focus && !S.sel && !(S.fb && S.fb.kind === 'bad');
   const chk = G.in_check() ? kingOf(G, G.turn()) : null, mated = chk && G.in_checkmate() ? chk : null;
-  drawBoard(el, G, viewing ? Object.assign({ orient, last: vh[vh.length - 1] || null, check: chk, mated, fresh: !!anim, land: anim ? [anim[0].to] : null }, grm) : { orient, last: S.last, sel: S.sel, targets: S.targets, hint: hp.hint, near: hp.near, bad: S.bad, arrow: hp.arrow || S.arrow,
+  drawBoard(el, G, viewing ? Object.assign({ orient, last: vh[vh.length - 1] || null, check: chk, mated, fresh: !!anim, land: anim && !dropped ? [anim[0].to] : null }, grm) : { orient, last: S.last, sel: S.sel, targets: S.targets, hint: hp.hint, near: hp.near, bad: S.bad, arrow: hp.arrow || S.arrow,
     pre: S.pre ? [S.pre.from, S.pre.to] : null, preSel: S.preSel, preTargets: S.preTargets,
     infl: showInfl ? influence(S.game, S.focus) : null, fresh: !!anim, land: anim && !dropped ? [anim[0].to] : null, check: chk, mated,
     badge: S.fb && S.last && S.last.to && !S.quiz && (S.fb.kind === 'ok' || ((S.fb.kind === 'bad' || S.fb.kind === 'alt') && !S.fb.next)) ? { sq: S.last.to, kind: S.fb.kind } : null });
@@ -2130,22 +2167,29 @@ function bindBoard() {
   wrap.onpointerdown = e => {
     const sq = sqAt(e.clientX, e.clientY); if (!sq) return;
     endDrag();
-    if (S && S.gr && S.gr.on) return; // 복기 화면에서는 판을 눌러도 아무 일 없어요
-    if (S && S.viewPly != null) { viewStep(S.game.history().length); return; } // 지난 수를 보던 중이면 지금 자리로
-    if (S && S.pause) { contOpp(); return; }
-    let from = null;
-    const pre = canPre();
-    if (pre) { const p = S.game.get(sq); if (p && p.color === S.line.side && !(S.preSel && S.preTargets && S.preTargets.includes(sq))) from = sq; } // 미리 두기도 끌어서 정할 수 있어요
-    else if (S && S.waiting && !S.fb && !S.quiz && !(S.sel && S.targets && S.targets.includes(sq))) {
-      const p = S.game.get(sq); if (p && p.color === S.game.turn()) from = sq;
+    const T = S && S.gr && S.gr.on ? S.gr.tr : null; // 복기의 「다시 둬 보기」 중이면 그 판에 둬요
+    if (S && S.gr && S.gr.on && !(T && T.state === 'you')) return; // 복기 화면에서는 판을 눌러도 아무 일 없어요
+    let from = null, pre = false;
+    if (T) {
+      const p = T.g.get(sq); if (p && p.color === T.side && p.color === T.g.turn() && !(T.sel && T.targets && T.targets.includes(sq))) from = sq;
+      grTryTap(sq);
+      if (!from || T.sel !== from) return;
+    } else {
+      if (S && S.viewPly != null) { viewStep(S.game.history().length); return; } // 지난 수를 보던 중이면 지금 자리로
+      if (S && S.pause) { contOpp(); return; }
+      pre = canPre();
+      if (pre) { const p = S.game.get(sq); if (p && p.color === S.line.side && !(S.preSel && S.preTargets && S.preTargets.includes(sq))) from = sq; } // 미리 두기도 끌어서 정할 수 있어요
+      else if (S && S.waiting && !S.fb && !S.quiz && !(S.sel && S.targets && S.targets.includes(sq))) {
+        const p = S.game.get(sq); if (p && p.color === S.game.turn()) from = sq;
+      }
+      onSquare(sq);
+      if (!from || (pre ? S.preSel : S.sel) !== from) return;
     }
-    onSquare(sq);
-    if (!from || (pre ? S.preSel : S.sel) !== from) return;
     const src = wrap.querySelector('[data-sq="' + from + '"] .pc'); if (!src) return;
     const size = wrap.clientWidth / 8, ghost = src.cloneNode(true);
     ghost.classList.add('dragging'); ghost.style.width = ghost.style.height = size * 1.25 + 'px'; ghost.style.display = 'none';
     document.body.appendChild(ghost);
-    drag = { from, ghost, size, x0: e.clientX, y0: e.clientY, moved: false, pre };
+    drag = { from, ghost, size, x0: e.clientX, y0: e.clientY, moved: false, pre, tr: !!T };
     try { wrap.setPointerCapture(e.pointerId); } catch (err) {}
   };
   wrap.onpointermove = e => {
@@ -2159,9 +2203,10 @@ function bindBoard() {
   };
   wrap.onpointerup = e => {
     if (!drag) return;
-    const from = drag.from, moved = drag.moved, wasPre = drag.pre; endDrag();
+    const from = drag.from, moved = drag.moved, wasPre = drag.pre, wasTr = drag.tr; endDrag();
     if (!moved) return;
     const sq = sqAt(e.clientX, e.clientY);
+    if (wasTr) { const T = S.gr && S.gr.tr; if (T && sq && sq !== from && T.sel === from && T.targets && T.targets.includes(sq)) { DROP = true; grTryMove(from, sq); DROP = false; } return; }
     if (wasPre && sq && sq !== from) { // 끌어서 정한 미리 두기. 끄는 사이 봇이 이미 뒀으면 보통 수로 둬요
       if (canPre()) { if (S.preSel === from && S.preTargets && S.preTargets.includes(sq)) { S.pre = { from, to: sq }; S.preSel = null; S.preTargets = null; renderBoardOnly(); } }
       else if (S.waiting && S.game.moves({ verbose: true }).some(m => m.from === from && m.to === sq)) { preClear(); DROP = true; attempt(from, sq); DROP = false; }
@@ -2178,7 +2223,6 @@ if (/[?&]debug\b/.test(location.search)) window.OD = { S: () => S, P: () => P, N
 SF.fullHas().then(v => { FULL_OK = v; if (view === 'set') renderSet(); }); // 전체 엔진을 받아 뒀는지
 initSched();
 go('start');
-initCloud();
 // 웹에 올렸을 때만: 오프라인 캐시(서비스 워커) 등록, 저장 기록을 브라우저가 지우지 않게 요청
 if (/^https?:$/.test(location.protocol)) {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(reg => { SWREG = reg; }).catch(() => {});

@@ -5,6 +5,9 @@
 //   OPP   상대 본수순이 최선보다 1.2 이상 나쁨 (함정 줄에서는 일부러 넣은 실수라 참고만)
 //   WRONG 오답으로 분류한 수가 본수순과 0.3 이내로 비슷하거나 더 좋음
 //   ALT   "좋은 수"라고 한 대안이 본수순보다 1.0 이상 나쁨
+//   CONT  중반 계획(extra.js cont)의 내 수가 최선보다 0.8 이상 나쁨 / CONTOPP 상대 수가 1.5 이상 나쁨
+//   DEV   이탈 대응(extra.js dev)의 정답이 최선보다 0.8 이상 나쁨 / DEVOK 함께 정답 수가 1.0 이상 나쁨
+//   DEVWRONG  이탈 대응의 오답이 정답과 0.3 이내로 비슷함
 // 결과는 화면과 tools/sfcheck-result.json 에 남깁니다.
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(process.argv[2], 'utf8');
@@ -15,6 +18,7 @@ const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1
 eval(scripts[0] + ';global.Chess=Chess');
 const src = scripts[1], linesSrc = src.slice(src.indexOf('const LINES'), src.indexOf('const SOON'));
 const LINES = eval('(' + linesSrc.replace('const LINES =', '').trim().replace(/;\s*$/, '') + ')');
+const exAt = src.indexOf('const EXTRA = '), EXTRA = exAt < 0 ? {} : eval('(' + src.slice(exAt + 14, src.indexOf('\n};\n', exAt) + 2) + ')');
 const strip = s => s.replace(/[+#!?]/g, '');
 
 let waiting = null;
@@ -63,7 +67,33 @@ const u = m => m.from + m.to + (m.promotion || '');
     console.log(L.id.padEnd(18), '끝 자리 평가(내 기준)', fmt(s), '  ' + Math.round((Date.now() - t0) / 1000) + 's');
     flags.push({ kind: 'END', id: L.id, v: s, text: L.id + '  끝 자리 ' + fmt(s) });
   }
-  for (const kind of ['MAIN', 'OPP', 'WRONG', 'ALT']) {
+  // 중반 계획과 이탈 대응 (extra.js)
+  for (const L of LINES) {
+    const E = EXTRA[L.id];
+    if (!E || (only.length && !only.includes(L.id)) || !inPart(LINES.indexOf(L))) continue;
+    const base = L.moves.map(m => m.san);
+    const walk = sans => { const g = new Chess(), h = []; for (const s of sans) { const mv = g.moves({ verbose: true }).find(x => strip(x.san) === strip(s)); if (!mv) return null; g.move(mv.san); h.push(u(mv)); } return { g, h }; };
+    const lossOf = async (h, g, san) => { const pre = await search(h), mv = g.moves({ verbose: true }).find(x => strip(x.san) === strip(san)); if (!mv) return null; const post = -(await search(h.concat(u(mv)))).v; const b = g.moves({ verbose: true }).find(x => u(x) === pre.best); return { loss: cl(pre.v) - cl(post), post, best: b ? b.san : pre.best }; };
+    const cont = E.cont || [];
+    for (let j = 0; j < cont.length; j++) {
+      const P = walk(base.concat(cont.slice(0, j).map(m => m.san)));
+      if (!P) { flags.push({ kind: 'CONT', id: L.id, text: L.id + ' cont' + j + ' ' + cont[j].san + '  앞 수순이 맞지 않아요' }); break; }
+      const mine = P.g.turn() === L.side, r = await lossOf(P.h, P.g, cont[j].san);
+      if (!r) { flags.push({ kind: 'CONT', id: L.id, text: L.id + ' cont' + j + ' ' + cont[j].san + '  둘 수 없는 수예요' }); break; }
+      if (mine && r.loss >= 80) flags.push({ kind: 'CONT', id: L.id, text: L.id + ' cont' + j + ' ' + cont[j].san + '  손실 ' + fmt(r.loss) + ' / 엔진 최선 ' + r.best });
+      if (!mine && r.loss >= 150) flags.push({ kind: 'CONTOPP', id: L.id, text: L.id + ' cont' + j + ' ' + cont[j].san + '  상대 수 손실 ' + fmt(r.loss) + ' / 엔진 최선 ' + r.best });
+    }
+    for (const d of E.dev || []) {
+      const P = walk(base.slice(0, d.at).concat(d.san)), tag = L.id + ' dev ' + (Math.floor(d.at / 2) + 1) + (d.at % 2 ? '...' : '.') + d.san;
+      if (!P) { flags.push({ kind: 'DEV', id: L.id, text: tag + '  이탈 수를 둘 수 없어요' }); continue; }
+      const rep = await lossOf(P.h, P.g, d.reply);
+      if (!rep) { flags.push({ kind: 'DEV', id: L.id, text: tag + ' → ' + d.reply + '  둘 수 없는 수예요' }); continue; }
+      if (rep.loss >= 80) flags.push({ kind: 'DEV', id: L.id, text: tag + ' → ' + d.reply + '  손실 ' + fmt(rep.loss) + ' / 엔진 최선 ' + rep.best });
+      for (const k of d.ok || []) { const r = await lossOf(P.h, P.g, k); if (!r || r.loss >= 100) flags.push({ kind: 'DEVOK', id: L.id, text: tag + ' → 함께 정답 ' + k + (r ? '  손실 ' + fmt(r.loss) + ' / 엔진 최선 ' + r.best : '  둘 수 없는 수예요') }); }
+      for (const k in d.wrong || {}) { const r = await lossOf(P.h, P.g, k); if (r && cl(rep.post) - cl(r.post) < 30) flags.push({ kind: 'DEVWRONG', id: L.id, text: tag + ' → 오답 ' + k + ' ' + fmt(r.post) + ' / 정답 ' + d.reply + ' ' + fmt(rep.post) }); }
+    }
+  }
+  for (const kind of ['MAIN', 'OPP', 'WRONG', 'ALT', 'CONT', 'CONTOPP', 'DEV', 'DEVOK', 'DEVWRONG']) {
     const f = flags.filter(x => x.kind === kind);
     console.log('\n== ' + kind + ' (' + f.length + ') ==');
     f.forEach(x => console.log(x.text));

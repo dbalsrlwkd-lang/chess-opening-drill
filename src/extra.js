@@ -86,7 +86,7 @@ const EXTRA = {
     dev: [
       { at: 7, san: 'Bb6', note: '갬빗 거절. 폰은 안 잃지만 흑이 얻는 것도 없어요.', reply: 'a4', ok: ['b5', 'O-O', 'Bb2'], rnote: 'a5로 비숍을 가두겠다고 위협해요. 흑이 …a6로 숨구멍을 만드는 사이 공간을 얻어요.' },
       { at: 9, san: 'Bc5', note: '비숍이 c5로 돌아왔어요. d4에 또 맞아요.', reply: 'd4', ok: ['O-O'], rnote: '템포를 벌며 중앙을 세워요. …exd4 cxd4(또는 O-O)면 큰 중앙이 완성돼요.' },
-      { at: 13, san: 'dxc3', note: '폰을 하나 더 먹는 욕심. 전개가 한참 늦어요.', reply: 'Qb3', ok: ['e5'], rnote: '폰을 또 먹게 두고 f7을 겨눠요. …Qf6에는 e5!로 공격이 이어져요.' }
+      { at: 13, san: 'dxc3', note: '폰을 하나 더 먹는 욕심. 전개가 한참 늦어요.', reply: 'Qb3', rnote: '폰을 또 먹게 두고 f7을 겨눠요. …Qf6에는 Bg5나 e5로 퀸을 쫓으며 공격을 이어 가요.' }
     ]
   },
   'fourknights-w': {
@@ -100,7 +100,7 @@ const EXTRA = {
     dev: [
       { at: 7, san: 'Nd4', note: '루빈스타인 변화. 비숍을 공격하며 교환을 청해요.', reply: 'Ba4', ok: ['Nxd4', 'Bc4', 'O-O'], rnote: '비숍을 지키고 e5 압박을 유지해요. 바로 Nxe5는 …Qe7로 복잡해져요.' },
       { at: 7, san: 'a6', note: '루이 로페즈처럼 비숍에게 묻지만 여기서는 사정이 달라요.', reply: 'Bxc6', ok: ['Ba4'], rnote: '교환 뒤 Nxe5를 둬요. 흑이 …Nxe4 Nxe4 Qd4로 폰은 되찾지만 O-O와 Re1로 백이 전개를 앞서요.' },
-      { at: 13, san: 'h6', note: '핀에게 물어봐요.', reply: 'Bh4', ok: ['Bxf6'], rnote: '핀을 유지해요. …g5로 끊으면 흑 킹 앞이 헐거워져요.' }
+      { at: 13, san: 'h6', note: '핀에게 물어봐요.', reply: 'Bxf6', rnote: '핀이 걸린 나이트를 바로 잡아요. …Qxf6면 Nd5!로 퀸과 b4 비숍을 함께 노려 기물을 얻고, …gxf6면 흑 킹 앞 폰이 갈라져요.' }
     ],
     trans: ['2.Nc3 Nf6 3.Nf3 Nc6(비엔나 순서)나 페트로프 3.Nc3 Nc6로 와도 같은 자리예요.']
   },
@@ -291,7 +291,7 @@ const EXTRA = {
   'danish-w': {
     cont: [
       { san: 'Qb3', note: '비숍과 함께 f7을 겨누고 b7도 건드려요.' },
-      { san: 'Nc6', note: '전개하며 …Na5를 준비해요.' },
+      { san: 'Nbd7', note: '나이트를 d7로 꺼내 …Nc5로 퀸을 쫓을 준비를 해요.' },
       { san: 'Rad1', note: '마지막 기물까지 나왔어요. Nd5나 e5로 열린 줄을 살려요.' }
     ],
     dev: [
@@ -533,12 +533,12 @@ const EXTRA = {
   },
   'larsen-w': {
     cont: [
-      { san: 'fxe5', note: '중앙 폰을 잡아요.' },
-      { san: 'Bxf3', note: '먼저 나이트를 없애요.' },
+      { san: 'fxe5', note: '중앙 폰을 잡아요. 이제 d6 비숍이 폰에게 공격받아요.' },
+      { san: 'Bxe5', note: '흑은 비숍으로 바로 되잡아요. …Bxf3를 먼저 두면 exd6로 비숍을 그냥 잃어요.' },
+      { san: 'Bxe5', note: '비숍끼리 바꿔요.' },
+      { san: 'Bxf3', note: '흑은 핀이 걸린 나이트를 먼저 없애요.' },
       { san: 'Qxf3', note: '퀸으로 되잡아요.' },
-      { san: 'Bxe5', note: '폰을 되찾아요.' },
-      { san: 'Bxe5', note: '비숍을 바꿔요.' },
-      { san: 'Qxe5', note: '퀸이 중앙에 서요.' },
+      { san: 'Qxe5', note: '흑 퀸이 폰을 되찾으며 중앙에 서요.' },
       { san: 'Nc3', note: 'd5를 압박하며 전개해요. O-O–O나 O-O 뒤 f열과 d5를 노려요.' }
     ],
     dev: [

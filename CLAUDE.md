@@ -41,7 +41,8 @@ tools/
   review.js              얕은 기물 계산 탐색으로 해설 주장을 점검(내부 검수용)
   perft.js               규칙 엔진 자체 검증(알려진 국면의 수 개수와 비교)
   claims.js              해설에 적은 전술 수순이 실제로 진행되는지 확인하는 예시 모음
-  sfcheck.js             Stockfish로 본수순·오답·대안 분류를 전수 점검 (결과: tools/sfcheck-result.json)
+  sfcheck.js             Stockfish로 본수순·오답·대안 분류, extra.js의 중반 계획(cont)·이탈 대응(dev)을 전수 점검 (결과: tools/sfcheck-result.json)
+  test.js                엔진 없이 도는 빠른 테스트(규칙 엔진 perft, 봇 세기 곡선, 복기 등급·정확도·메이트). `npm test`. 올리기(publish.ps1) 전에 저절로 돌고, 실패하면 올리지 않아요
   textcheck.js           해설에 적힌 "칸+기물"과 수순이 실제 판과 맞는지 기계적으로 점검(엔진 불필요)
   serve.js               deploy/ 를 http://localhost:8765 로 여는 작은 서버(.claude/launch.json 에 등록됨)
   ui-tests-reference/    Playwright(Python) 화면 테스트. 경로가 예전 작업 환경 기준이라 그대로는 안 돌아감
@@ -55,6 +56,7 @@ node tools/validate.js opening-drill.html    # 마지막 줄이 "49 lines, probl
 node tools/perft.js                          # 전부 OK 여야 함
 node tools/review.js opening-drill.html 2    # 깊이 2는 약 40초. 깊이 3은 몇 분
 node tools/sfcheck.js opening-drill.html 15  # Stockfish 전수 점검. 뒤에 오프닝 id를 적으면 그것만
+node tools/test.js                           # 빠른 테스트. 마지막 줄이 "모두 통과 (N건)" 이어야 함
 node tools/serve.js                          # 엔진 기능은 file:// 에서 안 되므로 PC 시험은 이 서버로
 ```
 
@@ -138,7 +140,7 @@ PREF = { infl, snd, board: 'green'|'wood'|'blue', pieces: 'classic'|'emo'|'simpl
 |---|---|
 | 묶음·정렬 | `FIRSTS`, `firstKey`, `sectionOf`, `lineLabel` |
 | 기물·보드 | `PIECE_SETS`, `pieceSvg`, `initPieceDefs`, `BOARDS`, `applyBoard`, `drawBoard`, `influence`, `inflHtml` |
-| 저장 | `save`, `mergeIn`, `initCloud`, `savePref` |
+| 저장 | `save`, `mergeIn`, `savePref`, 백업 `bkDump`·`bkFile`·`bkDue` |
 | 숙련도·복습 | `lvOf`, `setLv`, `mastery`, `today`, `sched`, `initSched`, `learnedItems`, `buildQueue`, `bump`, `streak`, `isReady` |
 | 화면 | `go`, `render`, `renderHome`, `renderFirst`, `renderIntro`, `renderPlay`, `renderRec`, `renderPgn` |
 | 플레이 진행 | `newSession`, `startLine`, `startReview`, `step`, `attempt`, `onCorrect`, `finishLine`, `pickQuiz`, `hint`, `backOne`, `bindBoard` |
@@ -149,7 +151,7 @@ PREF = { infl, snd, board: 'green'|'wood'|'blue', pieces: 'classic'|'emo'|'simpl
 - 플레이 상태는 전역 `S` 하나에 들어 있습니다. `S.mode`는 `learn | practice | review | fork | spar`(spar는 엔진과 이어 두기, 5-1절).
 - **갈림길 연습**: 배운 오프닝 중 같은 색의 것들을 후보(`S.cands`)로 두고, 상대 차례에는 후보들이 두는 수 중 하나를 무작위로 고르고, 내 차례에는 후보 중 어느 오프닝의 수든 정답으로 받습니다. `S.line`은 항상 `S.cands[0]`입니다. 데이터에 별도의 나무 구조는 없고, 여러 줄의 공통 앞부분으로 나무를 그때그때 만듭니다.
 - **입체감**: 필터를 쓰지 않습니다. `pieceSvg`가 같은 경로를 네 겹(`g.sh` 그림자, `g.bd` 몸통 그라데이션, `g.rim` 안쪽 밝은·어두운 테두리, `g.ol` 윤곽선)으로 그립니다. 사용자가 "빛 계산은 쓰지 말라"고 명시했습니다.
-- `window.claude.use('db')`를 쓰는 `initCloud`는 이 앱이 Claude 아티팩트였던 시절의 잔재입니다. 독립 실행에서는 아무 일도 하지 않습니다. 지워도 됩니다.
+- (2026-12-18) Claude 아티팩트 시절의 `initCloud`(window.claude 저장)는 지웠습니다.
 
 ## 5. 규칙 엔진 (`src/engine.js`)
 
@@ -249,7 +251,7 @@ g.in_check(); g.in_checkmate(); g.perft(depth);
 3. `fetchGames` 실제 동작 확인과 수정.
 4. 갈림길 데이터 보강. 지금은 오프닝끼리 앞부분이 겹칠 때만 갈림길이 생깁니다. 한 오프닝 안에서 "상대가 여기서 다른 수를 두면"을 직접 적을 수 있도록 데이터 형식을 넓히는 방법을 생각해 볼 수 있습니다. 예: 수 객체에 `branch: [{ san, note, then: [...] }]`.
 5. 빠진 오프닝: 시실리안의 다른 변화(스베시니코프, 타이마노프, 가속 드래곤), 프렌치·카로칸의 다른 백 대응(교환, 타라시), 런던·카탈란을 흑으로 받는 법, 트롬포프스키 등.
-6. 코드 정리: `app.js`를 기능별 파일로 나누기, `initCloud` 제거, Playwright 테스트를 이 폴더 기준으로 다시 세우기(`tools/ui-tests-reference/` 참고).
+6. 코드 정리: `app.js`를 기능별 파일로 나누기, Playwright 테스트를 이 폴더 기준으로 다시 세우기(`tools/ui-tests-reference/` 참고). (`initCloud` 제거와 엔진 없는 빠른 테스트 `tools/test.js`는 2026-12-18 완료)
 7. (완료) git 저장소로 만들고 GitHub에 올림.
 
 ## 10. 화면 테스트 참고
@@ -534,3 +536,45 @@ g.in_check(); g.in_checkmate(); g.perft(depth);
 - 복기 2단계(`grRun`): `grFull()`(받아 뒀고, 이번 실행에서 실패한 적 없음)이면 `SF.full`로. 시간 상한은 깊이 18 → 7초, 22 → 20초. 띄우기·계산이 실패하면 `FULL_BAD = true`로 두고 가벼운 엔진으로 이어서 봐요. 자리마다 `ev[k].f = 1`(전체 엔진으로 봄), 캐시 항목 7번째 값과 `df`. 전체 엔진을 새로 받으면 예전에 가벼운 엔진으로 깊게 본 판도 다시 열 때 전체 엔진으로 다시 봐요(`grNeedDeep`).
   - 끝나거나 중간에 그만두면 작업자를 내려요(메모리 수백 MB). 다른 복기가 이어서 쓰고 있으면(`FULL_OWNER`) 앞의 복기는 내리지 않아요.
 - 잰 속도(이 컨테이너, 한 코어, 후보 2개): 전체 엔진 깊이 12 약 60ms, 16 약 1.0초, 18 약 2.4초(가벼운 엔진의 약 2배), 띄우기 약 0.9초. 오페라 게임 34자리 깊이 18이 64초.
+
+## 25. 2026-12-18 변경: 앱 아이콘
+- 초록 체스판(앱의 `--sq-l #ecebd5`, `--sq-d #7b9a5d`, 4×4칸) 위에 앱 클래식 모양의 흰 퀸(입체 그라데이션 `gw`)과 오른쪽 위 탁월(!!) 배지(#12a39b, 흰 테두리).
+- 원본 그림: `src/icon/icon.svg`(일반), `src/icon/icon-maskable.svg`(안드로이드 둥근 모양용: 퀸과 배지를 가운데 안전 영역 안으로 작게). 512 크기 기준.
+- 만든 파일: deploy/`icon-512.png`, `icon-192.png`, `apple-touch-icon.png`(180), `icon-maskable-512.png`. SVG를 크롬으로 그 크기에 맞춰 찍어서 만들었어요(아무 SVG→PNG 변환기로 다시 만들어도 돼요).
+- 설치된 안드로이드 앱은 크롬이 매니페스트를 다시 확인할 때(보통 하루 안) 아이콘이 바뀌어요. 바로 바꾸려면 홈 화면에서 지우고 다시 설치.
+
+## 26. 2026-12-18 변경: 메이트 놓침, 복기 「다시 두기」
+- 메이트(`grClassify`, `G.mate[i]`): 이기는 메이트는 이길 가능성이 100%라 늦춰도 손실이 0이었어요. 그래서 따로 봐요(최선 수·같은 점수의 두 번째 수는 제외).
+  - 5수 안의 메이트가 있었는데 둔 뒤 메이트가 없어지면 → 여전히 이기는 판이면 `miss`, 형세까지 무너졌으면 원래 등급. `{ n, lost: true }`.
+  - 3수 안의 메이트가 있었는데 더 오래 걸리는 메이트로 갔으면(둔 뒤 메이트 수 > n−1) → `inacc`(이미 더 나쁜 등급이면 그대로). `{ n, lost: false, m: 이 수로 걸리는 수 }`.
+  - 해설(`grSay`)이 "여기서 N수 메이트가 있었어요"로 바뀌어요. 정확도 계산은 그대로.
+  - 예: 사용자의 판 27.Qxg8(메이트 2수가 있던 자리, 둔 뒤에도 메이트 2수가 남아 결과적으로 3수) → 전에는 우수, 이제 부정확 + "더 빠른 2수 메이트".
+- 다시 두기(`G.tr`, gamereview.js의 `grTry*`): 더 좋은 수가 있던 내 수(부정확·실수·놓침·큰 실수, 메이트 표시가 있는 수)에서. 판 아래 수 해설 칸의 「다시 두기」(메이트면 「메이트 찾기」) 버튼(27절에서 아래 막대 버튼은 없앴어요).
+  - 그 자리의 판(`T.g`)에 내가 둬요. 판 입력은 `bindBoard`가 `S.gr.tr`이 있을 때만 받아요(`grTryTap`, `grTryMove`, 끌기도 됨). 그리는 건 `renderBoardOnly`의 `T` 분기.
+  - 판정: 처음 자리에 메이트가 있으면 가장 빠른 메이트(둔 뒤 메이트 수 ≤ n−1)만 정답. 아니면 엔진 첫 수이거나 손실(복기와 같은 두 곡선 max) ≤ 2%p. 틀리면 ✕ 표시 후 1.1초 뒤 되돌려요.
+  - 정답이면 엔진(가벼운 엔진, 깊이 14 `GT_DEPTH`)이 최선으로 받아 주고 다음 자리 평가를 미리 해 둬요. 메이트가 날 때까지(또는 그만할 때까지) 이어서 둬요.
+  - 힌트: 처음엔 움직일 기물 칸을 밝히고, 한 번 더 누르면 정답 화살표. 「정답 보기」는 바로 화살표. 「그만하기」로 그 수 자리로 돌아가요.
+  - 다시 두기 중에는 2단계(깊게 보기)가 쉬어요(같은 엔진을 쓸 수 있어서).
+- 아이콘: 안드로이드 둥근 모양용(`icon-maskable-512.png`)을 일반 아이콘처럼 퀸·배지를 크게(사용자가 고른 오른쪽 모양). 원 모양으로 잘려도 배지가 들어오게 배지를 (400,108) r48로.
+
+## 27. 2026-12-18 변경: 다른 AI 제안 검토 반영 7가지 + 복기 화면 개편 (버전 14)
+- 정리: `initCloud`·`cloudRef` 삭제. 겹쳐 있던 `posKey` 앞쪽 정의 삭제(뒤쪽이 실제로 쓰이던 것).
+- 빠른 테스트 `tools/test.js`(`npm test`): perft 5국면 + 메이트, `BOT.weakAt` 단조성, `grClassify`(메이트 놓침·늦은 메이트·정확도·오페라 게임 퀸 희생=탁월·Bc4 아님)를 엔진 없이. `tools/publish.ps1`이 올리기 전에 돌리고 실패하면 멈춰요.
+- extra.js 엔진 점검(깊이 14로 전부, 걸린 것은 깊이 22 multipv 4로 재확인) → 고친 곳:
+  - `larsen-w` cont: 8.fxe5 Bxf3?? 9.Qxf3는 흑이 9.exd6로 비숍을 잃는 수순이었어요 → 8.fxe5 Bxe5 9.Bxe5 Bxf3 10.Qxf3 Qxe5 11.Nc3(같은 결과 자리, 순서만).
+  - `danish-w` cont: Qb3 Nc6 Rad1?(…Na5로 퀸·비숍이 쫓김, 약 −0.8) → Qb3 Nbd7 Rad1(엔진 최선).
+  - `evans-w` dev 7...dxc3: 함께 정답이던 8.e5(약 −1.2) 뺌. 메모는 「…Qf6에는 Bg5나 e5」.
+  - `fourknights-w` dev 7...h6: 정답을 8.Bh4(+0.15) → 8.Bxf6(+1.7: …Qxf6면 Nd5로 퀸·b4 비숍 동시 공격, …gxf6면 킹 앞 폰 갈라짐). Bh4는 일반 「상대 실수를 가장 잘 이용하는 수는 아님」 안내로.
+  - `sfcheck.js`에 CONT(내 계획 수 손실 0.8 이상), CONTOPP(상대 계획 수 1.5 이상), DEV(이탈 정답 0.8 이상), DEVOK(함께 정답 1.0 이상), DEVWRONG(오답이 정답과 0.3 이내) 항목 추가.
+- `fetchGames`: 한 번 다시 시도, 404=아이디 없음, 429=잠시 뒤, 네트워크(CORS) 실패는 「학교·회사 와이파이가 막았을 수 있음」 안내. 리체스는 모든 시간 종류(perfType), 체스닷컴은 최근 4개월 보관함을 거꾸로 훑어 표준 체스(`rules === 'chess'`)만 30판까지. `parsePgn`은 변형 체스(FEN·Variant 태그)를 건너뛰어요. 가져온 판이 책 수순 중간에 끝나면(`short`) 요약에서 「끝까지 정석」으로 세요(전엔 「해당 없음」).
+  - 사용자의 학교 PC 네트워크는 lichess.org·api.chess.com을 '웹게임'으로 막아요(경고 페이지가 CORS 없이 돌아와 fetch가 TypeError). 폰 데이터·집 와이파이에서 시험.
+- 2단계(깊게 보기) 속도: 책 수순 안의 자리(`k < G.bookN`)는 건너뛰고, 상대 차례 자리는 multipv 1(두 번째 후보는 `grKeepM2`로 1단계 값을 빌려 와요. 깊은 최선과 겹치면 1단계 최선을 두 번째로, 값은 최선을 넘지 않게). 가벼운 엔진 깊이 18 기준 이탈리안 42수 판 50.7→30.9초, 오페라 게임 42.1→21.5초.
+- 배운 수순에서 벗어난 수 → 복습(`grBookSlip`, `grFinish`에서): 첫 이탈 수(`bookN`)가 내 수이고 「부정확」 이하이면, 그 자리를 지나는 내 색의 **배운** 오프닝(`L.base`, posKey로 찾아 수순이 달라도 됨)에서 그 차례의 배운 수를 틀린 것처럼(`addMiss`, 숙련 1, 오늘 복습) 넣어요. 엔진이 괜찮다고 본 이탈은 그대로. 판마다 한 번(`P.slip[grSig(G)] = { d, t }`, 150개까지). 복기 옆 칸에 「배운 수 4.c3, 실전 수 4.Ng5(큰 실수)…」 안내.
+- 주간 백업 알림: 배운 오프닝+봇 대국이 3개 이상이고 마지막 백업(또는 「다음에」)에서 7일이 지나면 시작 화면에 카드(`.today.bk`, `bkNow`/`bkLater`). 설정 「기록」에 마지막 백업 며칠 전인지. `opening-drill-backup` 키에 `{ done, later }`.
+- 복기 화면 개편(체스닷컴 게임 리뷰 참고):
+  - 배치: 그래프 → 판 → 기보 줄 → **판 아래 해설 칸**(`#grTop`, 높이 고정 없음. 넘치면 화면을 내려요) → 옆 칸(표·평가 단계·주요 장면). 폰에서 판 크기는 `100dvh − 400px`까지(해설 칸 자리를 남겨요).
+  - 요약(`G.sum`): 처음 열면 요약. 판은 **마지막 자리**(등급 표시·화살표 없이), 그래프 커서 숨김. 정확도 두 칸, 코치 한마디(어디까지 책대로, 흐름이 가장 크게 바뀐 내 수), 국면별 내 정확도(`G.ph`: 오프닝·중반·끝내기, 아이콘은 90↑최선·80↑우수·70↑좋은 수·55↑부정확·40↑실수·그 아래 큰 실수, 내 수가 모두 책이면 책). 아래 막대의 「다음」이 「리뷰 시작」, 「이전」은 꺼져요. 수 해설 칸의 「요약」 버튼으로 돌아와요.
+  - 국면 나누기(`grPhases`): 중반 = 큰 기물(Q·R·B·N) 10개 이하 또는 백 1단·흑 8단 기물 4개 미만(늦어도 15수째, 책이 더 길면 책 끝), 끝내기 = 큰 기물 6개 이하. 정확도는 같은 lichess 방식(`score(c, lo, hi)`)을 그 범위에만.
+  - 수 해설 칸 버튼: 「최선 수 보기」(`G.alt = { i, n }`: 내 수 대신 엔진 수순 `ev[i].pv`를 판에 한 수씩. 막대 「이전/다음」이 그 수순 안에서 움직이고, 수순의 수를 누르면 그 자리로, 첫 수에 ★, 다음 수는 화살표, 「내 수로 돌아가기」), 「다시 두기/메이트 찾기」(26절). 아래 막대는 이전·다음·다음 실수·판 뒤집기(「다시 두기」 막대 버튼은 없앰).
+  - 요약·최선 수순 중에 기보 줄·그래프·주요 장면을 누르면 그 수로 가요(`viewStep`·`grJump`가 `sum`/`alt`를 풀어요).
+

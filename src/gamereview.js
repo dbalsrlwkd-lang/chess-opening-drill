@@ -20,9 +20,9 @@ const GRC = { // 수 평가 등급(체스닷컴 게임 리뷰와 같은 단계):
   good: { t: '좋은 수', s: '✓', d: '이길 가능성을 2~5%p 잃은 수. 판은 그대로지만 더 정확한 수가 있었어요.' },
   book: { t: '책', s: '', d: '배운 오프닝 수순에 있는 수.' },
   forced: { t: '외길', s: '□', d: '둘 수 있는 수가 하나뿐이었어요.' },
-  inacc: { t: '부정확', s: '?!', d: '이길 가능성을 5~10%p 잃은 수.' },
+  inacc: { t: '부정확', s: '?!', d: '이길 가능성을 5~10%p 잃은 수. 3수 안의 메이트가 있었는데 더 오래 걸리는 메이트로 간 수도 여기에 넣어요.' },
   mist: { t: '실수', s: '?', d: '이길 가능성을 10~20%p 잃은 수.' },
-  miss: { t: '놓침', s: '✕', d: '상대의 실수로 형세가 한 단계 좋아졌는데(지는 판 → 비슷한 판, 비슷한 판 → 이기는 판), 그 기회를 살리지 못하고 원래대로 돌아간 수.' },
+  miss: { t: '놓침', s: '✕', d: '상대의 실수로 형세가 한 단계 좋아졌는데(지는 판 → 비슷한 판, 비슷한 판 → 이기는 판) 그 기회를 살리지 못하고 원래대로 돌아간 수, 그리고 5수 안의 메이트가 있었는데 메이트를 없앤 수.' },
   blun: { t: '큰 실수', s: '??', d: '이길 가능성을 20%p 넘게 잃은 수.' }
 };
 const GR_ORDER = ['brill', 'great', 'best', 'exc', 'good', 'book', 'inacc', 'mist', 'miss', 'blun'];
@@ -32,7 +32,11 @@ const GR_THUMB = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 7h2.
 const GRIC = {
   prev: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>',
   mist: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6"/><path d="M12 16.9v.1"/>',
-  flip: '<path d="M7 4v16M7 20l-3-3M7 20l3-3"/><path d="M17 20V4M17 4l-3 3M17 4l3 3"/>'
+  flip: '<path d="M7 4v16M7 20l-3-3M7 20l3-3"/><path d="M17 20V4M17 4l-3 3M17 4l3 3"/>',
+  hint: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+  show: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  stop: '<path d="M6 6l12 12M18 6L6 18"/>',
+  retry: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/>'
 };
 const grIcon = c => c === 'book' ? GR_BOOK : c === 'exc' ? GR_THUMB : GRC[c].s;
 const oppC = c => c === 'w' ? 'b' : 'w';
@@ -117,7 +121,7 @@ function grPrep() {
 }
 function grShow() {
   if (!S.gr) { grPrep(); if (!S.gr) return; }
-  S.gr.on = true; S.viewPly = 0; S.optsOpen = false; S.sel = null; S.targets = null;
+  S.gr.on = true; S.gr.sum = true; S.gr.alt = null; S.viewPly = null; S.optsOpen = false; S.sel = null; S.targets = null;
   window.scrollTo(0, 0); render();
   if (!S.gr.run && (!S.gr.done || grNeedDeep(S.gr))) grRun(S.gr);
 }
@@ -125,7 +129,7 @@ function grOpen(o) { // 실전 기보, 지난 봇 대국: 복기만 하는 화�
   const G = grNew(o); if (G.n < 2) return;
   S = newSession({ mode: 'gr', line: { id: null, title: o.opp, side: o.side, moves: [], base: [] }, gr: G, grBack: o.back, grBackLabel: o.backLabel });
   for (const s of G.sans) S.last = S.game.move(s);
-  G.on = true; S.viewPly = 0; view = 'play'; window.scrollTo(0, 0); render();
+  G.on = true; G.sum = true; S.viewPly = null; view = 'play'; window.scrollTo(0, 0); render();
   grRun(G);
 }
 function grClose() {
@@ -175,12 +179,16 @@ async function grRun(G) {
       try {
         for (let k = 0; k <= G.n; k++) {
           if ((G.ev[k].d || GR_DEPTH) >= D && (!full || G.ev[k].f)) continue;
+          if (k < (G.bookN || 0)) continue; // 책 수순 안의 자리는 평가가 「책」으로 정해져 있어서 깊이 볼 필요가 없어요(첫 이탈 직전 자리부터)
+          while (G.tr && alive()) await new Promise(r => setTimeout(r, 500)); // 「다시 둬 보기」 중에는 엔진을 그쪽에 양보해요
           G.deepK = k; grPaintProg(G);
           let o;
-          try { o = await E.go(G.uci.slice(0, k), { depth: D, multipv: 2, movetime: grCap(D, full) }); }
+          const mineK = (k % 2 === 0 ? 'w' : 'b') === G.side; // 상대 차례 자리는 후보 1개만 깊이 봐요(두 번째 후보는 1단계 결과를 그대로)
+          try { o = await E.go(G.uci.slice(0, k), { depth: D, multipv: mineK ? 2 : 1, movetime: grCap(D, full) }); }
           catch (e) { if (!full) throw e; if (!alive()) break; FULL_BAD = true; down(); full = G.deepF = false; E = SF; k--; continue; } // 전체 엔진이 안 뜨면(메모리 부족 등) 가벼운 엔진으로 이어서
           if (!alive()) break; // 다음에 열면 이어서 봐요
-          G.ev[k] = grEv(o, k, D); if (full) G.ev[k].f = 1;
+          const old = G.ev[k]; G.ev[k] = grEv(o, k, D); if (full) G.ev[k].f = 1;
+          if (!mineK) grKeepM2(G.ev[k], old, k);
           if (k % 4 === 3 || k === G.n) { grClassify(G); grPaint(G); }
           if (k % 12 === 11) grCachePut(G);
         }
@@ -194,13 +202,49 @@ async function grRun(G) {
   G.deepK = null; G.run = false;
   if (alive() && view === 'play') render();
 }
+function grKeepM2(n, o, k) { // 깊이 본 결과에 두 번째 후보가 없으면 앞 단계의 후보를 빌려요(최선과 겹치면 앞 단계의 최선을 두 번째로)
+  if (n.m2 || !o) return;
+  const c = o.m2 && o.m2.mv !== n.best ? o.m2 : o.best && o.best !== n.best ? { mv: o.best, v: o.v } : null;
+  if (!c) return;
+  const w = k % 2 === 0; // 백 차례면 두 번째 후보가 최선보다 높을 수 없어요(흑 차례는 반대)
+  n.m2 = { mv: c.mv, v: w ? Math.min(c.v, n.v) : Math.max(c.v, n.v) };
+}
 function grEv(o, k, d) { // 엔진 결과 → 자리 평가. m2: 두 번째로 좋은 수(훌륭한 수·탁월한 수 판정용), d: 본 깊이
   const t = k % 2 === 0 ? 'w' : 'b', m2 = o.multi && o.multi[1] && o.multi[1].move ? o.multi[1] : null;
   return { v: evNum(o, t), best: o.best, pv: (o.pv || []).slice(0, 5), m2: m2 ? { mv: m2.move, v: evNum(m2, t) } : null, d };
 }
-function grFinish(G) { // 결과를 기록에 반영: 봇 대국 정확도, 사다리 정확도 별, 내 실수 문제
+function grFinish(G) { // 결과를 기록에 반영: 봇 대국 정확도, 사다리 정확도 별, 내 실수 문제, 배운 수순에서 벗어난 수
   if (G.key && P.bg && P.bg[G.key]) { P.bg[G.key].acc = G.acc[G.side]; if (ldAcc(G.key, G.acc[G.side])) G.ldStar = true; save(); }
   G.mxN = (G.mxN || 0) + mxAdd(G);
+  G.slip = grBookSlip(G) || G.slip || null;
+}
+// 판마다 붙이는 짧은 이름(같은 판을 다시 열어도 한 번만 반영하려고)
+const grSig = G => { let h = 5381; const t = G.side + G.sans.join(' '); for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) >>> 0; return h.toString(36) + '.' + G.n; };
+// 배운 오프닝에서 내가 먼저 책을 벗어났고 엔진도 그 수를 「부정확」 이하로 보면, 그 자리의 배운 수를 틀린 것처럼 오늘 복습에 다시 넣어요.
+// 엔진이 괜찮다고 본 이탈(우수·좋은 수 등)은 그냥 둬요. 판마다 한 번만(P.slip에 기록, 오래된 것부터 지워 150개까지).
+function grBookSlip(G) {
+  const i = G.bookN || 0;
+  if (!G.cls || i < 2 || i >= G.n || (i % 2 === 0 ? 'w' : 'b') !== G.side || !GR_BAD.has(G.cls[i])) return null;
+  P.slip = P.slip || {};
+  const sig = grSig(G);
+  if (P.slip[sig]) return P.slip[sig].t || null;
+  const g = new Chess(); for (let j = 0; j < i; j++) g.move(G.sans[j]);
+  const key = posKey(g), played = strip(G.sans[i]), hits = [];
+  for (const L of LINES) {
+    if (!P.learned[L.id] || L.side !== G.side) continue;
+    const h = new Chess();
+    for (let p = 0; p < L.base.length; p++) {
+      if (posKey(h) === key) { if ((p % 2 === 0 ? 'w' : 'b') === L.side && strip(L.base[p].san) !== played) hits.push({ L, p }); break; }
+      if (!h.move(L.base[p].san)) break;
+    }
+  }
+  if (!hits.length) return null;
+  for (const x of hits) { addMiss(x.L.id, x.p); if (lvOf(x.L.id, x.p) > 1) setLv(x.L.id, x.p, 1); sched(x.L.id, x.p, false); }
+  const x = hits[0], t = '배운 「' + x.L.title + '」 수순에서 벗어났어요. 배운 수 ' + numLabel(x.p, x.L.base[x.p].san) + ', 실전 수 ' + numLabel(i, G.sans[i]) + '(' + GRC[G.cls[i]].t + '). 배운 수를 오늘의 복습에 다시 넣었어요.';
+  P.slip[sig] = { d: today(), t };
+  const ks = Object.keys(P.slip); if (ks.length > 150) ks.sort((a, b) => P.slip[a].d - P.slip[b].d).slice(0, ks.length - 150).forEach(k => delete P.slip[k]);
+  save();
+  return t;
 }
 // 내 실수·놓침·큰 실수 자리만 후보 3개로 다시 봐서(깊이 dep), 문제로 낼 때 정답으로 칠 수를 정해요
 async function grDeep(G, alive, dep, E, full) {
@@ -222,10 +266,28 @@ async function grDeep(G, alive, dep, E, full) {
 // 등급 매기기(체스닷컴 방식): 둔 수 때문에 내 기대 점수(이길 가능성, 0~100)가 얼마나 줄었는지(%p)로 정해요.
 // 최선 = 엔진의 첫 수, 우수 ≤2, 좋은 수 ≤5, 부정확 ≤10, 실수 ≤20, 큰 실수 >20. 손실은 lichess 곡선과 완만한 곡선(wpFlat) 중 큰 쪽이에요.
 // 특별한 등급: 탁월한 수(기물을 내주는 최선급의 수), 훌륭한 수(다른 수면 형세가 한 단계 나빠지는 수), 놓침(상대가 준, 형세를 바꿀 기회를 돌려준 수)
+// 국면 나누기(lichess 방식을 단순하게): 중반 = 큰 기물(퀸·룩·비숍·나이트)이 모두 10개 이하가 되거나, 어느 한쪽 첫 줄(백 1단·흑 8단)에 기물이 4개보다 적어진 자리.
+// 늦어도 15수째부터는 중반으로 봐요(책 수순이 더 길면 책 끝까지는 오프닝). 끝내기 = 큰 기물이 6개 이하가 된 자리.
+function grPhases(G, bookN, m) {
+  const g = new Chess(), big = { q: 1, r: 1, b: 1, n: 1 };
+  let mid = null, end = null;
+  for (let i = 0; i <= m; i++) {
+    if (i > 0) g.move(G.sans[i - 1]);
+    let mm = 0, r1 = 0, r8 = 0;
+    for (const f of FILES) for (let r = 1; r <= 8; r++) { const p = g.get(f + r); if (!p) continue; if (big[p.type]) mm++; if (r === 1 && p.color === 'w') r1++; if (r === 8 && p.color === 'b') r8++; }
+    if (mid == null && (mm <= 10 || r1 < 4 || r8 < 4)) mid = i;
+    if (end == null && mm <= 6) { end = i; break; }
+  }
+  const cap = Math.max(bookN, 30);
+  mid = Math.min(mid == null ? m : mid, cap, m); end = end == null ? m : Math.max(end, mid);
+  return { mid, end };
+}
 function grClassify(G) {
-  const B = bookPos(), h = new Chess(), cls = [], acc = { w: [], b: [] }, cnt = { w: {}, b: {} }, sac = {};
+  const B = bookPos(), h = new Chess(), cls = [], acc = { w: [], b: [] }, accP = [], cnt = { w: {}, b: {} }, sac = {};
   const mw = (v, c) => c === 'w' ? wpOf(v) : 100 - wpOf(v), mf = (v, c) => c === 'w' ? wpFlat(v) : 100 - wpFlat(v); // c 쪽 기대 점수
   const band = x => x >= 70 ? 2 : x > 30 ? 1 : 0; // 형세: 이기는 판(70 이상, 대략 +2.3 이상) · 비슷한 판 · 지는 판(30 이하)
+  const mateOf = (v, c) => { const x = c === 'w' ? v : -v; return x > 9000 ? 10000 - x : null; }; // c 쪽이 몇 수 만에 메이트할 수 있는지(없으면 null, 0 = 이미 메이트)
+  const mate = {};
   let book = true, bookN = 0, opening = '', last = null;
   for (let i = 0; i < G.n && G.ev[i + 1]; i++) {
     const c = i % 2 === 0 ? 'w' : 'b', legal = h.moves().length, e = G.ev[i];
@@ -250,10 +312,19 @@ function grClassify(G) {
           const p0 = band(mw(G.ev[i - 1].v, c));
           if (band(a) > p0 && (band(z) === p0 || band(z) < p0 && k !== 'blun')) k = 'miss'; // 원래보다도 나빠진 큰 실수는 큰 실수로 둬요
         }
+        // 메이트: 이기는 메이트는 이길 가능성(100%)으로는 차이가 안 나서 따로 봐요. 연습이 되도록 엄격하게.
+        //   5수 안의 메이트가 있었는데 이 수 뒤로 메이트가 없어지면 → 놓침(여전히 이기는 판일 때. 형세까지 무너지면 원래 등급)
+        //   3수 안의 메이트가 있었는데 더 오래 걸리는 메이트로 갔으면 → 부정확(메이트는 그대로지만 더 빠른 길이 있었어요)
+        const mb = mateOf(e.v, c), ma = mateOf(G.ev[i + 1].v, c);
+        if (mb != null && mb > 0 && mb <= 5 && !top) {
+          if (ma == null) { if (band(z) === 2) k = 'miss'; mate[i] = { n: mb, lost: true }; }
+          else if (mb <= 3 && ma > mb - 1) { if (!GR_BAD.has(k)) k = 'inacc'; mate[i] = { n: mb, lost: false, m: ma + 1 }; }
+        }
       }
     }
     cls.push(k); last = mv;
-    acc[c].push(d <= 0 ? 100 : Math.max(0, Math.min(100, 103.1668100711649 * Math.exp(-0.04354415386753951 * d) - 2.166924740191411)));
+    const ac = d <= 0 ? 100 : Math.max(0, Math.min(100, 103.1668100711649 * Math.exp(-0.04354415386753951 * d) - 2.166924740191411));
+    acc[c].push(ac); accP[i] = ac;
     const cc = k === 'forced' ? 'best' : k; cnt[c][cc] = (cnt[c][cc] || 0) + 1;
   }
   // 정확도는 lichess와 같은 방식이에요. 판이 크게 흔들린 수(그 수 앞뒤 기대 점수의 표준편차, 두 곡선 중 큰 쪽)일수록 무게를 더 줘서 평균을 내고(0.5~12),
@@ -261,18 +332,19 @@ function grClassify(G) {
   const m = cls.length, ws = Math.max(2, Math.min(8, Math.floor(m / 10)));
   const sd = a => { const u = a.reduce((x, y) => x + y, 0) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - u) * (y - u), 0) / a.length); };
   const W = [], F = []; for (let i = 0; i <= m; i++) { W.push(wpOf(G.ev[i].v)); F.push(wpFlat(G.ev[i].v)); }
-  const score = c => {
-    const a = acc[c]; if (!a.length) return null;
-    let sw = 0, sa = 0, k = 0;
-    for (let i = 0; i < m; i++) {
+  const score = (c, lo = 0, hi = m) => { // lo~hi: 국면별 정확도를 낼 때 그 범위의 수만
+    let sw = 0, sa = 0, n = 0, inv = 0;
+    for (let i = lo; i < hi; i++) {
       if ((i % 2 === 0 ? 'w' : 'b') !== c) continue;
       const s0 = Math.max(0, i - ws + 2), w = Math.max(.5, Math.min(12, sd(W.slice(s0, s0 + ws)), sd(F.slice(s0, s0 + ws))));
-      sw += w; sa += a[k++] * w;
+      sw += w; sa += accP[i] * w; n++; inv += 1 / Math.max(1, accP[i]);
     }
-    const hm = a.length / a.reduce((x, y) => x + 1 / Math.max(1, y), 0);
-    return Math.round((sa / sw + hm) / 2 * 10) / 10;
+    if (!n) return null;
+    return Math.round((sa / sw + n / inv) / 2 * 10) / 10;
   };
-  Object.assign(G, { cls, cnt, bookN, opening, sac, acc: { w: score('w'), b: score('b') } });
+  const ph = grPhases(G, bookN, m), cuts = [0, ph.mid, ph.end, m];
+  ph.acc = { w: [0, 1, 2].map(j => score('w', cuts[j], cuts[j + 1])), b: [0, 1, 2].map(j => score('b', cuts[j], cuts[j + 1])) };
+  Object.assign(G, { cls, cnt, bookN, opening, sac, mate, ph, acc: { w: score('w'), b: score('b') } });
 }
 // 한 수에 대한 해설: 본문과, 추천 수·엔진 수순 한 줄
 function grSay(G, i) {
@@ -290,6 +362,9 @@ function grSay(G, i) {
   else if (c === 'inacc') t = '조금 아쉬운 수예요. 더 나은 수가 있었어요.';
   else if (c === 'miss') t = '놓친 수예요. 바로 앞에서 상대가 실수해서 형세가 좋아졌는데, 이 수로 원래대로 돌아갔어요.' + (best ? ' 여기서는 ' + best + '로 기회를 살릴 수 있었어요.' : '');
   else t = (c === 'blun' ? '큰 실수예요.' : '실수예요.') + (prevBad ? ' 상대의 실수를 이용할 기회였는데 놓쳤어요.' : '') + (rf ? ' 이 수 뒤에 상대의 좋은 대응은 ' + rf + '예요.' : '');
+  const mt = G.mate && G.mate[i];
+  if (mt) t = mt.lost ? '메이트를 놓쳤어요. 여기서 ' + mt.n + '수 만에 메이트할 수 있었는데, 이 수로 메이트가 없어졌어요. ' + (c === 'miss' ? '판은 아직 이기고 있지만 ' : '판도 나빠졌어요. ') + '「메이트 찾아 두기」로 메이트를 찾아보세요.'
+    : '메이트로 가는 길은 그대로지만, 더 빠른 ' + mt.n + '수 메이트가 있었어요(이 수로는 ' + mt.m + '수). 「메이트 찾아 두기」로 가장 빠른 메이트를 찾아보세요.';
   if (i === G.bookN && i > 0 && c !== 'book') {
     const g = new Chess(); for (let j = 0; j < i; j++) g.move(G.sans[j]);
     const nx = bookPos().next.get(posKey(g)), alt = nx ? [...nx].slice(0, 2).map(x => x[0] + '(' + x[1] + ')').join(', ') : '';
@@ -310,20 +385,70 @@ function grProgHtml(G) {
 }
 function grTopHtml(k) {
   const G = S.gr, s = G.side === 'w' ? 1 : -1;
+  if (G.tr) return grTryHtml(G);
   if (G.err) return '<div class="grc"><p class="grsay">' + esc(G.err) + '</p></div>';
-  if (k === 0) {
-    if (!G.done) return '<div class="grc sum">' + grProgHtml(G) + '<p class="grsay">분석이 끝나기 전에도 ▶로 한 수씩 볼 수 있어요.</p></div>';
-    const m = G.cnt[G.side], bad = (m.mist || 0) + (m.miss || 0) + (m.blun || 0), shine = (m.brill || 0) + (m.great || 0);
-    return '<div class="grc sum"><div class="gracc"><div><b>' + fmtAcc(G.acc[G.side]) + '</b><span>내 정확도</span></div><div><b>' + fmtAcc(G.acc[oppC(G.side)]) + '</b><span>' + esc(G.oppShort) + '</span></div></div>' +
-      (G.deepK != null ? grProgHtml(G) : '') + '<p class="grsay">' + (G.opening ? '「' + esc(G.opening) + '」 ' + Math.ceil(G.bookN / 2) + '수째까지 책대로 뒀어요. ' : '') + (m.brill ? '탁월한 수가 ' + m.brill + '번 나왔어요! ' : m.great ? '훌륭한 수가 ' + m.great + '번 나왔어요. ' : '') + (bad ? '실수·놓침·큰 실수 ' + bad + '곳을 짚어 볼게요. ' : '큰 실수 없이 잘 뒀어요. ') + '▶를 눌러 한 수씩 보세요.</p></div>';
-  }
+  if (G.sum) return grSumHtml(G);
+  if (G.alt) return grAltHtml(G);
+  if (k === 0) return '<div class="grc"><p class="grsay">처음 자리예요. 「다음」을 누르면 첫 수부터 한 수씩 볼 수 있어요.</p><div class="grbtns"><button class="btn" type="button" data-gsum="show">요약 보기</button></div></div>';
   const i = k - 1, c = G.cls && G.cls[i], mine = (i % 2 === 0 ? 'w' : 'b') === G.side, f = G.ev[k];
   const say = c ? grSay(G, i) : null;
   return '<div class="grc"><div class="grh">' + (c ? '<span class="gbadge g-' + c + '">' + grIcon(c) + '</span>' : '<span class="gbadge wait">…</span>') +
     '<b class="mono">' + esc(numLabel(i, G.sans[i])) + '</b>' + (c ? '<span class="gcl g-' + c + '">' + GRC[c].t + '</span>' : '') +
-    '<span class="gwho">' + (mine ? '내 수' : esc(G.oppShort)) + '</span>' + (f ? '<span class="gev">' + evText(f.v * s) + '</span>' : '') + '</div>' +
-    '<p class="grsay">' + (say ? esc(say.t) : '엔진이 아직 이 수를 보는 중이에요.') + '</p>' + (say && say.sub ? '<p class="grsub">' + say.sub + '</p>' : '') + (!G.done && !G.err ? grProgHtml(G) : '') + '</div>';
+    '<span class="gwho">' + (mine ? '내 수' : esc(G.oppShort)) + '</span>' + (f ? '<span class="gev">' + evText(f.v * s) + '</span>' : '') +
+    '<button class="grsumb" type="button" data-gsum="show">요약</button></div>' +
+    '<p class="grsay">' + (say ? esc(say.t) : '엔진이 아직 이 수를 보는 중이에요.') + '</p>' + (say && say.sub ? '<p class="grsub">' + say.sub + '</p>' : '') +
+    grMoveBtns(G, k) + (!G.done && !G.err ? grProgHtml(G) : '') + '</div>';
 }
+// 수 해설 아래 버튼: 최선 수순 보기, 다시 두기(메이트면 메이트 찾기)
+function grMoveBtns(G, k) {
+  const i = k - 1, c = G.cls && G.cls[i], e = G.ev[i];
+  const alt = c && !/best|book|forced|brill|great/.test(c) && e && e.best && e.pv && e.pv.length, tr = grCanTry(G, i);
+  if (!alt && !tr) return '';
+  return '<div class="grbtns">' + (alt ? '<button class="btn" type="button" data-galt="' + k + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + GRIC.show + '</svg>최선 수 보기</button>' : '') +
+    (tr ? '<button class="btn grtry" type="button" data-gtry="' + k + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + GRIC.retry + '</svg>' + (G.mate && G.mate[i] ? '메이트 찾기' : '다시 두기') + '</button>' : '') + '</div>';
+}
+// 요약: 정확도, 코치 한마디(어디까지 책대로, 흐름이 가장 크게 바뀐 내 수), 국면별 정확도, 리뷰 시작
+const grPhC = a => a >= 90 ? 'best' : a >= 80 ? 'exc' : a >= 70 ? 'good' : a >= 55 ? 'inacc' : a >= 40 ? 'mist' : 'blun';
+function grSumHtml(G) {
+  // 「리뷰 시작」·「다음 실수」는 아래 막대에 있어요(요약 칸이 판 아래 한 화면에 들어오도록 버튼을 따로 두지 않아요)
+  if (!G.done) return '<div class="grc sum">' + grProgHtml(G) + '<p class="grsay">분석이 끝나면 정확도와 수마다 평가가 나와요. 지금도 아래 「리뷰 시작」으로 한 수씩 볼 수 있어요.</p></div>';
+  const me = G.side, m = G.cnt[me], bad = (m.mist || 0) + (m.miss || 0) + (m.blun || 0), mw = v => me === 'w' ? wpOf(v) : 100 - wpOf(v);
+  let worst = -1, wd = 0;
+  G.cls.forEach((c, i) => { if ((i % 2 === 0 ? 'w' : 'b') !== me || !GR_BAD.has(c) || !G.ev[i + 1]) return; const d = mw(G.ev[i].v) - mw(G.ev[i + 1].v); if (d > wd) { wd = d; worst = i; } });
+  let t = G.opening ? '「' + G.opening + '」 ' + Math.ceil(G.bookN / 2) + '수째까지 책대로 뒀어요. ' : '';
+  t += m.brill ? '탁월한 수가 ' + m.brill + '번 나왔어요! ' : m.great ? '훌륭한 수가 ' + m.great + '번 나왔어요. ' : '';
+  t += worst >= 0 && GR_SERIOUS.has(G.cls[worst]) ? '흐름이 가장 크게 바뀐 내 수는 ' + numLabel(worst, G.sans[worst]) + '(' + GRC[G.cls[worst]].t + ')예요. 실수·놓침·큰 실수 ' + bad + '곳을 함께 짚어 볼게요.'
+    : bad ? '실수·놓침·큰 실수 ' + bad + '곳을 함께 짚어 볼게요.' : worst >= 0 ? '큰 실수 없이 잘 뒀어요. 조금 아쉬운 수만 몇 개 있어요.' : '큰 실수 없이 잘 뒀어요.';
+  const PH = ['오프닝', '중반', '끝내기'], pa = (G.ph && G.ph.acc && G.ph.acc[me]) || [], cuts = G.ph ? [0, G.ph.mid, G.ph.end, G.cls.length] : [];
+  const allBook = j => { for (let i = cuts[j]; i < cuts[j + 1]; i++) if ((i % 2 === 0 ? 'w' : 'b') === me && G.cls[i] !== 'book') return false; return true; };
+  const phase = PH.map((n, j) => { const a = pa[j]; if (a == null) return '<div class="none"><span>' + n + '</span><b>–</b></div>'; const c = allBook(j) ? 'book' : grPhC(a); return '<div><span>' + n + '</span><b><i class="gbadge sm g-' + c + '">' + grIcon(c) + '</i>' + fmtAcc(a) + '</b></div>'; }).join('');
+  return '<div class="grc sum"><div class="gracc"><div><b>' + fmtAcc(G.acc[me]) + '</b><span>내 정확도</span></div><div><b>' + fmtAcc(G.acc[oppC(me)]) + '</b><span>' + esc(G.oppShort) + '</span></div></div>' +
+    (G.deepK != null ? grProgHtml(G) : '') + '<p class="grsay">' + esc(t) + '</p>' + (G.ph ? '<div class="grph" aria-label="국면별 내 정확도">' + phase + '</div>' : '') +
+    '</div>';
+}
+// 최선 수순 보기: 내가 둔 수 대신 엔진의 수순을 판에 한 수씩(G.alt = { i: 몇 번째 수, n: 몇 수까지 보여 줄지 })
+function grAltGame() {
+  const G = S.gr, A = G.alt, g = new Chess(), pv = G.ev[A.i].pv;
+  for (let j = 0; j < A.i; j++) g.move(G.sans[j]);
+  for (let j = 0; j < A.n && j < pv.length; j++) { const u = pv[j]; if (!g.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || 'q' })) break; }
+  return g;
+}
+function grAltHtml(G) {
+  const A = G.alt, e = G.ev[A.i], s = G.side === 'w' ? 1 : -1, sans = grSans(G, A.i, e.pv);
+  const line = sans.map((x, j) => { const p = A.i + j, num = p % 2 === 0 ? (p / 2 + 1) + '.' : j === 0 ? Math.floor(p / 2) + 1 + '...' : ''; return '<button type="button" class="' + (j < A.n ? 'on' : '') + (j === A.n - 1 ? ' cur' : '') + '" data-galtn="' + (j + 1) + '">' + num + esc(x) + '</button>'; }).join('');
+  return '<div class="grc alt"><div class="grh"><span class="gbadge g-best">' + grIcon('best') + '</span><b>최선 수순</b><span class="gwho">' + esc(numLabel(A.i, G.sans[A.i])) + ' 대신</span><span class="gev">' + evText(e.v * s) + '</span></div>' +
+    '<div class="grline mono">' + line + '</div><p class="grsay">엔진이 고른 수순이에요. 「다음」으로 한 수씩 이어 보고, 수를 눌러 그 자리로 갈 수 있어요.</p>' +
+    '<div class="grbtns"><button class="btn" type="button" data-galtx="1"><svg viewBox="0 0 24 24" aria-hidden="true">' + GRIC.prev + '</svg>내 수로 돌아가기</button></div></div>';
+}
+function grAltStart(k) { const G = S.gr, e = G.ev[k - 1]; if (!e || !e.pv || !e.pv.length) return; G.alt = { i: k - 1, n: 0 }; S.viewPly = k - 1; grAltGo(1); }
+function grAltStop() { const G = S.gr; if (!G.alt) return; const k = G.alt.i + 1; G.alt = null; S.viewPly = k >= G.n ? null : k; renderBoardOnly(); navSync(); }
+function grAltGo(n) { // n수까지 보여 줘요(한 수 앞이면 움직임과 소리)
+  const G = S.gr, A = G.alt, pv = G.ev[A.i].pv; n = Math.max(1, Math.min(pv.length, n));
+  if (n === A.n + 1) { const g = grAltGame(), u = pv[A.n], r = g.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || 'q' }); if (r) { S.anim = [{ from: r.from, to: r.to }]; snd(g.in_checkmate() ? 'mate' : g.in_check() ? 'check' : r.captured ? 'cap' : 'move', r.color !== G.side); } }
+  A.n = n; renderBoardOnly(); navSync();
+}
+function grSumShow() { const G = S.gr; G.sum = true; G.alt = null; S.viewPly = null; renderBoardOnly(); navSync(); }
+function grStartReview() { const G = S.gr; G.sum = false; G.alt = null; S.viewPly = 0; viewStep(1); }
 // 평가 그래프: 내 쪽이 아래에서 차오르는 면적(내가 이길 가능성). 실수 자리에 점, 지금 보는 자리에 세로줄.
 function grGraphHtml() {
   const G = S.gr, W = Math.max(1, G.n), mw = v => G.side === 'w' ? wpOf(v) : 100 - wpOf(v);
@@ -342,6 +467,7 @@ function grSideHtml() {
   const keys = G.cls.map((c, i) => ({ c, i, mine: (i % 2 === 0 ? 'w' : 'b') === me })).filter(x => x.mine ? GR_BAD.has(x.c) || GR_GLOW.has(x.c) : x.c === 'blun' || x.c === 'brill');
   const s = me === 'w' ? 1 : -1;
   if (keys.length) h += '<div class="grkeys"><b>주요 장면</b>' + keys.map(x => '<button type="button" class="grk" data-grk="' + (x.i + 1) + '"><span class="gbadge sm g-' + x.c + '">' + grIcon(x.c) + '</span><b class="mono">' + esc(numLabel(x.i, G.sans[x.i])) + '</b><span>' + (x.mine ? '' : esc(G.oppShort) + '의 ') + GRC[x.c].t + ' · ' + evText(G.ev[x.i].v * s) + ' → ' + evText(G.ev[x.i + 1].v * s) + '</span></button>').join('') + '</div>';
+  if (G.slip) h += '<p class="grnote">' + esc(G.slip) + '</p>';
   if (G.mxN) h += '<p class="grnote">내 실수 ' + G.mxN + '곳을 「내 실수 다시 풀기」 문제로 담았어요. 내일부터 오늘의 복습에 섞여 나와요.</p>';
   return h;
 }
@@ -357,52 +483,72 @@ function renderGR() {
   const back = S.mode === 'gr' ? (S.grBackLabel || '나가기') : '대국 결과로';
   $app.innerHTML = '<div class="play-wrap grw"><div class="mhead"><button class="mback" id="mback" type="button" aria-label="뒤로">←</button><b>복기 · ' + esc(G.opp) + '</b><span class="stamp">복기</span></div>' +
     '<button class="back" id="back" type="button">← ' + esc(back) + '</button>' +
-    '<div class="play"><div class="boardcol"><div class="grtop" id="grTop" aria-live="polite">' + grTopHtml(grK()) + '</div>' + grGraphHtml() +
-    diagramHtml('board', G.flip ? oppC(G.side) : G.side, false) + navWrap('<div class="strip" id="strip" aria-label="기보">' + st + '</div>') + '</div>' +
-    '<div class="sheetcol">' + grSideHtml() + '<div class="controls bar grbar">' + ib('grPrev', GRIC.prev, '이전') + ib('grNext', GRIC.next, '다음', 'big') + ib('grMist', GRIC.mist, '내 실수') + ib('grFlip', GRIC.flip, '판 뒤집기') + '</div></div></div></div>';
-  renderBoardOnly();
+    '<div class="play"><div class="boardcol">' + grGraphHtml() +
+    diagramHtml('board', G.flip ? oppC(G.side) : G.side, false) + navWrap('<div class="strip" id="strip" aria-label="기보">' + st + '</div>') +
+    '<div class="grtop" id="grTop" aria-live="polite">' + grTopHtml(grK()) + '</div></div>' +
+    '<div class="sheetcol">' + grSideHtml() + '<div class="controls bar grbar">' + (G.tr ? ib('gtHint', GRIC.hint, '힌트') + ib('gtShow', GRIC.show, '정답 보기') + ib('gtStop', GRIC.stop, '그만하기', 'big') + ib('grFlip', GRIC.flip, '판 뒤집기')
+      : ib('grPrev', GRIC.prev, '이전') + ib('grNext', GRIC.next, '다음', 'big') + ib('grMist', GRIC.mist, '다음 실수') + ib('grFlip', GRIC.flip, '판 뒤집기')) + '</div></div></div></div>';
+  renderBoardOnly(); bindBoard(); // 판 입력은 「다시 둬 보기」 때만 받아요
   const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
   on('mback', grClose); on('back', grClose);
-  on('grPrev', () => viewStep(grK() - 1)); on('grNext', () => viewStep(grK() + 1));
+  on('grPrev', () => G.alt ? (G.alt.n > 1 ? grAltGo(G.alt.n - 1) : grAltStop()) : viewStep(grK() - 1));
+  on('grNext', () => G.alt ? grAltGo(G.alt.n + 1) : G.sum ? grStartReview() : viewStep(grK() + 1));
   on('grMist', grNextMist);
   on('grFlip', () => { G.flip = !G.flip; render(); });
   grBindGraph();
-  $app.querySelectorAll('[data-grk]').forEach(b => b.onclick = () => grJump(+b.dataset.grk));
+  $app.querySelectorAll('[data-grk]').forEach(b => b.onclick = () => { if (!G.tr) grJump(+b.dataset.grk); });
+  const top = document.getElementById('grTop');
+  if (top) top.onclick = e => { // 아래 해설 칸의 버튼들
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.gtry) { G.alt = null; grTryStart(+b.dataset.gtry); }
+    else if (b.dataset.gsum === 'start') grStartReview();
+    else if (b.dataset.gsum === 'mist') { G.sum = false; G.alt = null; S.viewPly = 0; grNextMist(); }
+    else if (b.dataset.gsum === 'show') grSumShow();
+    else if (b.dataset.galt) grAltStart(+b.dataset.galt);
+    else if (b.dataset.galtn) grAltGo(+b.dataset.galtn);
+    else if (b.dataset.galtx) grAltStop();
+  };
+  on('gtHint', grTryHint); on('gtShow', grTryShow); on('gtStop', grTryStop);
+  grSync();
 }
 function grJump(k) { // 멀리 건너뛸 때(움직임 없이 그 자리로)
+  S.gr.sum = false; S.gr.alt = null;
   S.viewPly = k >= S.gr.n ? null : Math.max(0, k); renderBoardOnly(); navSync();
 }
 function grNextMist() { // 지금 자리 뒤의 내 부정확·실수·놓침·큰 실수로(끝이면 처음부터 다시)
   const G = S.gr; if (!G.cls) return;
+  if (G.sum) { G.sum = false; S.viewPly = 0; } G.alt = null;
   const list = G.cls.map((c, i) => (i % 2 === 0 ? 'w' : 'b') === G.side && GR_BAD.has(c) ? i + 1 : 0).filter(Boolean);
-  if (!list.length) { const t = document.querySelector('#grTop .grsay'); if (t) t.textContent = '내 수에는 부정확한 수가 없어요. 잘 뒀어요!'; return; }
+  if (!list.length) { grSync(); const t = document.querySelector('#grTop .grsay'); if (t) t.textContent = '내 수에는 부정확한 수가 없어요. 잘 뒀어요!'; return; }
   const k = grK(), nx = list.find(x => x > k) || list[0];
   if (nx === k + 1) viewStep(nx); else grJump(nx);
 }
 function grBindGraph() {
   const el = document.getElementById('grGraph'); if (!el) return;
-  el.onclick = e => { const r = el.getBoundingClientRect(); grJump(Math.round((e.clientX - r.left) / r.width * Math.max(1, S.gr.n))); };
+  el.onclick = e => { if (S.gr.tr) return; const r = el.getBoundingClientRect(); grJump(Math.max(1, Math.round((e.clientX - r.left) / r.width * Math.max(1, S.gr.n)))); };
 }
 // 지금 보는 수에 맞춰 위 해설, 그래프 세로줄, 기보 표시, 버튼 상태를 맞춰요(navSync가 불러요)
 function grSync() {
   const G = S.gr, k = grK();
   const t = document.getElementById('grTop'); if (t) t.innerHTML = grTopHtml(k);
-  const c = document.getElementById('grCur'); if (c) c.style.left = (k / Math.max(1, G.n) * 100) + '%';
+  const c = document.getElementById('grCur'); if (c) { c.style.left = (k / Math.max(1, G.n) * 100) + '%'; c.hidden = !!G.sum; }
   const st = document.getElementById('strip');
   if (st) {
     st.querySelectorAll('.mv.view').forEach(e => e.classList.remove('view'));
-    const e = k > 0 && st.querySelector('[data-k="' + (k - 1) + '"]');
+    const e = k > 0 && !G.sum && st.querySelector('[data-k="' + (k - 1) + '"]');
     if (e) { e.classList.add('view'); st.scrollLeft = e.offsetLeft - st.clientWidth / 2; } else st.scrollLeft = 0;
   }
   const p = document.getElementById('grPrev'), x = document.getElementById('grNext');
-  if (p) p.disabled = k <= 0; if (x) x.disabled = k >= G.n;
+  // 요약에서는 「다음」이 「리뷰 시작」, 최선 수순을 볼 때는 그 수순 안에서 앞뒤로
+  if (p) p.disabled = G.sum || (!G.alt && k <= 0);
+  if (x) { x.disabled = G.alt ? G.alt.n >= G.ev[G.alt.i].pv.length : !G.sum && k >= G.n; const sp = x.querySelector('span'); if (sp) sp.textContent = G.sum ? '리뷰 시작' : '다음'; }
   $app.querySelectorAll('[data-grk]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.grk === k));
 }
 // 분석 중: 화면 전체를 다시 그리지 않고 진행 표시·등급만 바꿔요
 function grPaintProg(G) {
   if (!S || S.gr !== G || view !== 'play') return;
   const n = document.getElementById('grProgN'), b = document.getElementById('grProgBar'), c = document.getElementById('grCardTxt'), t = document.getElementById('grProgT'), v = grProgVal(G);
-  if (!n && G.deepK != null && G.on && grK() === 0) { const top = document.getElementById('grTop'); if (top) top.innerHTML = grTopHtml(grK()); } // 2단계가 막 시작했을 때 진행 줄을 넣어요
+  if (!n && G.deepK != null && G.on && G.sum) { const top = document.getElementById('grTop'); if (top) top.innerHTML = grTopHtml(grK()); } // 2단계가 막 시작했을 때 진행 줄을 넣어요
   if (n) n.textContent = v.n + ' / ' + (G.n + 1);
   if (t) t.textContent = v.t;
   if (b) b.style.width = Math.round(v.p * 100) + '%';
@@ -416,6 +562,94 @@ function grPaint(G) {
   const st = document.getElementById('strip');
   if (st) st.querySelectorAll('[data-k]').forEach(e => { const i = +e.dataset.k, c = G.cls[i]; if (!c) return; e.className = e.className.replace(/ ?gc-\w+/g, '') + ' gc-' + c; const o = e.querySelector('.gs'); if (o) o.remove(); if (GR_BAD.has(c) || GR_GLOW.has(c)) e.insertAdjacentHTML('beforeend', '<i class="gs">' + GRC[c].s + '</i>'); });
   grSync();
+}
+/* ---------- 다시 둬 보기(체스닷컴의 Retry): 실수한 자리에서 내가 다시 두고, 엔진이 받아 줘요 ----------
+   G.tr = { at: 몇 번째 수 자리(0부터), g: 그 자리의 판(여기서 이어 둬요), line: 그 뒤로 둔 수(UCI), side: 내 색,
+            state: 'you'(내 차례) | 'think'(엔진이 보는 중), pre: 지금 자리 평가 { v(흰 기준), best }, mate: 처음에 메이트가 있었으면 그 수,
+            msg: { k: 'ask'|'ok'|'bad'|'wait'|'done', t }, tries, sel, targets, last, badge, arrow, hint }
+   내 수 판정: 이기는 메이트가 있으면 가장 빠른 메이트(같은 수 이하)만 정답. 아니면 복기와 같은 기준으로 손실 2%p 이하(최선·우수)면 정답.
+   정답이면 엔진이 가장 좋은 수로 받아 주고, 메이트가 날 때까지(메이트 연습) 또는 내가 그만할 때까지 이어서 둬요.
+   틀리면 그 수를 보여 주고 잠깐 뒤 되돌려요. 엔진은 가벼운 엔진 깊이 14(빠르게 받아 주려고), 그동안 깊게 보기는 쉬어요. */
+const GT_DEPTH = 14;
+function grCanTry(G, i) { // 내 수 중 더 좋은 수가 있던 자리(부정확·실수·놓침·큰 실수, 메이트를 놓친 자리)
+  return !!G.done && (i % 2 === 0 ? 'w' : 'b') === G.side && !!G.cls && (GR_BAD.has(G.cls[i]) || !!(G.mate && G.mate[i])) && !!G.ev[i] && !!G.ev[i].best;
+}
+async function grTryEval(G, T, line) { // 다시 둬 보기 판의 자리 평가(흰 기준)
+  const o = await SF.go(G.uci.slice(0, T.at).concat(line), { depth: GT_DEPTH });
+  return { v: evNum(o, (T.at + line.length) % 2 === 0 ? 'w' : 'b'), best: o.best };
+}
+function grTryStart(k) {
+  const G = S.gr, i = k - 1; if (!grCanTry(G, i)) return;
+  const g = new Chess(); for (let j = 0; j < i; j++) g.move(G.sans[j]);
+  const h = g.history({ verbose: true }), s = G.side === 'w' ? 1 : -1, x = G.ev[i].v * s, mate = x > 9000 ? 10000 - x : null;
+  G.tr = { at: i, g, line: [], side: G.side, state: 'you', pre: { v: G.ev[i].v, best: G.ev[i].best }, mate, tries: 0, good: 0, last: h[h.length - 1] || null,
+    msg: { k: 'ask', t: (mate ? '여기서 ' + mate + '수 만에 메이트할 수 있어요. 찾아서 둬 보세요! 상대는 엔진이 가장 끈질기게 받아요.' : '실제로는 ' + G.sans[i] + '를 뒀어요. 더 좋은 수를 찾아서 둬 보세요. 맞히면 엔진이 받아 주고, 이어서 더 둘 수 있어요.') } };
+  S.viewPly = i; render();
+}
+function grTryStop() { const G = S.gr; if (!G || !G.tr) return; const k = G.tr.at + 1; G.tr = null; S.viewPly = k; render(); }
+function grTryPaint() {
+  const t = document.getElementById('grTop'); if (t) t.innerHTML = grTopHtml(grK());
+  renderBoardOnly();
+}
+function grTryHtml(G) {
+  const T = G.tr, n = T.at + T.line.length, turn = n % 2 === 0 ? '흰' : '검은';
+  const ic = { ok: 'g-best', bad: 'g-mist', done: 'g-great', wait: 'wait', ask: 'g-try' }[T.msg.k] || 'g-try';
+  return '<div class="grc try"><div class="grh"><span class="gbadge ' + ic + '">' + ({ ok: '✓', bad: '✕', done: '!', wait: '…' }[T.msg.k] || '↺') + '</span><b>' + (T.mate ? '메이트 찾아 두기' : '다시 둬 보기') + '</b>' +
+    '<span class="gwho">' + (Math.floor(n / 2) + 1) + '수째 · ' + turn + ' 차례</span>' + (T.good ? '<span class="gev">맞힌 수 ' + T.good + '</span>' : '') + '</div><p class="grsay">' + esc(T.msg.t) + '</p></div>';
+}
+function grTryTap(sq) {
+  const T = S.gr && S.gr.tr; if (!T || T.state !== 'you') return;
+  if (T.sel && T.targets && T.targets.includes(sq)) return grTryMove(T.sel, sq);
+  const p = T.g.get(sq);
+  if (p && p.color === T.g.turn() && p.color === T.side) { T.sel = sq; T.targets = T.g.moves({ square: sq, verbose: true }).map(m => m.to); }
+  else { T.sel = null; T.targets = null; }
+  renderBoardOnly();
+}
+async function grTryMove(from, to) {
+  const G = S.gr, T = G && G.tr; if (!T || T.state !== 'you') return;
+  const r = T.g.move({ from, to, promotion: 'q' }); T.sel = null; T.targets = null;
+  if (!r) { renderBoardOnly(); return; }
+  const u = r.from + r.to + (r.promotion || ''), prevLast = T.last, s = T.side === 'w' ? 1 : -1, me = S, alive = () => S === me && G.tr === T;
+  T.last = r; T.badge = null; T.arrow = null; T.hint = null; S.anim = [{ from: r.from, to: r.to }]; mvSnd(r);
+  T.state = 'think'; T.msg = { k: 'wait', t: r.san + ' · 엔진이 보는 중…' }; grTryPaint();
+  try {
+    const mated = T.g.in_checkmate();
+    const post = mated ? { v: 10000 * s } : T.g.moves().length ? await grTryEval(G, T, T.line.concat(u)) : { v: 0 };
+    if (!alive()) return;
+    const vb = T.pre.v * s, va = post.v * s, mb = vb > 9000 ? 10000 - vb : null, ma = va > 9000 ? 10000 - va : null;
+    const lossOf = (x, y) => Math.max(0, wpOf(x) - wpOf(y), wpFlat(x) - wpFlat(y)); // 복기와 같은 기준(내 기준 값으로)
+    let ok, why = '';
+    if (mb != null) { ok = ma != null && ma <= mb - 1; if (!ok) why = ma != null ? '메이트는 이어지지만 더 빠른 길이 있어요(이 수로는 ' + (ma + 1) + '수).' : '이 수로는 메이트가 없어져요.'; }
+    else { ok = u === T.pre.best || lossOf(vb, va) <= 2; if (!ok) why = '평가가 ' + evText(vb) + '에서 ' + evText(va) + '로 내려가요.'; }
+    if (!ok) {
+      T.tries++; T.badge = { sq: r.to, kind: 'bad' }; T.msg = { k: 'bad', t: '아쉬워요 · ' + r.san + '. ' + why + ' 다른 수를 찾아보세요.' + (T.tries >= 2 ? ' 막히면 「힌트」를 눌러 보세요.' : '') }; grTryPaint();
+      await new Promise(res => setTimeout(res, 1100)); if (!alive()) return;
+      T.g.undo(); T.last = prevLast; T.badge = null; T.state = 'you'; grTryPaint(); return;
+    }
+    T.line.push(u); T.good++; T.tries = 0; T.badge = { sq: r.to, kind: 'ok' };
+    const head = mated ? '메이트! ' : u === T.pre.best ? '정답이에요! 엔진이 고른 최선의 수예요. ' : '좋아요! 최선만큼 좋은 수예요. ';
+    if (mated || !T.g.moves().length) { T.state = 'done'; T.msg = { k: 'done', t: head + (mated ? (T.mate ? T.mate + '수 메이트를 찾았어요. ' : '') + '「그만하기」로 복기로 돌아가요.' : '더 둘 수 있는 수가 없어요(비김).') }; grTryPaint(); return; }
+    T.msg = { k: 'wait', t: head + '상대가 생각하는 중…' }; grTryPaint();
+    const o = await SF.go(G.uci.slice(0, T.at).concat(T.line), { depth: GT_DEPTH }); if (!alive()) return;
+    const rr = o.best ? T.g.move({ from: o.best.slice(0, 2), to: o.best.slice(2, 4), promotion: o.best[4] || 'q' }) : null;
+    if (!rr) { T.state = 'done'; T.msg = { k: 'done', t: head }; grTryPaint(); return; }
+    T.line.push(o.best); T.last = rr; T.badge = null; S.anim = [{ from: rr.from, to: rr.to }]; mvSnd(rr);
+    if (!T.g.moves().length) { T.state = 'done'; T.msg = { k: 'done', t: head + '상대가 ' + rr.san + '로 받아 판이 끝났어요.' }; grTryPaint(); return; }
+    T.pre = await grTryEval(G, T, T.line); if (!alive()) return;
+    T.state = 'you'; T.msg = { k: 'ok', t: head + '상대는 ' + rr.san + '로 받았어요. ' + (T.mate ? '메이트까지 이어서 둬 보세요.' : '이어서 더 둬 보거나 「그만하기」를 누르세요.') };
+    grTryPaint();
+  } catch (e) { if (alive()) { T.state = 'you'; T.msg = { k: 'bad', t: engErr(e) }; grTryPaint(); } }
+}
+function grTryHint() { // 1번: 움직일 기물 칸을 밝혀요. 한 번 더: 정답 보기와 같아요
+  const T = S.gr && S.gr.tr; if (!T || T.state !== 'you' || !T.pre.best) return;
+  if (T.hint) return grTryShow();
+  T.hint = [T.pre.best.slice(0, 2)]; T.msg = { k: 'ask', t: '밝게 표시한 기물을 움직여 보세요.' }; grTryPaint();
+}
+function grTryShow() {
+  const T = S.gr && S.gr.tr; if (!T || T.state !== 'you' || !T.pre.best) return;
+  const b = T.pre.best, g = new Chess(); for (const x of T.g.history()) g.move(x);
+  const r = g.move({ from: b.slice(0, 2), to: b.slice(2, 4), promotion: b[4] || 'q' });
+  T.hint = [b.slice(0, 2)]; T.arrow = { from: b.slice(0, 2), to: b.slice(2, 4) }; T.msg = { k: 'ask', t: '정답은 ' + (r ? r.san : b) + '예요. 화살표대로 둬 보세요.' }; grTryPaint();
 }
 // 대국이 끝난 화면의 복기 카드
 function grCardTxt() {
