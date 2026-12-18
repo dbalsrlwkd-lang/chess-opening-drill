@@ -16,9 +16,10 @@ $ErrorActionPreference = 'Continue'
 git add -A
 git diff --cached --quiet
 if ($LASTEXITCODE -ne 0) { git commit -q -m $Message }
-git push -q origin main
+# 큰 파일(전체 엔진 약 95MB)도 한 번에 올라가게 보내는 버퍼를 넉넉히 줘요
+git -c http.postBuffer=524288000 push -q origin main
 if ($LASTEXITCODE -ne 0) { Write-Output "main 에 올리지 못했어요. 인터넷 연결이나 GitHub 로그인을 확인하세요."; exit 1 }
-git subtree push --prefix deploy origin gh-pages
+git -c http.postBuffer=524288000 subtree push --prefix deploy origin gh-pages
 if ($LASTEXITCODE -ne 0) { Write-Output "사이트(gh-pages)에 올리지 못했어요. 인터넷 연결이나 GitHub 로그인을 확인하세요."; exit 1 }
 Write-Output ""
 Write-Output "버전 $ver 올리기 끝. 1~2분 뒤 https://dbalsrlwkd-lang.github.io/chess-opening-drill/ 에 반영돼요."

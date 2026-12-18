@@ -639,6 +639,33 @@ function renderRec() {
   $app.innerHTML = h;
 }
 
+// 설정의 「전체 엔진」 줄: 받아 뒀는지에 따라 받기 / 지우기, 받는 중이면 진행 막대
+let FULL_DL = null; // 받는 중: { p: 0~1, ac: AbortController }
+function fullRowHtml() {
+  const mb = Math.round(SF.FULL.size / 1048576), web = /^https?:$/.test(location.protocol);
+  const head = '<span>체스닷컴과 같은 전체 엔진<small>' + (FULL_OK ? '받아 뒀어요(약 ' + mb + 'MB). 「깊게」 복기를 이 엔진으로 해요. 가벼운 엔진보다 판을 더 정확하게 보지만, 같은 깊이에 시간이 2배쯤 걸려요.' :
+    'Stockfish 19 전체판(무료, GPL 라이선스)이에요. 가벼운 엔진보다 큰 신경망으로 판을 더 정확하게 봐요. 약 ' + mb + 'MB라 와이파이에서 받으세요. 한 번 받으면 폰에 저장돼서 인터넷 없이도 써요.') +
+    (FULL_BAD ? ' 이 기기에서는 전체 엔진을 띄우지 못해서 가벼운 엔진으로 봤어요(메모리가 모자랄 수 있어요).' : '') + '</small></span>';
+  if (!web) return head + '<p class="muted" style="margin:0">인터넷 주소로 연 앱에서만 받을 수 있어요.</p>';
+  if (FULL_DL) return head + '<div class="fulldl"><span class="track"><i id="fullBar" style="width:' + Math.round(FULL_DL.p * 100) + '%"></i></span><b id="fullPct">' + Math.round(FULL_DL.p * 100) + '%</b><button class="btn" id="fullStop" type="button">그만 받기</button></div>';
+  return head + '<div class="confirm">' + (FULL_OK ? '<button class="btn" id="fullDel" type="button">지우기</button>' : '<button class="btn primary" id="fullGet" type="button">받기 (약 ' + mb + 'MB)</button>') + '<span class="muted" id="fullMsg"></span></div>';
+}
+function bindFullRow() {
+  const $ = id => document.getElementById(id), redo = () => { const r = $('setFull'); if (r) { r.innerHTML = fullRowHtml(); bindFullRow(); } };
+  if ($('fullGet')) $('fullGet').onclick = () => {
+    FULL_DL = { p: 0, ac: 'AbortController' in window ? new AbortController() : null }; redo();
+    SF.fullGet(p => { FULL_DL.p = p; const b = $('fullBar'), t = $('fullPct'); if (b) b.style.width = Math.round(p * 100) + '%'; if (t) t.textContent = Math.round(p * 100) + '%'; }, FULL_DL.ac && FULL_DL.ac.signal)
+      .then(() => { FULL_DL = null; FULL_OK = true; FULL_BAD = false; redo(); const m = $('fullMsg'); if (m) m.textContent = '받았어요.'; })
+      .catch(e => { const stop = e && e.name === 'AbortError'; FULL_DL = null; FULL_OK = false; redo(); const m = $('fullMsg'); if (m) m.textContent = stop ? '받기를 멈췄어요.' : '받지 못했어요. 인터넷 연결과 폰 저장 공간을 확인하고 다시 눌러 주세요.'; });
+  };
+  if ($('fullStop')) $('fullStop').onclick = () => { if (FULL_DL && FULL_DL.ac) FULL_DL.ac.abort(); };
+  if ($('fullDel')) $('fullDel').onclick = () => {
+    const b = $('fullDel');
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 지워요'; return; }
+    SF.fullDel().then(() => { FULL_OK = false; redo(); });
+  };
+}
+
 function renderSet() {
   const tg = (id, on, t) => '<button class="tgl" id="' + id + '" type="button" aria-pressed="' + !!on + '">' + t + '</button>';
   let h = '<div class="rec"><section><div class="section-h"><h2>연습 구성</h2><span class="muted">첫 화면과 연습에 넣을 것</span></div><div class="setbox">' +
@@ -647,6 +674,9 @@ function renderSet() {
     '<div class="setrow"><span>수순 이탈 대응<small>상대가 책에 없는 수를 두는 문제. 연습 중에도 가끔 나와요</small></span>' + tg('setDev', PREF.dev, '') + '</div>' +
     '<div class="setrow"><span>중반 계획 이어 두기<small>수순이 끝난 뒤 2~3수를 더 둬요</small></span>' + tg('setMid', PREF.mid, '') + '</div>' +
     '<div class="setrow"><span>내 실수 다시 풀기<small>엔진 복기에서 찾은 내 실수·큰 실수 자리를 문제로 담아 복습에 섞어요</small></span>' + tg('setMx', PREF.mx, '') + '</div></div></section>' +
+    '<section><div class="section-h"><h2>엔진 복기</h2></div><div class="setbox"><div class="setrow col"><span>분석 깊이<small>먼저 깊이 12로 몇 초 만에 보여 주고, 이어서 이 깊이로 한 수씩 다시 봐요. 깊을수록 정확하지만 오래 걸리고 배터리를 더 써요</small></span>' +
+    '<div class="seg sm" id="setGrD">' + GR_DEEPS.map(x => '<button type="button" data-grd="' + x[0] + '" aria-selected="' + (grDeepD() === x[0]) + '">' + x[1] + '<small>' + x[FULL_OK ? 3 : 2] + '</small></button>').join('') + '</div></div>' +
+    '<div class="setrow col" id="setFull">' + fullRowHtml() + '</div></div></section>' +
     '<section><div class="section-h"><h2>진행</h2></div><div class="setbox">' +
     '<div class="setrow"><span>상대 수 자동 진행<small>배우기에서 상대 수 설명을 건너뛰어요</small></span>' + tg('setAuto', PREF.auto, '') + '</div>' +
     '<div class="setrow"><span>효과음<small>기물 소리, 잡기·체크·캐슬링 소리, 대국 결과 소리</small></span>' + tg('setSnd', PREF.snd, '') + '</div>' +
@@ -669,6 +699,8 @@ function renderSet() {
   { const g = new Chess(); ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'].forEach(m => g.move(m)); const pv = document.getElementById('setPrev'); drawBoard(pv, g, { orient: 'w', mini: true }); }
   const flip = (id, k, after) => { document.getElementById(id).onclick = () => { PREF[k] = !PREF[k]; savePref(); if (after) after(); renderSet(); }; };
   flip('setWeak', 'weak'); flip('setPosq', 'posq'); flip('setDev', 'dev'); flip('setMx', 'mx', () => { homeQueue = null; });
+  $app.querySelectorAll('[data-grd]').forEach(b => b.onclick = () => { PREF.grD = +b.dataset.grd; savePref(); renderSet(); });
+  bindFullRow();
   document.getElementById('setVChk').onclick = () => { const m = document.getElementById('setVMsg'); m.textContent = '확인하는 중…'; verCheck(v => { if (!v) m.textContent = '인터넷 주소로 연 앱에서만 확인할 수 있어요.'; else if (v.n > APP_VER.n) { m.innerHTML = '새 버전 ' + numGa(v.n) + ' 있어요. <button class="btn sm" id="setVGet" type="button">받기</button>'; document.getElementById('setVGet').onclick = verUpdate; } else m.textContent = '최신 버전이에요.'; }); };
   flip('setMid', 'mid', () => { applyMid(); initSched(); homeQueue = null; });
   $app.querySelectorAll('[data-board]').forEach(b => b.onclick = () => { PREF.board = b.dataset.board; savePref(); applyBoard(); renderSet(); });
@@ -2044,7 +2076,7 @@ function renderBoardOnly() {
   if (gr && vk > 0 && S.gr.cls && S.gr.cls[vk - 1]) { // 복기: 둔 수에 등급 표시, 최선이 아니었으면 엔진 추천 수 화살표
     const c = S.gr.cls[vk - 1], e = S.gr.ev[vk - 1], m = vh[vk - 1];
     grm = { badge: { sq: m.to, kind: 'g-' + c } };
-    if (!/best|book|forced/.test(c) && e && e.best) grm.arrow = { from: e.best.slice(0, 2), to: e.best.slice(2, 4) };
+    if (!/best|book|forced|brill|great/.test(c) && e && e.best) grm.arrow = { from: e.best.slice(0, 2), to: e.best.slice(2, 4) };
   }
   const showInfl = !viewing && PREF.infl && S.focus && !S.sel && !(S.fb && S.fb.kind === 'bad');
   const chk = G.in_check() ? kingOf(G, G.turn()) : null, mated = chk && G.in_checkmate() ? chk : null;
@@ -2142,7 +2174,8 @@ function bindBoard() {
 
 /*__REVIEW__*/
 // 시험용: 주소 끝에 ?debug 를 붙였을 때만 상태를 들여다볼 수 있게 해요
-if (/[?&]debug\b/.test(location.search)) window.OD = { S: () => S, P: () => P, NQ: () => NQ };
+if (/[?&]debug\b/.test(location.search)) window.OD = { S: () => S, P: () => P, NQ: () => NQ, grOpen: o => grOpen(o), full: () => FULL_OK };
+SF.fullHas().then(v => { FULL_OK = v; if (view === 'set') renderSet(); }); // 전체 엔진을 받아 뒀는지
 initSched();
 go('start');
 initCloud();

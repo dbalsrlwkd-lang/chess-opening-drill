@@ -41,6 +41,12 @@ if (SF.every(f => fs.existsSync(path.join(bin, f)))) {
     if (!fs.existsSync(to) || fs.statSync(to).size !== fs.statSync(path.join(bin, f)).size) fs.copyFileSync(path.join(bin, f), to);
   }
   console.log('engine → deploy/' + SF.join(', deploy/'));
+  // 전체 엔진(설정에서 받는 약 95MB 신경망 판)도 있으면 같이 올려요. GitHub 한 파일 한도(100MB) 안이에요.
+  const FULL = ['stockfish-19-single.js', 'stockfish-19-single.wasm'];
+  if (FULL.every(f => fs.existsSync(path.join(bin, f)))) for (const f of FULL) {
+    const to = path.join(__dirname, 'deploy', f);
+    if (!fs.existsSync(to) || fs.statSync(to).size !== fs.statSync(path.join(bin, f)).size) fs.copyFileSync(path.join(bin, f), to);
+  }
 } else if (!SF.every(f => fs.existsSync(path.join(__dirname, 'deploy', f)))) {
   console.log('주의: Stockfish 파일이 없어요. "npm install" 을 먼저 실행하세요. (엔진 기능만 꺼지고 나머지는 동작해요)');
 }
